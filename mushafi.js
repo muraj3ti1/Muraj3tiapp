@@ -879,6 +879,30 @@
     paintAuto();
   }
   /* البحث عن موضع القارئ في الصفحة: كلمتان متتاليتان صحيحتان على الأقل (والتماثل بين موضعين ينتظر كلامًا أكثر) */
+  /* فهرس المصحف كله: كلمات كل الآيات بالتتابع، ومفتاح لكل ثلاث كلمات متتالية (أول ٣ حروف من كل كلمة) */
+  function gramIdx() {
+    if (AU.gi) return AU.gi;
+    var tm = tokMap(), toks = [], at = [], m = {}, i, k;
+    RECS.forEach(function (r) { (tm[r.s + ":" + r.a] || []).forEach(function (t) { toks.push(t); at.push(r); }); });
+    for (i = 0; i + 2 < toks.length; i++) { k = toks[i].slice(0, 3) + " " + toks[i + 1].slice(0, 3) + " " + toks[i + 2].slice(0, 3); (m[k] || (m[k] = [])).push(i); }
+    return (AU.gi = { toks: toks, at: at, m: m });
+  }
+  /* أين يقرأ القارئ في المصحف كله؟ تطابق ٤ كلمات متتالية فأكثر (يتخطى حدود الآيات ويتسامح مع أخطاء التعرّف). التماثل ينتظر كلامًا أكثر */
+  function locateAny(T0, c) {
+    if (!RECS) return null;
+    var g = gramIdx(), best = null, tie = false, j, i, list, p, m, lim = Math.min(T0.length - 2, c + 8);
+    for (j = c; j < lim; j++) {
+      list = g.m[T0[j].slice(0, 3) + " " + T0[j + 1].slice(0, 3) + " " + T0[j + 2].slice(0, 3)]; if (!list) continue;
+      for (i = 0; i < list.length; i++) {
+        p = list[i]; m = 0;
+        while (j + m < T0.length && p + m < g.toks.length && wsim(g.toks[p + m], T0[j + m]) >= .75) m++;
+        if (m < 4) continue;
+        if (!best || m > best.m) { best = { p: p, m: m }; tie = false; } else if (m === best.m && g.at[p] !== g.at[best.p]) tie = true;
+      }
+    }
+    if (!best || (tie && best.m < 8)) return null;
+    return g.at[best.p];
+  }
   function findStart(T0, c, fin) {
     var E = AU.E, tol = AU.eng.tol, lim = Math.min(T0.length, c + 6), j, p, m, e, t, mx, tops, i, one;
     function ok(e2, t2) { return !!e2.n && wsim(e2.n, t2) >= (e2.fz ? tol - .12 : tol); }
@@ -985,10 +1009,24 @@
     if (AU.eng.p >= AU.E.length) tilEnd(tr);
   }
   /* القارئ يقرأ من صفحة غير المعروضة: ننتقل إلى صفحة ما يقرؤه ونكمل الإصغاء هناك (إلا في وضع «الحفظ») */
+  /* تسلسل كلمات متتالٍ مما سمعناه لا يرد في المصحف كله إلا في موضع واحد، وهذا الموضع في صفحة غير المعروضة */
+  function findElsewhere(T0, from, minN) {
+    var o, n, r, rec, X;
+    if (!RECS) return null;
+    for (o = from; o <= Math.min(from + 8, T0.length - minN); o++) {
+      for (n = minN; n <= Math.min(12, T0.length - o); n++) {
+        r = search(RECS, T0.slice(o, o + n).join(" "));
+        if (!r || !r.list.length) break;
+        if (r.list.length === 1) { rec = r.list[0].r; X = idx(); return pageOfAyah(X, rec.s, rec.a) !== cur ? rec : null; }
+      }
+    }
+    rec = locateAny(T0, from); X = idx();
+    return rec && pageOfAyah(X, rec.s, rec.a) !== cur ? rec : null;
+  }
   function jumpTo(tr, s, a) {
     var pg;
     if (tr && AU.tr !== tr) return;
-    if (!AU.active || AU.lock || !on || !isRB()) return;
+    if (!AU.active || !on || !isRB()) return;
     pg = pageOfAyah(idx(), s, a); if (!pg || pg === cur) return;
     autoStop(true, true); AU.resume = true; AU.jumped = true; go(pg, s + ":" + a);
   }
@@ -1062,12 +1100,13 @@
           L = (T0.length - c >= 2 || fin) ? findStart(T0, c, fin) : null;
           if (L && (!AU.lock || L.p !== AU.eng.p)) { applyLock(L); c = L.j; AU.cons[i] = c; }
           else if (!AU.lock) {   /* لم يتبيّن الموضع في هذه الصفحة: نبحث في المصحف كله */
-            if (RECS && T0.length - c >= 4) { var sr = search(RECS, T0.slice(c, c + 6).join(" ")); if (sr && sr.list.length === 1) { jumpTo(null, sr.list[0].r.s, sr.list[0].r.a); return; } }
+            var er = findElsewhere(T0, c, 4); if (er) { jumpTo(null, er.s, er.a); return; }
             if (fin) AU.cons[i] = T0.length; continue;
           }
         }
       }
       out = AU.eng.feed(T0, c, fin); AU.cons[i] = fin ? T0.length : c + out.used;
+      if (AU.lock && T0.length >= 7) { var er2 = findElsewhere(T0, Math.max(0, T0.length - 10), 7); if (er2) { jumpTo(null, er2.s, er2.a); return; } }   /* انتقل القارئ إلى موضع آخر من المصحف */
       if (AU.fresh && out.ev.some(function (v) { return v.ok; })) AU.fresh = false;
       out.ev.forEach(function (v) {
         var w = AU.W[v.i]; AU.mark[v.i] = v.ok ? 1 : 2;

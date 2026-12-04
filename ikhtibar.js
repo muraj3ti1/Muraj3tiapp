@@ -282,8 +282,8 @@
   var CSS = "#t-test .ik-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}" +
     "#t-test .ik-st{font-weight:700;margin:12px 0 4px;min-height:1.8em}" +
     "#t-test .ik-ay{font-family:'Amiri Quran','Amiri','Noto Naskh Arabic',serif;font-size:clamp(28px,7.5vw,40px);line-height:2.4;text-align:center;min-height:3em;padding:6px 4px}" +
-    "#t-test .ikw{display:inline-block;margin:.1em .3em;padding:0 .45em;line-height:1.75;border-radius:.4em;transition:background .1s,color .1s,box-shadow .1s}" +
-    "#t-test .ikw:not(.on){color:transparent;background:var(--acc2);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 38%,transparent);text-shadow:none;user-select:none}" +
+    "#t-test .ikw{display:inline-block;min-width:1.4em;min-height:1.5em;margin:.1em .3em;padding:0 .45em;line-height:1.75;border-radius:.4em;transition:background .1s,color .1s,box-shadow .1s}" +
+    "#t-test .ikw:not(.on){color:transparent;background:var(--acc2,#e3edff);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 38%,transparent);text-shadow:none;user-select:none}" +
     "#t-test .ikw:not(.on).nx{animation:ikNx 1.4s ease-in-out infinite}" +
     "@keyframes ikNx{0%,100%{box-shadow:0 0 0 0 rgba(212,160,23,0)}50%{box-shadow:0 0 0 2px rgba(212,160,23,.7)}}" +
     "#t-test .ikw.on{animation:ikIn .15s ease-out both}" +
@@ -300,7 +300,7 @@
     "#t-test .ikq.rf{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;direction:rtl;column-gap:" + GAPEM + "em;row-gap:.35em}" +
     "#t-test .ikq.rf .qline{display:contents!important}" +
     "#t-test .ikq .ikg i{display:block;font-style:normal}" +
-    "#t-test .ikq .ikg:not(.on):not(.off){background:var(--acc2);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 38%,transparent)}#t-test .ikq .ikg:not(.on) i{opacity:0}" +
+    "#t-test .ikq .ikg:not(.on):not(.off){min-width:.55em;min-height:1.2em;background:var(--acc2,#e3edff);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 38%,transparent)}#t-test .ikq .ikg:not(.on) i{opacity:0}" +
     "#t-test .ikq .ikg:not(.on).nx{animation:ikNx 1.4s ease-in-out infinite}" +
     "#t-test .ikq .ikg.on i{animation:ikIn .15s ease-out both}" +
     "#t-test .ikq .ikg.on.x{background:rgba(217,48,37,.16);box-shadow:0 0 0 1.5px rgba(217,48,37,.65)}" +
@@ -587,12 +587,13 @@
      ونعيد الفحص بعد لحظات لأن إعادة رسم الصفحة أو الخطوط قد تمسح المربع. */
   function ensureShown(P, k1, cnt, items) {
     var box = $("ikAy");
-    function ok() { var b = $("ikAy"); return !!(b && b.querySelector(".ikw,.ikg:not(.off)")); }
+    function ok() { var b = $("ikAy"), e = b && b.querySelector(".ikw,.ikg:not(.off)"), r; if (!e) return false; r = e.getBoundingClientRect(); return r.width > 3 && r.height > 3; }
     if (box && !ok()) { var arr = textView(P, box); items.length = 0; Array.prototype.push.apply(items, arr); }
     [300, 800, 1600, 3000].forEach(function (ms) { setTimeout(function () {
       var b = $("ikAy"); if (!b || ok() || !T || b.classList.contains("ok") || b.classList.contains("bad")) return;
       var arr2 = textView(P, b); items.length = 0; Array.prototype.push.apply(items, arr2);
     }, ms); });
+    try { var bx = $("ikAy"); if (bx && bx.scrollIntoView) bx.scrollIntoView({ block: "nearest" }); } catch (e) {}
     return items;
   }
 
@@ -742,7 +743,7 @@
       await play(failK); if (dead(sid)) return;
     }
     $("ikSc").textContent = "الصحيح: " + AR(T.score) + " من " + AR(i + 1);
-    await wait(500);
+    await wait(pass ? 1500 : 500);   /* بعد الإجابة الصحيحة تبقى الآيات ظاهرة لحظة قبل الاختبار التالي */
   }
 
   async function runSession() {

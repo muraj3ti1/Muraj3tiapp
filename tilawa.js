@@ -237,9 +237,9 @@
     function onEv(o, ev) {
       var ix, nx;
       if (o.dead || !alive) return;
+      if (ev.type === "position" && ev.state === "lost") { freeOn(); return; }   /* القارئ ترك هذه الصفحة: نبحث عن موضعه */
       if (ev.type === "position" && ev.state === "locked" && ev.observed && ev.observed[0]) {
         ix = idxOf(o.sg, ev.observed[0].word); if (ix < 0) return;
-        freeOff();
         if (sess.length > 1 && !flushing) sess.slice().forEach(function (x) { if (x !== o) kill(x); });   /* عرفنا سورة القارئ */
         sess = sess.filter(function (x) { return !x.dead; });
         cb.pos(ix, o.sg);
@@ -251,6 +251,10 @@
       }
     }
     /* القارئ يقرأ من موضع آخر في المصحف: جلسة تلاوة حرة تكشف السورة والآية فننتقل إليها */
+    function freeOn() {
+      if (fr || flushing || !alive || !til || !cb.jump) return;
+      try { fr = til.startFreeRecitation({}); fr.subscribe(onFree); fk = ""; fn = 0; } catch (e) { fr = null; }
+    }
     function freeOff() { if (fr) { var x = fr; fr = null; try { x.dispose(); } catch (e) {} } }
     function onPage(w) { return segs.some(function (g) { return g.s === w.surah && w.ayah >= g.from && w.ayah <= g.to; }); }
     function onFree(ev) {
@@ -276,7 +280,7 @@
           til = t; sess = [];
           (at >= 0 && first ? [first] : segs).forEach(open);
           if (!sess.length) throw new Error("no passage");
-          if (cb.jump && at < 0) { try { fr = til.startFreeRecitation({}); fr.subscribe(onFree); } catch (e) { fr = null; } }
+          if (at < 0) freeOn();
           mic.listen(feed);
         });
       },
