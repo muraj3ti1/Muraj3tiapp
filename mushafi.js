@@ -988,7 +988,7 @@
   function jumpTo(tr, s, a) {
     var pg;
     if (tr && AU.tr !== tr) return;
-    if (!AU.active || AU.lock || M === "study" || !on || !isRB()) return;
+    if (!AU.active || AU.lock || !on || !isRB()) return;
     pg = pageOfAyah(idx(), s, a); if (!pg || pg === cur) return;
     autoStop(true, true); AU.resume = true; AU.jumped = true; go(pg, s + ":" + a);
   }
@@ -1085,9 +1085,9 @@
     if (a && M === "tasmee") { a.tas = a.tas || {}; a.tas[cur] = { d: todayKey(), ok: errs ? 0 : 1, a: 1, e: errs }; try { G.save(); } catch (x) {} }
     msg = errs ? T.doneErr.replace("%n", num(errs)) : T.doneOk;
     /* الصفحة التالية: ضمن مهمة اليوم إن وُجدت (وقد لا تكون متتالية)، وإلا الصفحة التي تليها في المصحف. في وضع «الحفظ» لا نقلب، فالحافظ يكرّر الصفحة الواحدة */
-    if (M !== "study") {
-      if (S.t) { t = section(cur, M === "tasmee" ? "tasmee" : "review"); nx = nextInTask(t, cur); }
-      if (!nx && cur < 604) nx = cur + 1;   /* ينتقل تلقائيًا للصفحة التالية في كل الأوضاع عند آخر كلمة */
+    if (S.t) {   /* «القلب التلقائي» من الإعدادات: ينتقل عند آخر كلمة في كل الأوضاع */
+      t = section(cur, M === "tasmee" ? "tasmee" : "review"); nx = nextInTask(t, cur);
+      if (!nx && cur < 604) nx = cur + 1;
     }
     setAs(nx ? msg + " · " + T.turning : msg, errs ? "warn" : "ok"); renderAct(); renderFin();
     if (!nx) { if (M !== "study") tilClose(); return; }
