@@ -659,6 +659,54 @@
     }, stop: function () { try { r.abort(); } catch (e) {} } };
   }
 
+  /* ===== المحرك الأساسي: Tilawa (يتتبّع الكلمات ويكشف الأخطاء على الجهاز). يرجع المحرك القديم تلقائيًا إن تعذّر ===== */
+  function tOK() { return !st.noT && !!G.MTilawa && !!G.MTilawa.track && G.MTilawa.supported(); }
+  function tClose() { if (st.mic) { try { st.mic.close(); } catch (e) {} st.mic = null; } }
+  function tDrop() { clearTimeout(st.te); st.ending = false; if (st.tr) { var t = st.tr; st.tr = null; t.drop(); } }
+  function tFail(e) {
+    if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) { toast("اسمح للموقع باستخدام الميكروفون.", "", 7000); return stop(true); }
+    st.noT = true; stop(true); start();   /* نكمل بتعرّف المتصفح */
+  }
+  function tBegin() {
+    var tr, cnt = {}, seq = st.pos === 0, items;
+    tDrop(); st.terr = {};
+    if (!W.length || !st.mic) return;
+    items = W.map(function (w) { var q = w.k.split(":"), c = cnt[w.k] || 0; cnt[w.k] = c + 1; return { s: +q[0], a: +q[1], o: w.loose ? c : w.i }; });
+    st.rr0 = -1;
+    tr = st.tr = G.MTilawa.track(items, { pos: function (ix) { tPos(tr, ix); }, err: function (ix) { tErr(tr, ix); }, fix: function (ix) { tFix(tr, ix); } });
+    if (!G.MTilawa.ready()) toast("جارٍ تجهيز محرك التسميع…", "", 20000);
+    st.mic.ready.then(function () { return tr.begin(st.mic, seq ? 0 : -1); })
+      .then(function () { if (st.tr === tr) toast(""); })
+      .catch(function (e) { if (st.tr === tr) tFail(e); });
+  }
+  function tPos(tr, ix) {
+    var i, p = ix + 1;
+    if (st.tr !== tr || !st.on || st.ending) return;
+    if (st.pos < 0) { st.s0 = ix <= 4 ? 0 : ix; for (i = 0; i < p; i++) if (!st.terr[i]) reveal(i); }   /* بداية حرّة: تظهر الكلمات التي قبل موضع القارئ بلا خطأ */
+    else if (p > st.pos) { for (i = st.pos; i < p; i++) if (!st.terr[i]) reveal(i); }
+    else if (ix < st.pos - 1) { st.rr0 = st.rr0 < 0 ? ix : Math.min(st.rr0, ix); }   /* أعاد القارئ من موضع أقدم */
+    else if (st.rr0 < 0) return;
+    if (st.rr0 >= 0) { for (i = st.rr0; i < p; i++) if (st.terr[i]) tFix(tr, i); if (p >= st.pos) st.rr0 = -1; }   /* ما أعاده صحيحًا يزول خطؤه */
+    if (p > st.pos) st.pos = p;
+    adv();
+    if (st.pos >= W.length) tEnd(tr);
+  }
+  function tFix(tr, ix) {
+    if (st.tr !== tr || !st.terr[ix]) return;
+    st.terr[ix] = 0; if (st.errs > 0) st.errs--; reveal(ix);
+  }
+  function tErr(tr, ix) {
+    if (st.tr !== tr || !st.on || st.pos < 0 || st.terr[ix] || ix < Math.max(0, st.s0)) return;
+    st.terr[ix] = 1; st.errs++; markErr(ix, ix + 1); beep();
+  }
+  /* بلغ القارئ آخر الصفحة: مهلة قصيرة لتأكيد خطأ في آخر الكلمات ثم نحسم الجلسات وننتقل */
+  function tEnd(tr) {
+    if (st.ending) return; st.ending = true;
+    st.te = setTimeout(function () {
+      tr.finish().then(function () { if (st.tr !== tr || !st.on) return; st.tr = null; st.ending = false; done(); });
+    }, 1200);
+  }
+
   function resetPage() {
     var carry = st.wait, far = st.far; st.far = false;   /* انتقال تلقائي: لا نمسح الكلام المنطوق، فقد يكون القارئ بدأ الصفحة التالية */
     if (!carry) { st.fin = []; st.fc = []; st.itx = []; st.j = 0; }
@@ -669,7 +717,8 @@
     /* بعد الانتقال التلقائي: القارئ يكمل من أول الصفحة الجديدة، فلا حاجة لتحديد موضعه من جديد */
     if (carry && st.on && W.length && !far) { st.pos = 0; st.s0 = 0; }   /* بعد القفز لصفحة بعيدة نحدّد الموضع من كلام القارئ */
     if (st.on) prefetchNext();
-    if (carry && st.on) { step(false); st.tm = setTimeout(function () { step(true, true); }, st.tmo || 700); }
+    if (carry && st.on && !st.useT) { step(false); st.tm = setTimeout(function () { step(true, true); }, st.tmo || 700); }
+    if (st.on && st.useT) tBegin();
   }
   /* تحميل خط الصفحة التالية مسبقًا، فيكون الانتقال إليها فوريًّا */
   function prefetchNext() {
@@ -682,9 +731,17 @@
   }
   function start() {
     ac();
-    if (!navigator.onLine) return toast(NONET, "", 6000);
+    var useT = tOK();
+    if (useT) { try { st.mic = G.MTilawa.openMic(); } catch (e) { st.mic = null; useT = false; } }   /* داخل النقرة (يشترطه آيفون) */
+    if (!useT && !navigator.onLine) return toast(NONET, "", 6000);
     loadText(function (ok) {
-      if (!ok) return toast("ملف النص غير موجود: ضع data/quran-text.json.", "", 6000);
+      if (!ok) { tClose(); return toast("ملف النص غير موجود: ضع data/quran-text.json.", "", 6000); }
+      if (useT && st.mic) {
+        toast(""); st.useT = true; st.rec = null; st.on = true; setLive(true);
+        resetPage(); lock();
+        return;
+      }
+      st.useT = false;
       var en = engine(); if (!en) return toast(NOSR, "", 6000);
       toast("");
       st.tmo = 700; st.rec = en; st.on = true; setLive(true);
@@ -704,6 +761,7 @@
   }
   function stop(keep) {
     st.on = false; st.wait = false; clearTimeout(st.tm); clearTimeout(st.wt); if (st.rec) st.rec.stop();
+    tDrop(); tClose();
     setLive(false); unlock(); if (!keep) toast("");
   }
   function revealAll() { for (var i = 0; i < W.length; i++) if (W[i]) W[i].els.forEach(function (e) { e.classList.add("wrev"); }); }   /* تبقى علامة الأخطاء ظاهرة للمراجعة */
