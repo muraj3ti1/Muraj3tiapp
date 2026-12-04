@@ -611,7 +611,7 @@
   function tilRun(sid, keys, P, items) {
     return new Promise(function (resolve) {
       var n = P.E.length, words = {}, done = false, ending = false, iv = null, endT = null, mark = [], eng = { p: 0, err: 0 }, bad = {},
-        start = Date.now(), lim = Math.min(300000, 15000 + 1500 * n), lastT = start, seen = false, ses = null;
+        start = Date.now(), lim = Math.min(300000, 15000 + 1500 * n), lastT = start, seen = false, ses = null, wide = null, til0 = null, evN = 0, chunks = 0, peak = 0, voiceAt = 0, listenAt = 0, stage = 0;
       keys.forEach(function (key, ix) {
         var off = ix ? P.ends[ix - 1] : 0;
         words[+key.split(":")[1]] = P.disp.filter(function (x) { return !x.mark && x.a >= off && x.b <= P.ends[ix]; });
@@ -623,8 +623,9 @@
       function onEvent(e) {
         if (done) return;
         var w, j;
-        if (e.type === "position" && e.state === "locked" && e.observed[0]) {
-          w = wordAt(e.observed[0].word); if (!w) return;
+        evN++; if (evN <= 14 || e.type === "position") dbg("ev " + e.type + "/" + e.state + (e.observed && e.observed[0] && e.observed[0].word ? " " + e.observed[0].word.surah + ":" + e.observed[0].word.ayah + ":" + e.observed[0].word.word : ""));
+        if (e.type === "position" && e.state === "locked" && e.observed && e.observed[0]) {
+          w = wordAt(e.observed[0].word); if (!w) { dbg("word not on page"); return; }
           seen = true;
           if (w.b > eng.p) { eng.p = w.b; lastT = Date.now(); }
           if (eng.p >= n && !endT) endT = setTimeout(close, 250);   /* مهلة قصيرة لتأكيد خطأ في آخر الكلمات */
@@ -635,7 +636,7 @@
         paint(items, eng, mark, $("ikAy"));
       }
       function finish(ok) {
-        if (done) return; done = true; clearInterval(iv); clearTimeout(endT); if (MIC) MIC.listen(null); if (ses) ses.dispose(); CUR = null;
+        if (done) return; done = true; clearInterval(iv); clearTimeout(endT); if (MIC) MIC.listen(null); if (ses) ses.dispose(); if (wide) { try { wide.dispose(); } catch (x) {} wide = null; } CUR = null;
         if (!dead(sid)) { box = $("ikAy"); box.classList.remove("ok", "bad"); box.classList.add(ok ? "ok" : "bad"); revealRest(items, box, ok); }
         resolve({ ok: ok, done: ok ? keys.length : P.ends.filter(function (x) { return x <= eng.p; }).length });
       }
@@ -647,12 +648,23 @@
         setTimeout(judge, 1200);
         ses.end().then(judge, judge);
       }
+      /* Tilawa لم يلتقط شيئًا أو تعطّل: نكمل هذا الاختبار والباقي بتعرّف المتصفح بدل أن تبقى الكلمات مخفية. الميكروفون يُغلق ليتفرّغ للمتصفح */
+      function toBrowser() {
+        if (done || dead(sid) || !C() || !(G.SpeechRecognition || G.webkitSpeechRecognition)) return false;
+        dbg("-> browser engine");
+        done = true; clearInterval(iv); clearTimeout(endT); if (MIC) MIC.listen(null); try { if (ses) ses.dispose(); } catch (x) {} try { if (wide) wide.dispose(); } catch (x) {} wide = null; CUR = null; T.til = false;
+        closeMic();
+        resolve(chanceRun(sid, keys, "", P, items)); return true;
+      }
+      /* شبكة أوسع: تلاوة حرة بلا نطاق محدد، تكشف الآية والكلمة أينما كان القارئ، ونعرض ما يقع منها في الآيات المطلوبة */
+      function wideOpen() {
+        if (wide || done || ending || !til0) return;
+        try { wide = til0.startFreeRecitation({}); wide.subscribe(onEvent); dbg("wide session opened"); } catch (x) { wide = null; dbg("wide failed " + x); }
+      }
       function fail(e) {
         var perm = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
-        if (!perm && !done && !dead(sid) && C() && (G.SpeechRecognition || G.webkitSpeechRecognition)) {   /* تعذّر Tilawa: نكمل هذا الاختبار بتعرّف المتصفح بدل إنهائه */
-          done = true; clearInterval(iv); clearTimeout(endT); if (MIC) MIC.listen(null); try { if (ses) ses.dispose(); } catch (x) {} CUR = null; T.til = false;
-          return resolve(chanceRun(sid, keys, "", P, items));
-        }
+        dbg("fail " + ((e && (e.name || e.message)) || e));
+        if (!perm && toBrowser()) return;
         if (T) T.fatal = e && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "اسمح للموقع باستخدام الميكروفون ثم أعد المحاولة." : "تعذّر الإصغاء بمحرك Tilawa. أعد المحاولة، أو اختر «المتصفح» محركًا للتسميع."; finish(false); }
       CUR = { finish: finish };
       /* الشريط والإصغاء يبدآن فورًا: الصوت يُخزَّن مؤقتًا حتى تجهز الجلسة ثم يُمرَّر كله، فلا تضيع كلمة ولا ينتظر المستخدم تجهيز المحرك */
@@ -660,16 +672,28 @@
       function tick() {
         var el = Date.now() - start; setBar("ikTm", 100 - el / lim * 100);
         if (el > lim || (seen && Date.now() - lastT > (n > 40 ? 7000 : 5500))) close();
+        if (!seen && !ending && !done) watch();
       }
-      start = lastT = Date.now();
+      /* مراقب: ما دام لم يُكشف شيء نسجّل حال الميكروفون والمحرك، ونتدرّج: شبكة أوسع ثم تعرّف المتصفح */
+      var lastLog = 0;
+      function watch() {
+        var now = Date.now(), since = now - listenAt;
+        if (now - lastLog >= 2000) { lastLog = now; dbg("mic chunks=" + chunks + " peak=" + peak.toFixed(3) + " ses=" + !!ses + " events=" + evN + " q=" + q.length); }
+        if (stage === 0 && ses && voiceAt && now - voiceAt > 6000) { stage = 1; dbg("no position after voice: widen"); wideOpen(); }
+        if (stage < 2 && ((voiceAt && now - voiceAt > 13000) || (!chunks && since > 9000))) { stage = 2; if (!toBrowser()) dbg("no browser fallback available"); }
+      }
+      listenAt = start = lastT = Date.now();
       iv = setInterval(tick, 250); tick();
       MIC.listen(function (pcm, rate) {
         if (done || ending) return;
-        if (ses) ses.pushAudio(pcm, rate).catch(function () { if (!done && !ending) fail(); });
+        chunks++; var pk = 0, i2; for (i2 = 0; i2 < pcm.length; i2 += 8) { var a2 = pcm[i2] < 0 ? -pcm[i2] : pcm[i2]; if (a2 > pk) pk = a2; }
+        if (pk > peak) peak = pk; if (pk > .03 && !voiceAt) { voiceAt = Date.now(); dbg("voice detected"); }
+        if (wide) wide.pushAudio(pcm, rate).catch(function () {});
+        if (ses) ses.pushAudio(pcm, rate).catch(function (x) { dbg("pushAudio err " + ((x && x.message) || x)); if (!done && !ending) fail(x); });
         else if (q.length < 300) q.push([pcm, rate]);
       });
-      MIC.ready.then(function () { return G.MTilawa.load(); }).then(function (til) {
-        if (done) return;
+      MIC.ready.then(function () { dbg("mic ready"); return G.MTilawa.load(); }).then(function (til) {
+        if (done) return; til0 = til; dbg("engine ready, session " + surah + ":" + Math.min.apply(null, ayahs) + "-" + Math.max.apply(null, ayahs));
         ses = til.startMemorization({ surah: surah, fromAyah: Math.min.apply(null, ayahs), toAyah: Math.max.apply(null, ayahs) }, { confirm: { after: "delay", ms: 400 } });
         ses.subscribe(onEvent);
         q.splice(0).forEach(function (c) { ses.pushAudio(c[0], c[1]).catch(function () {}); });
