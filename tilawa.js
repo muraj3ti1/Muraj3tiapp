@@ -39,9 +39,25 @@
   }
   /* يُستدعى داخل نقرة المستخدم (يشترطه آيفون). يبقى الميكروفون مفتوحًا طوال الاختبار، ولا يُمرَّر الصوت إلا حين يُضبط sink */
   function openMic() {
-    var C = G.AudioContext || G.webkitAudioContext, ctx = new C(), sink = null, closed = false, node = null, buf = [], len = 0, stream = null;
+    var C = G.AudioContext || G.webkitAudioContext, ctx = new C(), sink = null, closed = false, node = null, buf = [], len = 0, stream = null, src = null, lastChunk = 0, rq = null,
+      CON = { audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } };
     ctx.resume().catch(function () {});
-    var ready = navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (s) {
+    try { ctx.onstatechange = function () { if (!closed && ctx.state !== "running") ctx.resume().catch(function () {}); }; } catch (e) {}
+    /* بعد تشغيل صوت الشيخ قد يتجمّد التقاط الميكروفون أو ينقطع (خصوصًا على الجوال): نعيد فتحه تلقائيًا فتصل كلمات القارئ للمحرك */
+    function healthy() { var t = stream && stream.getAudioTracks && stream.getAudioTracks()[0]; return !!t && t.readyState === "live" && !t.muted && ctx.state === "running"; }
+    function reacquire() {
+      if (closed || rq || !node) return rq;
+      rq = navigator.mediaDevices.getUserMedia(CON).then(function (s2) {
+        rq = null; var old = stream;
+        if (closed) { s2.getTracks().forEach(function (t) { t.stop(); }); return; }
+        stream = s2; try { if (src) src.disconnect(); } catch (e) {}
+        src = ctx.createMediaStreamSource(s2); src.connect(node);
+        if (old && old !== s2) old.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+        ctx.resume().catch(function () {});
+      }, function () { rq = null; });
+      return rq;
+    }
+    var ready = navigator.mediaDevices.getUserMedia(CON).then(function (s) {
       stream = s;
       if (closed) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
       var url = URL.createObjectURL(new Blob(['registerProcessor("m-tap",class extends AudioWorkletProcessor{process(i){var c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}})'], { type: "text/javascript" }));
@@ -49,6 +65,7 @@
         URL.revokeObjectURL(url);
         node = new AudioWorkletNode(ctx, "m-tap");
         node.port.onmessage = function (e) {
+          lastChunk = Date.now();
           if (!sink) { buf = []; len = 0; return; }
           buf.push(e.data); len += e.data.length;
           if (len < ctx.sampleRate / 10) return;                     /* دفعات من ١٠٠ مللي ثانية */
@@ -56,13 +73,21 @@
           sink(all, ctx.sampleRate);
         };
         var mute = ctx.createGain(); mute.gain.value = 0;
-        ctx.createMediaStreamSource(s).connect(node); node.connect(mute).connect(ctx.destination);
+        src = ctx.createMediaStreamSource(s); src.connect(node); node.connect(mute).connect(ctx.destination);
       });
     });
     ready.catch(function () {});
     return {
       ready: ready,
-      listen: function (fn) { buf = []; len = 0; sink = fn; if (fn && ctx.state !== "running") ctx.resume().catch(function () {}); },
+      listen: function (fn) {
+        buf = []; len = 0; sink = fn;
+        if (!fn) return;
+        if (ctx.state !== "running") ctx.resume().catch(function () {});
+        var t0 = Date.now();
+        if (node && !healthy()) reacquire();
+        setTimeout(function () { if (!closed && sink === fn && lastChunk < t0) { ctx.resume().catch(function () {}); reacquire(); } }, 1200);   /* لم يصل صوت: أعد فتح الميكروفون */
+        setTimeout(function () { if (!closed && sink === fn && lastChunk < t0) reacquire(); }, 3500);
+      },
       close: function () { closed = true; sink = null; if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); ctx.close().catch(function () {}); }
     };
   }
