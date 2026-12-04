@@ -648,16 +648,24 @@
       }
       function fail(e) { if (T) T.fatal = e && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "اسمح للموقع باستخدام الميكروفون ثم أعد المحاولة." : "تعذّر الإصغاء بمحرك Tilawa. أعد المحاولة، أو اختر «المتصفح» محركًا للتسميع."; finish(false); }
       CUR = { finish: finish };
+      /* الشريط والإصغاء يبدآن فورًا: الصوت يُخزَّن مؤقتًا حتى تجهز الجلسة ثم يُمرَّر كله، فلا تضيع كلمة ولا ينتظر المستخدم تجهيز المحرك */
+      var q = [];
+      function tick() {
+        var el = Date.now() - start; setBar("ikTm", 100 - el / lim * 100);
+        if (el > lim || (seen && Date.now() - lastT > (n > 40 ? 7000 : 5500))) close();
+      }
+      start = lastT = Date.now();
+      iv = setInterval(tick, 250); tick();
+      MIC.listen(function (pcm, rate) {
+        if (done || ending) return;
+        if (ses) ses.pushAudio(pcm, rate).catch(function () { if (!done && !ending) fail(); });
+        else if (q.length < 300) q.push([pcm, rate]);
+      });
       MIC.ready.then(function () { return G.MTilawa.load(); }).then(function (til) {
         if (done) return;
         ses = til.startMemorization({ surah: surah, fromAyah: Math.min.apply(null, ayahs), toAyah: Math.max.apply(null, ayahs) }, { confirm: { after: "delay", ms: 400 } });
         ses.subscribe(onEvent);
-        start = lastT = Date.now();
-        MIC.listen(function (pcm, rate) { if (!done && !ending) ses.pushAudio(pcm, rate).catch(function () { if (!done && !ending) fail(); }); });
-        iv = setInterval(function () {
-          var el = Date.now() - start; setBar("ikTm", 100 - el / lim * 100);
-          if (el > lim || (seen && Date.now() - lastT > (n > 40 ? 7000 : 5500))) close();
-        }, 250);
+        q.splice(0).forEach(function (c) { ses.pushAudio(c[0], c[1]).catch(function () {}); });
       }).catch(function (e) { fail(e); });
     });
   }
@@ -705,7 +713,8 @@
     $("ikAy").className = "ik-ay"; $("ikAy").innerHTML = "";
     setSt("🎧 " + gn("استمع", "استمعي") + " إلى الآية…");
     for (d = 1; d <= pr.len; d++) keys.push(keyOf(pr.k + d));
-    fonts(pagesFor(pr.k + 1, pr.len)).catch(function () {});   /* تجهيز خطوط الصفحات أثناء تلاوة الآية، فتظهر الخانات المخفية فور انتهاء الشيخ */
+    fonts(pagesFor(pr.k + 1, pr.len)).catch(function () {});
+    if (T.til) G.MTilawa.load().catch(function () {});   /* تجهيز خطوط الصفحات أثناء تلاوة الآية، فتظهر الخانات المخفية فور انتهاء الشيخ */
     dbg("play start " + keyOf(pr.k) + " reciter=" + CFG.r + " engine=" + CFG.e);
     var dw = setInterval(function () { if (dead(sid)) return clearInterval(dw); if (AU) dbg("audio t=" + AU.currentTime.toFixed(1) + "/" + (+AU.duration || 0).toFixed(1) + " paused=" + AU.paused + " ready=" + AU.readyState + " err=" + (AU.error && AU.error.code)); }, 3000);
     var heard = await play(pr.k); clearInterval(dw); dbg("play done heard=" + heard + " dead=" + dead(sid)); if (dead(sid)) return;
@@ -767,7 +776,7 @@
     if (!AU) AU = new Audio();
     try { AU.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA="; var pp = AU.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (e) {}
     ac();   /* تهيئة صافرة الخطأ داخل النقرة */
-    closeMic(); var til = useTil(); if (til) MIC = G.MTilawa.openMic();
+    closeMic(); var til = useTil(); if (til) MIC = G.MTilawa.openMic(); if (til) G.MTilawa.load().catch(function () {});   /* يُجهَّز المحرك الآن لا عند بدء الإصغاء */
     if (!C()) return renderSetup("تعذّر تحميل محرّك الإصغاء. أعد فتح التطبيق ثم حاول مجددًا.");
     loadText(function (ok) {
       if (!ok) return renderSetup("ملف النص غير موجود: ضع data/quran-text.json.");
