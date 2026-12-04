@@ -68,7 +68,8 @@
   }
   function pageOfAyah(X, s, a) { var k = X.keys[s + ":" + a]; return k === undefined ? 1 : pageOfWord(X, X.first[k]); }
   function surahOfPage(X, pg) { for (var i = 114; i >= 1; i--) if (X.spage[i] <= pg) return i; return 1; }
-  function surahName(QV, s) { return QV.NM[s - 1].replace(/^\u0633\u064F\u0648\u0631\u064E\u0629\u064F\s*/, ""); }
+  /* الأسماء بالإملاء العادي: خط الواجهة لا يدعم علامات الرسم العثماني فتتكسّر الحروف */
+  function surahName(QV, s) { return (G.SN && G.SN[s - 1]) || QV.NM[s - 1].replace(/^\u0633\u064F\u0648\u0631\u064E\u0629\u064F\s*/, ""); }
 
   /* الفاتحة وأول صفحة من البقرة: تُحذف الأسطر الفارغة حول المحتوى ليقع في منتصف الشاشة تمامًا */
   function rowsOf(QV, pg) {
