@@ -282,11 +282,11 @@
   var CSS = "#t-test .ik-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}" +
     "#t-test .ik-st{font-weight:700;margin:12px 0 4px;min-height:1.8em}" +
     "#t-test .ik-ay{font-family:'Amiri Quran','Amiri','Noto Naskh Arabic',serif;font-size:clamp(28px,7.5vw,40px);line-height:2.4;text-align:center;min-height:3em;padding:6px 4px}" +
-    "#t-test .ikw{display:inline-block;margin:.1em .3em;padding:0 .45em;line-height:1.75;border-radius:.4em;transition:background .35s,color .35s,box-shadow .35s}" +
+    "#t-test .ikw{display:inline-block;margin:.1em .3em;padding:0 .45em;line-height:1.75;border-radius:.4em;transition:background .1s,color .1s,box-shadow .1s}" +
     "#t-test .ikw:not(.on){color:transparent;background:var(--acc2);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 38%,transparent);text-shadow:none;user-select:none}" +
     "#t-test .ikw:not(.on).nx{animation:ikNx 1.4s ease-in-out infinite}" +
     "@keyframes ikNx{0%,100%{box-shadow:0 0 0 0 rgba(212,160,23,0)}50%{box-shadow:0 0 0 2px rgba(212,160,23,.7)}}" +
-    "#t-test .ikw.on{animation:ikIn .6s cubic-bezier(.22,1.25,.36,1) both}" +
+    "#t-test .ikw.on{animation:ikIn .15s ease-out both}" +
     "@keyframes ikIn{0%{opacity:0;transform:translateY(7px) scale(.82);filter:blur(3px) drop-shadow(0 0 0 rgba(212,160,23,0))}55%{opacity:1;filter:blur(0) drop-shadow(0 0 7px rgba(212,160,23,.75))}100%{opacity:1;transform:none;filter:none}}" +
     "#t-test .ik-ay.ok .ikw.on{color:var(--ok)}" +
     "#t-test .ikw.mk{padding:0 2px;font-size:.8em;opacity:.8}" +
@@ -295,14 +295,14 @@
     "#t-test .ik-ay.mq{font-size:inherit;line-height:normal;text-align:initial;max-height:none;overflow:visible;min-height:0;padding:0}" +
     "#t-test .ik-ay.mq.ok .mushaf-frame{border-color:var(--ok)}#t-test .ik-ay.mq.bad .mushaf-frame{border-color:#d93025}" +
     "#t-test .ikq .qline{justify-content:center!important;column-gap:" + GAPEM + "em!important}" +
-    "#t-test .ikq .ikg{display:block;line-height:1.6;padding:.05em .12em;border-radius:.22em;transition:background .35s,box-shadow .35s}" +
+    "#t-test .ikq .ikg{display:block;line-height:1.6;padding:.05em .12em;border-radius:.22em;transition:background .1s,box-shadow .1s}" +
     "#t-test .ikq .ikg.off{display:none}" +
     "#t-test .ikq.rf{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;direction:rtl;column-gap:" + GAPEM + "em;row-gap:.35em}" +
     "#t-test .ikq.rf .qline{display:contents!important}" +
     "#t-test .ikq .ikg i{display:block;font-style:normal}" +
     "#t-test .ikq .ikg:not(.on):not(.off){background:var(--acc2);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 38%,transparent)}#t-test .ikq .ikg:not(.on) i{opacity:0}" +
     "#t-test .ikq .ikg:not(.on).nx{animation:ikNx 1.4s ease-in-out infinite}" +
-    "#t-test .ikq .ikg.on i{animation:ikIn .6s cubic-bezier(.22,1.25,.36,1) both}" +
+    "#t-test .ikq .ikg.on i{animation:ikIn .15s ease-out both}" +
     "#t-test .ikq .ikg.on.x{background:rgba(217,48,37,.16);box-shadow:0 0 0 1.5px rgba(217,48,37,.65)}" +
     "#t-test .ik-tm{margin-top:10px;height:8px}" +
     "#t-test .ik-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}" +
@@ -551,7 +551,7 @@
     var box = $("ikAy"); if (!box) return Promise.resolve([]);
     var pgs = pagesFor(k1, cnt), items = [], ready = fonts(pgs);
     function put(arr) { items.length = 0; Array.prototype.push.apply(items, arr); }
-    return Promise.race([ready, wait(250).then(function () { return "late"; })]).then(function (r) {   /* لا ننتظر الخط: تظهر الخانات فورًا نصًّا ثم تتحول لشكل المصحف */
+    return Promise.race([ready, wait(60).then(function () { return "late"; })]).then(function (r) {   /* لا ننتظر الخط: تظهر الخانات فورًا نصًّا ثم تتحول لشكل المصحف */
       box = $("ikAy"); if (!box) return items;
       if (r === true && D) { try { put(mushView(P, k1, cnt, box, pgs)); return items; } catch (e) {} }
       put(textView(P, box));
@@ -571,7 +571,7 @@
       if (!it.mark && it.el.classList.contains("on") && !it.el.classList.contains("x")) { bad = false; for (j = it.a; j < it.b; j++) if (mark[j] === 2) bad = true; if (bad) it.el.classList.add("x"); }
     }
     [].forEach.call(box.querySelectorAll(".nx"), function (e) { e.classList.remove("nx"); });
-    if (first >= 0) { items[first].el.classList.add("nx"); try { var rc = items[first].el.getBoundingClientRect(); if (rc.top < 110 || rc.bottom > (window.innerHeight || 700) - 150) items[first].el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }
+    if (first >= 0) { items[first].el.classList.add("nx"); try { var rc = items[first].el.getBoundingClientRect(); if (rc.top < 110 || rc.bottom > (window.innerHeight || 700) - 150) items[first].el.scrollIntoView({ block: "center", behavior: "auto" }); } catch (e) {} }
   }
   /* عند الانتهاء: تُكشف الكلمات الباقية تباعًا (بالأحمر إن أخطأ) */
   function revealRest(items, box, ok) {
@@ -579,7 +579,6 @@
     [].forEach.call(box.querySelectorAll(".nx"), function (e) { e.classList.remove("nx"); });
     items.forEach(function (it) {
       if (!it.el || it.el.classList.contains("on")) return;
-      (it.el.firstElementChild && it.el.classList.contains("ikg") ? it.el.firstElementChild : it.el).style.animationDelay = Math.min(d * 70, 1400) + "ms"; d++;
       it.el.classList.add("on"); if (!ok && !it.mark) it.el.classList.add("x");
     });
   }
@@ -627,7 +626,7 @@
           w = wordAt(e.observed[0].word); if (!w) return;
           seen = true;
           if (w.b > eng.p) { eng.p = w.b; lastT = Date.now(); }
-          if (eng.p >= n && !endT) endT = setTimeout(close, 1200);   /* مهلة قصيرة لتأكيد خطأ في آخر الكلمات */
+          if (eng.p >= n && !endT) endT = setTimeout(close, 250);   /* مهلة قصيرة لتأكيد خطأ في آخر الكلمات */
         } else if (e.type === "checker" && e.state === "confirmed") {
           w = wordAt(e.location); if (!w || bad[w.a]) return;
           bad[w.a] = 1; eng.err++; for (j = w.a; j < w.b; j++) mark[j] = 2; beep();
@@ -644,14 +643,14 @@
       function close() {
         if (done || ending) return; ending = true; if (MIC) MIC.listen(null);
         if (!ses) return judge();
-        setTimeout(judge, 4000);
+        setTimeout(judge, 1200);
         ses.end().then(judge, judge);
       }
       function fail(e) { if (T) T.fatal = e && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "اسمح للموقع باستخدام الميكروفون ثم أعد المحاولة." : "تعذّر الإصغاء بمحرك Tilawa. أعد المحاولة، أو اختر «المتصفح» محركًا للتسميع."; finish(false); }
       CUR = { finish: finish };
       MIC.ready.then(function () { return G.MTilawa.load(); }).then(function (til) {
         if (done) return;
-        ses = til.startMemorization({ surah: surah, fromAyah: Math.min.apply(null, ayahs), toAyah: Math.max.apply(null, ayahs) }, { confirm: { after: "delay", ms: 1000 } });
+        ses = til.startMemorization({ surah: surah, fromAyah: Math.min.apply(null, ayahs), toAyah: Math.max.apply(null, ayahs) }, { confirm: { after: "delay", ms: 400 } });
         ses.subscribe(onEvent);
         start = lastT = Date.now();
         MIC.listen(function (pcm, rate) { if (!done && !ending) ses.pushAudio(pcm, rate).catch(function () { if (!done && !ending) fail(); }); });
@@ -728,7 +727,7 @@
       await play(failK); if (dead(sid)) return;
     }
     $("ikSc").textContent = "الصحيح: " + AR(T.score) + " من " + AR(i + 1);
-    await wait(1200);
+    await wait(500);
   }
 
   async function runSession() {
