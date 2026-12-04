@@ -551,7 +551,7 @@
     var box = $("ikAy"); if (!box) return Promise.resolve([]);
     var pgs = pagesFor(k1, cnt), items = [], ready = fonts(pgs);
     function put(arr) { items.length = 0; Array.prototype.push.apply(items, arr); }
-    return Promise.race([ready, wait(60).then(function () { return "late"; })]).then(function (r) {   /* لا ننتظر الخط: تظهر الخانات فورًا نصًّا ثم تتحول لشكل المصحف */
+    return Promise.race([ready, wait(0).then(function () { return "late"; })]).then(function (r) {   /* لا ننتظر الخط: تظهر الخانات فورًا نصًّا ثم تتحول لشكل المصحف */
       box = $("ikAy"); if (!box) return items;
       if (r === true && D) { try { put(mushView(P, k1, cnt, box, pgs)); return items; } catch (e) {} }
       put(textView(P, box));
@@ -589,10 +589,10 @@
     var box = $("ikAy");
     function ok() { var b = $("ikAy"); return !!(b && b.querySelector(".ikw,.ikg:not(.off)")); }
     if (box && !ok()) { var arr = textView(P, box); items.length = 0; Array.prototype.push.apply(items, arr); }
-    setTimeout(function () {
+    [300, 800, 1600, 3000].forEach(function (ms) { setTimeout(function () {
       var b = $("ikAy"); if (!b || ok() || !T || b.classList.contains("ok") || b.classList.contains("bad")) return;
       var arr2 = textView(P, b); items.length = 0; Array.prototype.push.apply(items, arr2);
-    }, 800);
+    }, ms); });
     return items;
   }
 
@@ -646,7 +646,13 @@
         setTimeout(judge, 1200);
         ses.end().then(judge, judge);
       }
-      function fail(e) { if (T) T.fatal = e && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "اسمح للموقع باستخدام الميكروفون ثم أعد المحاولة." : "تعذّر الإصغاء بمحرك Tilawa. أعد المحاولة، أو اختر «المتصفح» محركًا للتسميع."; finish(false); }
+      function fail(e) {
+        var perm = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
+        if (!perm && !done && !dead(sid) && C() && (G.SpeechRecognition || G.webkitSpeechRecognition)) {   /* تعذّر Tilawa: نكمل هذا الاختبار بتعرّف المتصفح بدل إنهائه */
+          done = true; clearInterval(iv); clearTimeout(endT); if (MIC) MIC.listen(null); try { if (ses) ses.dispose(); } catch (x) {} CUR = null; T.til = false;
+          return resolve(chanceRun(sid, keys, "", P, items));
+        }
+        if (T) T.fatal = e && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "اسمح للموقع باستخدام الميكروفون ثم أعد المحاولة." : "تعذّر الإصغاء بمحرك Tilawa. أعد المحاولة، أو اختر «المتصفح» محركًا للتسميع."; finish(false); }
       CUR = { finish: finish };
       /* الشريط والإصغاء يبدآن فورًا: الصوت يُخزَّن مؤقتًا حتى تجهز الجلسة ثم يُمرَّر كله، فلا تضيع كلمة ولا ينتظر المستخدم تجهيز المحرك */
       var q = [];

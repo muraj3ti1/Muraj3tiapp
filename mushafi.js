@@ -924,7 +924,7 @@
   /* رُسمت الصفحة (من تقليب أو تغيير إعداد): أعد ربط الكلمات بالحالة الحالية */
   function autoOnRender() {
     if (AU.eng && AU.pg === cur && AU.E) { AU.W = [].slice.call(pageEl.querySelectorAll(".qw:not(.mq-n)")); AU.W.length = Math.min(AU.W.length, AU.E.length); paintAuto(); return; }
-    var was = AU.active || AU.resume, seq = !!AU.resume; AU.eng = null; AU.resume = false;
+    var was = AU.active || AU.resume, seq = !!AU.resume && !AU.jumped; AU.eng = null; AU.resume = false; AU.jumped = false;
     if (AU.tr) { tilDrop(); AU.active = false; }
     autoPrepare(function () { if (was && on && isRB()) autoStart(); }, seq);
   }
@@ -965,7 +965,7 @@
     AU.fresh = !(AU.seq && AU.eng.p === 0 && AU.lock);   /* بعد صفحة أتمّها القارئ: البداية من أول كلمة، وإلا فالموضع حر */
     at = (AU.lock && !AU.fresh) ? Math.min(AU.eng.p, AU.E.length - 1) : -1;
     AU.rr = -1;
-    tr = AU.tr = G.MTilawa.track(tilItems(), { pos: function (ix) { tilPos(tr, ix); }, err: function (ix) { tilErr(tr, ix); }, fix: function (ix) { tilFix(tr, ix); } });
+    tr = AU.tr = G.MTilawa.track(tilItems(), { pos: function (ix) { tilPos(tr, ix); }, err: function (ix) { tilErr(tr, ix); }, fix: function (ix) { tilFix(tr, ix); }, jump: function (s, a) { jumpTo(tr, s, a); } });
     if (!G.MTilawa.ready()) setAs(T.prepText); else autoStatus(true);
     renderAct(); paintAuto();
     AU.mic.ready.then(function () { return tr.begin(AU.mic, at); })
@@ -984,12 +984,21 @@
     autoStatus(true);
     if (AU.eng.p >= AU.E.length) tilEnd(tr);
   }
+  /* القارئ يقرأ من صفحة غير المعروضة: ننتقل إلى صفحة ما يقرؤه ونكمل الإصغاء هناك (إلا في وضع «الحفظ») */
+  function jumpTo(tr, s, a) {
+    var pg;
+    if (tr && AU.tr !== tr) return;
+    if (!AU.active || AU.lock || M === "study" || !on || !isRB()) return;
+    pg = pageOfAyah(idx(), s, a); if (!pg || pg === cur) return;
+    autoStop(true, true); AU.resume = true; AU.jumped = true; go(pg, s + ":" + a);
+  }
   function tilFix(tr, ix) {
     if (AU.tr !== tr || AU.mark[ix] !== 2) return;
     AU.mark[ix] = 1; if (AU.eng.err > 0) AU.eng.err--; paintAuto(); autoStatus(true);
   }
   function tilErr(tr, ix) {
     if (AU.tr !== tr || !AU.active || !AU.lock || ix < AU.st || AU.mark[ix] === 2) return;
+    if (AU.turnAt && Date.now() - AU.turnAt < 4000 && ix < 2 && AU.eng.p < 3) return;   /* صدى كلام الصفحة السابقة بعد الانتقال */
     AU.mark[ix] = 2; AU.eng.err++; beep(); rbShake(); paintAuto(); autoStatus(true);
   }
   /* بلغ القارئ آخر الصفحة: مهلة قصيرة لتأكيد خطأ في آخر الكلمات، ثم نحسم الجلسات ونُنهي */
@@ -997,7 +1006,7 @@
     if (AU.ending) return; AU.ending = true;
     AU.te = setTimeout(function () {
       tr.finish().then(function () { if (AU.tr !== tr || !AU.active) return; AU.ending = false; AU.eng.done = true; autoDone(); });
-    }, 1200);
+    }, 450);
   }
   function autoToggle() { if (AU.active) { autoStop(); setAs(T.stopped); renderAct(); } else autoStart(); }
   function autoStart() {
@@ -1052,7 +1061,10 @@
         if (!here) {
           L = (T0.length - c >= 2 || fin) ? findStart(T0, c, fin) : null;
           if (L && (!AU.lock || L.p !== AU.eng.p)) { applyLock(L); c = L.j; AU.cons[i] = c; }
-          else if (!AU.lock) { if (fin) AU.cons[i] = T0.length; continue; }   /* لم يتبيّن الموضع بعد */
+          else if (!AU.lock) {   /* لم يتبيّن الموضع في هذه الصفحة: نبحث في المصحف كله */
+            if (RECS && T0.length - c >= 4) { var sr = search(RECS, T0.slice(c, c + 6).join(" ")); if (sr && sr.list.length === 1) { jumpTo(null, sr.list[0].r.s, sr.list[0].r.a); return; } }
+            if (fin) AU.cons[i] = T0.length; continue;
+          }
         }
       }
       out = AU.eng.feed(T0, c, fin); AU.cons[i] = fin ? T0.length : c + out.used;
@@ -1073,13 +1085,13 @@
     if (a && M === "tasmee") { a.tas = a.tas || {}; a.tas[cur] = { d: todayKey(), ok: errs ? 0 : 1, a: 1, e: errs }; try { G.save(); } catch (x) {} }
     msg = errs ? T.doneErr.replace("%n", num(errs)) : T.doneOk;
     /* الصفحة التالية: ضمن مهمة اليوم إن وُجدت (وقد لا تكون متتالية)، وإلا الصفحة التي تليها في المصحف. في وضع «الحفظ» لا نقلب، فالحافظ يكرّر الصفحة الواحدة */
-    if (M !== "study" && S.t) {
-      t = section(cur, M === "tasmee" ? "tasmee" : "review"); nx = nextInTask(t, cur);
-      if (!nx && cur < 604) nx = cur + 1;
+    if (M !== "study") {
+      if (S.t) { t = section(cur, M === "tasmee" ? "tasmee" : "review"); nx = nextInTask(t, cur); }
+      if (!nx && cur < 604) nx = cur + 1;   /* ينتقل تلقائيًا للصفحة التالية في كل الأوضاع عند آخر كلمة */
     }
     setAs(nx ? msg + " · " + T.turning : msg, errs ? "warn" : "ok"); renderAct(); renderFin();
     if (!nx) { if (M !== "study") tilClose(); return; }
-    AU.resume = true; AU.tm = setTimeout(function () { if (on && isRB() && AU.resume) go(nx); else tilClose(); }, 1600);
+    AU.resume = true; AU.turnAt = Date.now(); AU.tm = setTimeout(function () { if (on && isRB() && AU.resume) go(nx); else tilClose(); }, 450);
   }
 
   /* ----- ربط المصحف الموحَّد ببقية التطبيق ----- */
