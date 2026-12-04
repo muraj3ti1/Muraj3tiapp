@@ -309,6 +309,30 @@
   function css() { if ($("ikCss")) return; var s = document.createElement("style"); s.id = "ikCss"; s.textContent = CSS; document.head.appendChild(s); }
 
   var root = function () { return $("t-test"); };
+  /* تشخيص مؤقت: يُفعَّل بخمس نقرات على عنوان «اختباري»، ولا يظهر لغير من فعّله */
+  var DBG = [], DT = Date.now(), taps = 0, tapT = 0;
+  function dbgOn() { try { return localStorage.getItem("ikDbg") === "1"; } catch (e) { return false; } }
+  function dbg(m) {
+    if (!dbgOn()) return;
+    DBG.push(((Date.now() - DT) / 1000).toFixed(1) + " " + m); if (DBG.length > 30) DBG.shift();
+    var e = $("ikDbg");
+    if (!e) { e = document.createElement("pre"); e.id = "ikDbg"; e.dir = "ltr"; e.style.cssText = "position:fixed;left:4px;right:4px;top:4px;max-height:45vh;overflow:auto;z-index:9999;margin:0;padding:6px;font:11px/1.35 monospace;white-space:pre-wrap;background:rgba(0,0,0,.85);color:#7f7;pointer-events:none"; document.body.appendChild(e); }
+    e.textContent = DBG.join("\n"); e.scrollTop = e.scrollHeight;
+  }
+  function dbgBox(tag) {
+    var b = $("ikAy"); if (!dbgOn() || !b) return;
+    var q = b.querySelectorAll(".ikg:not(.off), .ikw"), r = b.getBoundingClientRect(), f = q[0] && q[0].getBoundingClientRect(), c = q[0] && getComputedStyle(q[0]);
+    dbg(tag + " boxes=" + q.length + " area=" + Math.round(r.width) + "x" + Math.round(r.height) + "@" + Math.round(r.top) + (f ? " first=" + Math.round(f.width) + "x" + Math.round(f.height) + "@" + Math.round(f.top) + " " + c.display + "/" + c.visibility + " bg=" + c.backgroundColor : "") + " cls=" + b.className);
+  }
+  G.addEventListener && G.addEventListener("error", function (e) { dbg("ERROR " + e.message + " " + String(e.filename || "").split("/").pop() + ":" + e.lineno); });
+  G.addEventListener && G.addEventListener("unhandledrejection", function (e) { dbg("REJECT " + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason)); });
+  document.addEventListener("click", function (e) {
+    var h = e.target.closest && e.target.closest("#t-test h2"); if (!h) return;
+    var n = Date.now(); taps = n - tapT < 1500 ? taps + 1 : 1; tapT = n;
+    if (taps < 5) return;
+    taps = 0; var on = !dbgOn(); try { localStorage.setItem("ikDbg", on ? "1" : "0"); } catch (x) {}
+    if (on) { DBG = []; dbg("diag on | " + navigator.userAgent); } else if ($("ikDbg")) $("ikDbg").remove();
+  });
   function setSt(t) { var e = $("ikSt"); if (e) e.textContent = t; }
   function setBar(id, pct) { var e = $(id); if (e) e.style.width = Math.max(0, Math.min(100, pct)) + "%"; }
 
@@ -599,6 +623,7 @@
     });
   }
   function chanceRun(sid, keys, label, P, items) {
+    dbg("view ready items=" + items.length); dbgBox("now"); setTimeout(function () { dbgBox("after2s"); }, 2000);
     if (T.til) return tilRun(sid, keys, P, items);
     return new Promise(function (resolve) {
       var n = P.E.length, allow = allowed(n), start = Date.now(), lim = Math.min(300000, 15000 + 1500 * n),
@@ -642,7 +667,9 @@
     setSt("🎧 " + gn("استمع", "استمعي") + " إلى الآية…");
     for (d = 1; d <= pr.len; d++) keys.push(keyOf(pr.k + d));
     fonts(pagesFor(pr.k + 1, pr.len)).catch(function () {});   /* تجهيز خطوط الصفحات أثناء تلاوة الآية، فتظهر الخانات المخفية فور انتهاء الشيخ */
-    var heard = await play(pr.k); if (dead(sid)) return;
+    dbg("play start " + keyOf(pr.k) + " reciter=" + CFG.r + " engine=" + CFG.e);
+    var dw = setInterval(function () { if (dead(sid)) return clearInterval(dw); if (AU) dbg("audio t=" + AU.currentTime.toFixed(1) + "/" + (+AU.duration || 0).toFixed(1) + " paused=" + AU.paused + " ready=" + AU.readyState + " err=" + (AU.error && AU.error.code)); }, 3000);
+    var heard = await play(pr.k); clearInterval(dw); dbg("play done heard=" + heard + " dead=" + dead(sid)); if (dead(sid)) return;
     if (!heard) {   /* تعذّر الصوت: نعرض نص الآية ليستمر الاختبار */
       setSt("تعذّر تشغيل الصوت، هذه هي الآية:");
       var pi = await showView(prepMulti([keyOf(pr.k)]), pr.k, 1); if (dead(sid)) return;
