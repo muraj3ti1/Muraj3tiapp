@@ -660,7 +660,9 @@
   }
 
   /* ===== المحرك الأساسي: Tilawa (يتتبّع الكلمات ويكشف الأخطاء على الجهاز). يرجع المحرك القديم تلقائيًا إن تعذّر ===== */
-  function tOK() { return !st.noT && !!G.MTilawa && !!G.MTilawa.track && G.MTilawa.supported(); }
+  function tOK() { return !st.noT && !!G.MTilawa && !!G.MTilawa.track && (G.MTilawa.usable ? G.MTilawa.usable() : G.MTilawa.supported()); }
+  /* المحرك مدعوم لكنه لم يُنزَّل بعد ولم يرفضه المستخدم: نسأله أولًا بدل تنزيله خفية */
+  function tNeed() { return !st.noT && !!G.MTilawa && !!G.MTilawa.track && !!G.MTilawa.needs && G.MTilawa.needs(); }
   function tClose() { if (st.mic) { try { st.mic.close(); } catch (e) {} st.mic = null; } }
   function tDrop() { clearTimeout(st.te); st.ending = false; if (st.tr) { var t = st.tr; st.tr = null; t.drop(); } }
   function tFail(e) {
@@ -731,6 +733,13 @@
   }
   function start() {
     ac();
+    if (tNeed()) {
+      G.MTilawa.ensure().then(function (r) {
+        if (r === "browser" || r === "ready") start();
+        else if (r === "downloaded") toast("المحرك جاهز. اضغط الزر للبدء.", "ok", 5000);
+      });
+      return;
+    }
     var useT = tOK();
     if (useT) { try { st.mic = G.MTilawa.openMic(); } catch (e) { st.mic = null; useT = false; } }   /* داخل النقرة (يشترطه آيفون) */
     if (!useT && !navigator.onLine) return toast(NONET, "", 6000);

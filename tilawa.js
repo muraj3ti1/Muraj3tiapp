@@ -1,5 +1,6 @@
 /* محرك Tilawa: يتابع التلاوة كلمةً كلمة ويكشف الأخطاء على الجهاز نفسه.
-   المكتبة @tilawa/core (MIT) في tilawa-engine.js، والنموذج v2 (CC BY 4.0) يُنزَّل من tilawa.dev أول مرة ويُحفظ في مخزن "tilawa-models". */
+   المكتبة @tilawa/core (MIT) في tilawa-engine.js، والنموذج v2 (CC BY 4.0) يُنزَّل من tilawa.dev ويُحفظ في مخزن "tilawa-models".
+   لا يُنزَّل المحرك تلقائيًا (كان يُبطئ الجهاز): تظهر للمستخدم رسالة عند أول استعمال للتسميع الذكي ليوافق على تنزيله، ويمكنه تنزيله أو حذفه من «الإعدادات». */
 (function (G) {
   "use strict";
   var ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/ort.all.min.js", ENGINE = "tilawa-engine.js?v=2";
@@ -33,7 +34,7 @@
     loading = (G.ort ? Promise.resolve() : script(ORT))
       .then(function () { return G.TilawaWeb ? 0 : script(ENGINE); })
       .then(function () { return create(onP); })
-      .then(function (x) { inst = x; loading = null; return x; }, function (e) { loading = null; throw e; });
+      .then(function (x) { inst = x; loading = null; mark(true); return x; }, function (e) { loading = null; throw e; });
     return loading;
   }
   /* يُستدعى داخل نقرة المستخدم (يشترطه آيفون). يبقى الميكروفون مفتوحًا طوال الاختبار، ولا يُمرَّر الصوت إلا حين يُضبط sink */
@@ -65,14 +66,148 @@
       close: function () { closed = true; sink = null; if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); ctx.close().catch(function () {}); }
     };
   }
-  /* تنزيل المحرك وتجهيزه تلقائيًا في الخلفية فور فتح التطبيق، دون أي ظهور للمستخدم. */
-  function prefetch() {
-    if (inst || loading || !supported() || navigator.onLine === false) return;
-    load().catch(function () {});
+  /* ===== تنزيل المحرك بموافقة المستخدم =====
+     ST.state: idle (غير منزَّل) | downloading | ready | error. الجاهزية تُحفظ في localStorage (mtl_inst) ويُتحقَّق منها من مخزن النموذج،
+     لأن المتصفح قد يمسح المخزن عند ضيق المساحة. */
+  var FLAG = "mtl_inst", DECL = "mtl_decl", CACHE = "tilawa-models", ST = { state: "idle", pct: 0, err: "" }, dl = null;
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
+  function installed() { return !!inst || ls(FLAG) === "1"; }
+  function usable() { return supported() && installed(); }
+  /* اختار «المتصفح» حديثًا (٧ أيام): لا نكرّر الرسالة عليه، ويبقى التنزيل متاحًا من الإعدادات */
+  function declined() { var t = +ls(DECL) || 0; return t > 0 && Date.now() - t < 7 * 864e5; }
+  /* هل يلزم سؤال المستخدم قبل أول استعمال؟ */
+  function needs() { return supported() && !installed() && !declined(); }
+  function emit() { try { document.dispatchEvent(new CustomEvent("mtilawa", { detail: { state: ST.state, pct: ST.pct, err: ST.err, installed: installed(), supported: supported() } })); } catch (e) {} }
+  function mark(ok) {
+    ls(FLAG, ok ? "1" : null); if (ok) ls(DECL, null);
+    if (ST.state !== "downloading") { ST.state = ok ? "ready" : "idle"; ST.pct = ok ? 100 : 0; }
+    emit();
   }
-  function auto() { setTimeout(prefetch, 800); }
+  /* يتأكد أن النموذج ما زال في مخزن المتصفح */
+  function check() {
+    if (inst) return Promise.resolve(true);
+    if (!G.caches) return Promise.resolve(false);
+    return G.caches.has(CACHE).then(function (has) { return has ? G.caches.open(CACHE).then(function (c) { return c.keys(); }).then(function (k) { return k.length > 0; }) : false; })
+      .catch(function () { return ls(FLAG) === "1"; })
+      .then(function (ok) { if (!inst && ST.state !== "downloading") mark(ok); return ok; });
+  }
+  function download() {
+    if (dl) return dl;
+    if (!supported()) return Promise.reject(new Error("unsupported"));
+    if (navigator.onLine === false) { ST.state = "error"; ST.err = "offline"; emit(); return Promise.reject(new Error("offline")); }
+    ST.state = "downloading"; ST.pct = 0; ST.err = ""; emit();
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+    dl = load(function (pc) { ST.pct = pc; emit(); }).then(function () {
+      dl = null; ST.state = "ready"; ST.pct = 100; ls(FLAG, "1"); ls(DECL, null); emit(); return true;
+    }, function (e) {
+      dl = null; ST.state = "error"; ST.err = String((e && e.message) || e || "error"); emit(); throw e;
+    });
+    return dl;
+  }
+  function remove() {
+    try { if (inst && inst.dispose) inst.dispose(); } catch (e) {}
+    inst = null; loading = null; dl = null;
+    return (G.caches ? G.caches.delete(CACHE) : Promise.resolve()).catch(function () {}).then(function () { ST.state = "idle"; ST.pct = 0; ST.err = ""; ls(FLAG, null); emit(); });
+  }
+  function AR(n) { return String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
+  function errText(e) {
+    if (e === "offline" || navigator.onLine === false) return "لا يوجد اتصال بالإنترنت. اتصل ثم أعد المحاولة.";
+    return "تعذّر تنزيل المحرك. تأكد من اتصالك وأعد المحاولة.";
+  }
+  var SIZE = "نحو ٢٥ إلى ٦٨ ميجابايت بحسب جهازك";
+
+  /* ----- الرسالة التي تُعرض عند أول استعمال ----- */
+  var card = null, cardRes = null;
+  function css() {
+    if (document.getElementById("tlCss")) return;
+    var st = document.createElement("style"); st.id = "tlCss";
+    st.textContent = "#tlAsk{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:200;background:var(--card,#fff);color:var(--ink,#111);border:1px solid var(--acc,#2a7);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:720px;margin:0 auto;direction:rtl;text-align:right}" +
+      "#tlAsk b{display:block;margin-bottom:2px}#tlAsk p{margin:0 0 10px;color:var(--mut,#666);font-size:14px;line-height:1.7}#tlAsk .bar{margin:0 0 10px}#tlAsk .bar[hidden]{display:none}" +
+      "#tlAsk .row{display:flex;gap:8px;flex-wrap:wrap}#tlAsk .row button{flex:1;min-width:120px}#tlAsk .row button[hidden]{display:none}";
+    document.head.appendChild(st);
+  }
+  function cardHide() { if (card) { card.remove(); card = null; } }
+  function cardPaint() {
+    if (!card) return;
+    var d = ST.state === "downloading", ok = ST.state === "ready", er = ST.state === "error", t = card.querySelector("#tlAskT"), p = card.querySelector("#tlAskP"),
+      bw = card.querySelector("#tlAskBarW"), bar = card.querySelector("#tlAskBar"), go = card.querySelector("#tlAskGo"), no = card.querySelector("#tlAskNo");
+    bw.hidden = !d; bar.style.width = ST.pct + "%";
+    if (d) { t.textContent = "جارٍ تنزيل المحرك… " + AR(ST.pct) + "٪"; p.textContent = "لا تُغلق التطبيق حتى يكتمل التنزيل. يمكنك إخفاء هذه الرسالة وسيتابع التنزيل، وتجد حالته في «الإعدادات»."; go.hidden = true; no.textContent = "إخفاء"; no.dataset.k = "hide"; }
+    else if (ok) { t.textContent = "تم تنزيل المحرك ✓"; p.textContent = "المحرك جاهز على جهازك. اضغط زر الميكروفون (أو «ابدأ») مرة أخرى لتبدأ التسميع."; go.hidden = true; no.textContent = "حسنًا"; no.dataset.k = "ok"; }
+    else if (er) { t.textContent = "تعذّر تنزيل المحرك"; p.textContent = errText(ST.err); go.hidden = false; go.disabled = false; go.textContent = "أعد المحاولة"; no.textContent = "أكمل بتعرّف المتصفح"; no.dataset.k = "browser"; }
+  }
+  function settle(v) { var r = cardRes; cardRes = null; cardHide(); if (r) r(v); }
+  function build() {
+    css(); cardHide();
+    card = document.createElement("div"); card.id = "tlAsk"; card.setAttribute("role", "dialog"); card.setAttribute("aria-live", "polite"); card.setAttribute("aria-labelledby", "tlAskT");
+    card.innerHTML = '<b id="tlAskT">تنزيل محرك التسميع الذكي</b>' +
+      '<p id="tlAskP">يكشف هذا المحرك أخطاء تلاوتك كلمةً كلمة ويعمل على جهازك. يلزم تنزيله مرة واحدة (' + SIZE + ')، ويُفضَّل استخدام شبكة واي فاي. ويمكنك تنزيله لاحقًا من «الإعدادات».</p>' +
+      '<div class="bar" id="tlAskBarW" hidden><i id="tlAskBar" style="width:0%"></i></div>' +
+      '<div class="row"><button type="button" class="p" id="tlAskGo">نعم، نزّل المحرك</button><button type="button" id="tlAskNo" data-k="browser">أكمل بتعرّف المتصفح</button></div>';
+    document.body.appendChild(card);
+    card.querySelector("#tlAskGo").onclick = function () {
+      this.disabled = true; this.textContent = "جارٍ التنزيل…";
+      download().then(onDone, onDone); cardPaint();
+    };
+    card.querySelector("#tlAskNo").onclick = function () {
+      var k = this.dataset.k;
+      if (k === "browser") { ls(DECL, String(Date.now())); settle("browser"); }
+      else if (k === "hide") settle("hidden");
+      else settle("downloaded");
+    };
+  }
+  /* انتهى التنزيل (نجاحًا أو فشلًا): إن كان المستخدم قد أخفى الرسالة نُظهرها من جديد ليعلم بالنتيجة */
+  function onDone() {
+    if (ST.state !== "ready" && ST.state !== "error") return;
+    if (!card) build();
+    cardPaint();
+    if (ST.state === "ready") setTimeout(function () { if (card && ST.state === "ready") settle("downloaded"); }, 6000);
+  }
+  /* يعرض الرسالة ويعيد وعدًا: "downloaded" بعد اكتمال التنزيل، أو "browser" إن اختار المتابعة بتعرّف المتصفح، أو "hidden" إن أخفاها */
+  function ask() {
+    if (!supported()) return Promise.resolve("browser");
+    if (installed()) return Promise.resolve("ready");
+    if (cardRes) return new Promise(function (res) { var prev = cardRes; cardRes = function (v) { prev(v); res(v); }; });
+    build();
+    if (ST.state === "downloading") { card.querySelector("#tlAskGo").hidden = true; download().then(onDone, onDone); cardPaint(); }
+    return new Promise(function (res) { cardRes = res; });
+  }
+  /* نقطة الدخول للمزايا: يعيد "ready" إن كان المحرك مُنزَّلًا، وإلا يسأل المستخدم (إلا إن اختار المتصفح حديثًا فيعيد "browser") */
+  function ensure() {
+    if (!supported()) return Promise.resolve("browser");
+    if (installed()) return Promise.resolve("ready");
+    if (declined()) return Promise.resolve("browser");
+    return ask();
+  }
+  function prefetch() { if (inst || loading || !usable() || navigator.onLine === false) return; load().catch(function () {}); }   /* يُستدعى عند الحاجة فقط، ولا يُنزِّل شيئًا لم يوافق عليه المستخدم */
+
+  /* ----- قسم «الإعدادات» ----- */
+  function setUI() {
+    var sec = document.getElementById("tlSec"); if (!sec) return;
+    var $ = function (i) { return document.getElementById(i); }, sup = supported(), ins = installed(), d = ST.state === "downloading", er = ST.state === "error",
+      stE = $("tlSt"), bar = $("tlBar"), bw = $("tlBarW"), btn = $("tlBtn"), del = $("tlDel"), msg = $("tlMsg");
+    sec.hidden = false;
+    if (!sup) { stE.textContent = "غير مدعوم على هذا الجهاز"; bw.hidden = true; btn.hidden = true; del.hidden = true; msg.textContent = "يستخدم التسميع تعرّف المتصفح الصوتي بدلًا منه."; msg.hidden = false; return; }
+    stE.textContent = d ? "جارٍ التنزيل… " + AR(ST.pct) + "٪" : (ins ? "مُنزَّل وجاهز ✓" : "غير مُنزَّل");
+    bw.hidden = !d; bar.style.width = ST.pct + "%";
+    btn.hidden = ins && !d; btn.disabled = d; btn.textContent = d ? "جارٍ التنزيل…" : (er ? "أعد المحاولة" : "تنزيل المحرك");
+    del.hidden = !ins || d;
+    msg.hidden = !er; if (er) msg.textContent = errText(ST.err);
+  }
+  function wireUI() {
+    var $ = function (i) { return document.getElementById(i); }; if (!$("tlSec")) return;
+    $("tlBtn").onclick = function () { download().catch(function () {}); };
+    $("tlDel").onclick = function () {
+      if (!confirm("حذف المحرك من جهازك؟ يمكنك تنزيله مرة أخرى متى شئت.")) return;
+      remove().then(setUI);
+    };
+    document.addEventListener("mtilawa", setUI);
+    ["setBtn", "setBtn2"].forEach(function (id) { var b = $(id); if (b) b.addEventListener("click", function () { check().then(setUI); }); });
+    setUI();
+  }
+  /* لا تنزيل ولا تجهيز عند الفتح: فحص خفيف فقط لمخزن النموذج (هل ما زال موجودًا؟) */
+  function auto() { setTimeout(function () { check().then(wireUI, wireUI); }, 1500); }
   if (document.readyState === "complete") auto(); else G.addEventListener("load", auto);
-  G.addEventListener("online", function () { setTimeout(prefetch, 500); });
 
   /* ===== متتبّع الصفحة: يربط جلسات Tilawa بكلمات صفحة معروضة =====
      items: [{s: سورة، a: آية، o: ترتيب الكلمة من أول الآية (من صفر)}] بترتيب الصفحة.
@@ -142,5 +277,5 @@
     };
     return tr;
   }
-  G.MTilawa = { supported: supported, load: load, openMic: openMic, prefetch: prefetch, track: track, ready: function () { return !!inst; } };
+  G.MTilawa = { supported: supported, installed: installed, usable: usable, needs: needs, declined: declined, ask: ask, ensure: ensure, download: download, remove: remove, check: check, state: function () { return { state: ST.state, pct: ST.pct, err: ST.err }; }, load: load, openMic: openMic, prefetch: prefetch, track: track, ready: function () { return !!inst; } };
 })(typeof window !== "undefined" ? window : globalThis);
