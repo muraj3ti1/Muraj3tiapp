@@ -166,27 +166,54 @@
   /* المحرّك: يستقبل كلمات مسموعة ويقدّم مؤشّر الكلمة المتوقَّعة.
      feed(T, from, fin) يعالج T[from..] ويعيد {used: كم رمزًا استُهلك، ev: [{i, ok}]}.
      النتائج المؤقتة (fin=false) لا تُحاسَب على خطأ: يتوقف المحرّك عند أول كلمة غير محسومة وتُعاد دراستها مع النتيجة النهائية. */
-  function Engine(E, o) { o = o || {}; this.E = E; this.p = o.start || 0; this.err = 0; this.tol = o.tol || .75; this.done = this.p >= E.length; }
+  function Engine(E, o) { o = o || {}; this.E = E; this.p = o.start || 0; this.hi = this.p; this.err = 0; this.bad = {}; this.tol = o.tol || .75; this.done = this.p >= E.length; }
+  /* إعادة القراءة: إن أعاد القارئ من موضع أقدم (كلمتان متتاليتان فأكثر تطابقان موضعًا سابقًا) رجع المؤشّر إليه ليصحّح ما أخطأ فيه.
+     strong: دليل أقوى (٣ كلمات أو حروف كثيرة) يُقدَّم على تفسير «تخطّى كلمة». يُرجع موضع البداية أو -1 */
+  Engine.prototype.back = function (T, j, fin, strong) {
+    var E = this.E, tol = this.tol, p = Math.min(this.p, E.length), best = -1, bm = 0, q, m, len, cur, x;
+    function ok(e, t) { return !!e && !!e.n && wsim(e.n, t) >= (e.fz ? tol - .12 : tol); }
+    for (q = p - 1; q >= 0; q--) {
+      m = 0; len = 0;
+      while (m < 4 && q + m < E.length && j + m < T.length && ok(E[q + m], T[j + m])) { len += T[j + m].length; m++; }
+      if (m >= 2 && (strong ? (m >= 3 || len >= 8) : len >= 6) && m > bm) { best = q; bm = m; }
+    }
+    if (best >= 0) return best;
+    if (!strong && fin && j === T.length - 1 && p > 1 && T[j].length >= 3) {   /* كلمة أخيرة واحدة هي أول كلمة في الآية الجارية: بداية إعادة */
+      cur = E[Math.min(p, E.length - 1)];
+      for (q = p - 2; q >= 0; q--) { x = E[q]; if (x.af && x.key === cur.key && ok(x, T[j])) return q; }
+    }
+    return -1;
+  };
+  /* كل كلمة تُحاسَب وحدها: الخطأ يخصّ الكلمة المخطوءة فقط، وتصحيحها بإعادة قراءتها يزيل خطأها وحده.
+     ev: [{i, ok}] وfix = true إن كانت كلمة مخطوءة أعادها القارئ صحيحة */
   Engine.prototype.feed = function (T, from, fin) {
-    var E = this.E, ev = [], j = from, tol = this.tol, e, t, nx, nn, tl, conf;
-    while (j < T.length && this.p < E.length) {
+    var E = this.E, ev = [], j = from, tol = this.tol, e, t, nx, nn, tl, conf, q, me = this;
+    function good(i) { if (me.bad[i]) { delete me.bad[i]; me.err--; ev.push({ i: i, ok: true, fix: true }); } else ev.push({ i: i, ok: true }); }
+    function wrong(i) { if (!me.bad[i]) { me.bad[i] = 1; me.err++; ev.push({ i: i, ok: false }); } }
+    function miss(i) { if (me.p < me.hi && !me.bad[i]) good(i); else wrong(i); }   /* أثناء إعادة القراءة لا تُعاقَب كلمة سبق أن قُرئت صحيحة */
+    function mv(n) { me.p += n; if (me.p > me.hi) me.hi = me.p; }
+    while (j < T.length) {
+      if (this.p >= E.length) { q = this.back(T, j, fin, false); if (q < 0) break; this.p = q; continue; }   /* بلغ الآخر: يبقى مستعدًّا لإعادة القراءة */
       e = E[this.p]; t = T[j]; tl = e.fz ? tol - .12 : tol; nx = E[this.p + 1]; nn = E[this.p + 2];
       if (e.af && e.a === 1 && T.length - j >= 4 && T.slice(j, j + 4).join(" ") === BSMN) { j += 4; continue; }          /* بسملة قبل أول آية */
-      if (!e.n) { ev.push({ i: this.p, ok: true }); this.p++; continue; }                                                  /* لا نص لهذه الكلمة: تمرّ */
-      if (e.mq) { ev.push({ i: this.p, ok: true }); this.p++; j++; while (j < T.length && LETTER[T[j]]) j++; continue; }  /* الحروف المقطّعة */
-      if (wsim(e.n, t) >= tl) { ev.push({ i: this.p, ok: true }); this.p++; j++; continue; }
-      if (T[j + 1] && (t + T[j + 1]).length >= 6 && wsim(e.n, t + T[j + 1]) >= .85) { ev.push({ i: this.p, ok: true }); this.p++; j += 2; continue; }   /* كلمة فصلها التعرّف */
-      if (nx && nx.n && (e.n + nx.n).length >= 6 && wsim(e.n + nx.n, t) >= .88) { ev.push({ i: this.p, ok: true }, { i: this.p + 1, ok: true }); this.p += 2; j++; continue; }   /* كلمتان دمجهما التعرّف */
+      if (!e.n) { good(this.p); mv(1); continue; }                                                                          /* لا نص لهذه الكلمة: تمرّ */
+      if (e.mq) { good(this.p); mv(1); j++; while (j < T.length && LETTER[T[j]]) j++; continue; }                          /* الحروف المقطّعة */
+      if (wsim(e.n, t) >= tl) { good(this.p); mv(1); j++; continue; }
+      if (T[j + 1] && (t + T[j + 1]).length >= 6 && wsim(e.n, t + T[j + 1]) >= .85) { good(this.p); mv(1); j += 2; continue; }   /* كلمة فصلها التعرّف */
+      if (nx && nx.n && (e.n + nx.n).length >= 6 && wsim(e.n + nx.n, t) >= .88) { good(this.p); good(this.p + 1); mv(2); j++; continue; }   /* كلمتان دمجهما التعرّف */
+      if (T[j + 1] && (q = this.back(T, j, fin, true)) >= 0) { this.p = q; continue; }                                      /* أعاد القارئ من موضع أقدم */
       if (nx && nx.n && wsim(nx.n, t) >= tol) {                                                                             /* تخطّى كلمة */
         conf = fin || !nn || !nn.n || (T[j + 1] && wsim(nn.n, T[j + 1]) >= tol);
         if (!conf) break;
-        ev.push({ i: this.p, ok: false }, { i: this.p + 1, ok: true }); this.err++; this.p += 2; j++; continue;
+        miss(this.p); good(this.p + 1); mv(2); j++; continue;
       }
       if (T[j + 1] && wsim(e.n, T[j + 1]) >= tl) { j++; continue; }                                                         /* كلمة زائدة من التعرّف */
+      if (this.p > 0 && E[this.p - 1].n && wsim(E[this.p - 1].n, t) >= tol && !(nn && nn.n && wsim(nn.n, t) >= tol)) { j++; continue; }   /* تكرار الكلمة السابقة (تردّد) ليس خطأ */
+      if ((q = this.back(T, j, fin, false)) >= 0) { this.p = q; continue; }                                                /* إعادة من موضع أقدم */
       if (!fin) break;
-      ev.push({ i: this.p, ok: false }); this.err++; this.p++; j++;                                                         /* خطأ: كلمة مغايرة */
+      miss(this.p); mv(1); j++;                                                                                              /* خطأ: كلمة مغايرة */
     }
-    if (this.p >= E.length) this.done = true;
+    this.done = this.p >= E.length;
     return { used: j - from, ev: ev };
   };
 
@@ -936,7 +963,7 @@
   function applyLock(L) {
     var i;
     if (!AU.lock) AU.st = L.p;
-    AU.eng.p = L.p; AU.eng.done = false;
+    AU.eng.p = L.p; AU.eng.hi = L.p; AU.eng.done = false;
     for (i = 0; i < AU.E.length; i++) { if (i < L.p) { if (!AU.mark[i]) AU.mark[i] = 1; } else if (AU.mark[i] === 1) AU.mark[i] = 0; }
     AU.lock = true;
     paintAuto();
@@ -956,7 +983,7 @@
     if (!AU.eng) return;
     if (!AU.active && !force) return;
     if (AU.active && !AU.lock) { setAs(T.anyPos); return; }
-    var done = Math.max(0, AU.eng.p - AU.st), total = Math.max(1, AU.E.length - AU.st);
+    var done = Math.max(0, Math.max(AU.eng.p, AU.eng.hi || 0) - AU.st), total = Math.max(1, AU.E.length - AU.st);
     setAs((AU.active ? T.listening : rbHint()) + (AU.active ? num(done) + " / " + num(total) + " " + T.words : "") + (AU.eng.err ? " · " + T.errs + " " + num(AU.eng.err) : ""), AU.eng.err ? "warn" : "");
   }
   function beep() {
@@ -978,7 +1005,7 @@
     return AU.E.map(function (e) { var k = X.keys[e.key]; return { s: e.s, a: e.a, o: e.i - X.first[k] }; });
   }
   function tilClose() { if (AU.mic) { try { AU.mic.close(); } catch (e) {} AU.mic = null; } }
-  function tilDrop() { clearTimeout(AU.te); AU.ending = false; if (AU.tr) { var t = AU.tr; AU.tr = null; t.drop(); } }
+  function tilDrop() { clearTimeout(AU.te); clearTimeout(AU.gt); AU.ending = false; if (AU.tr) { var t = AU.tr; AU.tr = null; t.drop(); } }
   function tilFail(e) {
     if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) { autoStop(true); setAs(T.micDenied, "bad"); renderAct(); return; }
     AU.noT = true; autoStop(true); autoStart();   /* تعذّر Tilawa (تنزيل أو جهاز): نكمل بالمحرك القديم */
@@ -1040,8 +1067,12 @@
     AU.mark[ix] = 2; AU.eng.err++; beep(); rbShake(); paintAuto(); autoStatus(true);
   }
   /* بلغ القارئ آخر الصفحة: مهلة قصيرة لتأكيد خطأ في آخر الكلمات، ثم نحسم الجلسات ونُنهي */
-  function tilEnd(tr) {
-    if (AU.ending) return; AU.ending = true;
+  function tilEnd(tr, now) {
+    if (AU.ending) return;
+    if (AU.eng.err > 0 && !now) {   /* بقيت أخطاء: نمهل القارئ ليعيد القراءة ويصحّح، فإن زالت أو انتهت المهلة أنهينا */
+      clearTimeout(AU.gt); AU.gt = setTimeout(function () { if (AU.tr === tr && AU.active && AU.eng.p >= AU.E.length) tilEnd(tr, true); }, 2500); return;
+    }
+    clearTimeout(AU.gt); AU.ending = true;
     AU.te = setTimeout(function () {
       tr.finish().then(function () { if (AU.tr !== tr || !AU.active) return; AU.ending = false; AU.eng.done = true; autoDone(); });
     }, 450);
@@ -1083,7 +1114,7 @@
     autoStatus(true); renderAct(); paintAuto();
   }
   function autoStop(silent, keep) {
-    var r = AU.rec; AU.active = false; AU.rec = null;
+    var r = AU.rec; AU.active = false; AU.rec = null; clearTimeout(AU.gt);
     tilDrop(); if (!keep) tilClose();
     if (r) { try { r.onend = null; r.onresult = null; r.onerror = null; r.abort ? r.abort() : r.stop(); } catch (e) {} }
     try { if (AU.W && AU.W.length) paintAuto(); } catch (e) {}
@@ -1110,11 +1141,14 @@
       if (AU.fresh && out.ev.some(function (v) { return v.ok; })) AU.fresh = false;
       out.ev.forEach(function (v) {
         var w = AU.W[v.i]; AU.mark[v.i] = v.ok ? 1 : 2;
-        if (w) { w.classList.add("on"); if (!v.ok) w.classList.add("x"); }
+        if (w) { w.classList.add("on"); w.classList.toggle("x", !v.ok); }   /* الكلمة المصحَّحة (v.fix) تزول علامة خطئها وحدها */
         if (!v.ok) { beep(); rbShake(); }
       });
       paintAuto();
-      if (AU.eng.done) { autoDone(); return; }
+      if (AU.eng.done) {
+        if (AU.eng.err > 0 && T0.length - c - out.used < 3) { clearTimeout(AU.gt); AU.gt = setTimeout(function () { if (AU.active && AU.eng && AU.eng.done) autoDone(); }, 2500); }   /* بقيت أخطاء: مهلة ليعيد القارئ ويصحّح */
+        else { clearTimeout(AU.gt); autoDone(); return; }
+      }
     }
     autoStatus(true);
   }

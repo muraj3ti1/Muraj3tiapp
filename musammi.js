@@ -201,7 +201,10 @@
     });
     return out;
   }
-  function reveal(i) { var w = W[i]; if (w) w.els.forEach(function (e) { e.classList.add("wrev"); e.classList.remove("werr"); }); }
+  function reveal(i) { var w = W[i]; fixWord(i); if (w) w.els.forEach(function (e) { e.classList.add("wrev"); e.classList.remove("werr"); }); }
+  /* تتبّع الأخطاء كلمةً كلمة (تعرّف المتصفح): خطأ كل كلمة يُعدّ وحده، وإعادتها صحيحة تزيل خطأها وحده ويُنقص العدّ */
+  function errW(a, b) { var n = 0, i; if (!st.we) st.we = {}; for (i = a; i < b; i++) if (W[i] && !st.we[i]) { st.we[i] = 1; st.errs++; n++; } markErr(a, b); return n; }
+  function fixWord(i) { if (st.we && st.we[i]) { st.we[i] = 0; if (st.errs > 0) st.errs--; } }
   /* كلمات أخطأ فيها القارئ أو تخطّاها: تُكشف بالأحمر ليراها */
   function markErr(a, b) { for (var i = a; i < b; i++) if (W[i]) W[i].els.forEach(function (e) { e.classList.add("wrev", "werr"); }); }
   function clearRev() { [].forEach.call(document.querySelectorAll("#mushafText .wrev,#mushafText .wre,#mushafText .wcur"), function (e) { e.classList.remove("wrev", "wre", "wcur", "werr"); }); }
@@ -422,7 +425,7 @@
     if (!r || st.j + r.tok > T.length) return;
     if (st.pos + r.adv >= W.length) {   /* آخر كلمة في الصفحة: لا ننتظر، ننتقل فورًا */
       for (var a = 0; a < r.adv; a++) reveal(st.pos + a);
-      st.pos += r.adv; st.j += r.tok; adv(); return done();
+      st.pos += r.adv; st.j += r.tok; adv(); return end();
     }
     for (var b = 0; b < r.adv; b++) reveal(st.pos + b);
     st.peek = [st.pos, st.pos + r.adv];
@@ -439,7 +442,15 @@
       if (st.pos < 0) {
         if (stable >= 4 && bsmAt(T, st.j) && !pageHasBsm()) { st.j += 4; continue; }
         if (!tryLock(T, stable, final)) { if (farJump(T, stable, final)) return; break; }   /* ليس في هذه الصفحة: نبحث في المصحف كله */
-        if (st.pos >= W.length) return done();
+        if (st.pos >= W.length) return end();
+        continue;
+      }
+      if (st.pos >= W.length) {   /* بلغ القارئ الآخر وفيه أخطاء: إن أعاد من موضع أقدم صحّح ما أعاده */
+        jp = findJump(T, avail);
+        if (!jp) { if (avail >= 3) { clearTimeout(st.gt); return done(); } break; }   /* واصل القارئ كلامًا ليس إعادة (الصفحة التالية): ننتقل فورًا */
+        for (a = jp.p; a < jp.q; a++) reveal(a);
+        st.rr = true; markRe(jp.p, jp.q); st.pos = jp.q; st.j = jp.j; st.erred = false; adv();
+        if (st.pos >= W.length) return end();
         continue;
       }
       var w = W[st.pos];
@@ -453,7 +464,7 @@
         for (a = 0; a < r.adv; a++) reveal(st.pos + a);
         if (st.rr) markRe(st.pos, st.pos + r.adv);
         st.pos += r.adv; st.j += r.tok; st.erred = false; adv();
-        if (st.pos >= W.length) return done();
+        if (st.pos >= W.length) return end();
         continue;
       }
       /* الحروف المقطّعة: إن نُطق بعضها فقط وما نُطق صحيح بالترتيب فننتظر الباقي ولا نحكم بالخطأ */
@@ -495,7 +506,7 @@
           var ok3 = np >= W.length || (T[nj] !== undefined ? !!tryAt(np, T, nj) : (final && W[st.pos + g3].t.length >= 3));
           if (ok3) r3 = { nj: nj, np: np }; else if (T[nj] === undefined && !final) waited = true;
         }
-        if (r3) { for (a = st.pos; a < r3.np; a++) reveal(a); if (st.rr) markRe(st.pos, r3.np); st.pos = r3.np; st.j = r3.nj; st.erred = false; adv(); if (st.pos >= W.length) return done(); continue; }
+        if (r3) { for (a = st.pos; a < r3.np; a++) reveal(a); if (st.rr) markRe(st.pos, r3.np); st.pos = r3.np; st.j = r3.nj; st.erred = false; adv(); if (st.pos >= W.length) return end(); continue; }
         if (waited) break;
       }
       jp = findJump(T, avail);
@@ -504,21 +515,20 @@
         for (a = jp.p; a < jp.q; a++) reveal(a);
         if (st.pos > st.max) st.max = st.pos;
         if (jp.p > st.pos && jp.p - st.pos <= 12) {   /* قفزة قصيرة للأمام: كلمات تخطّاها القارئ */
-          markErr(st.pos, jp.p);
-          if (!st.erred) { st.errs++; beep(); }
+          if (errW(st.pos, jp.p) && !st.erred) beep();
         }
         st.rr = jp.p < st.pos;   /* قفزة للخلف = إعادة قراءة */
         if (st.rr) markRe(jp.p, jp.q);
         st.pos = jp.q; st.j = jp.j; st.erred = false; adv();
-        if (st.pos >= W.length) return done();
+        if (st.pos >= W.length) return end();
         continue;
       }
       /* آخر كلمة في الصفحة تشبه المتوقعة وانتهى الكلام ← نقبلها (لا كلمة بعدها نتأكد بها) */
-      if (final && st.pos === W.length - 1 && !w.loose && !w.names && soft(w.t, T[st.j])) { reveal(st.pos); st.pos++; st.j++; adv(); return done(); }
+      if (final && st.pos === W.length - 1 && !w.loose && !w.names && soft(w.t, T[st.j])) { reveal(st.pos); st.pos++; st.j++; adv(); return end(); }
       /* كلمة واحدة غير مطابقة في آخر الكلام: قد تكون زائدة من التعرّف، فلا نحكم حتى نسمع ما بعدها */
       if (T[st.j + 1] === undefined && !resync(T, st.j, final)) break;
       /* آخر كلمة في الصفحة خاطئة والقارئ أكمل: نعلّمها خطأً وننتقل للصفحة التالية بدل التوقف عندها */
-      if (st.pos === W.length - 1 && final) { markErr(st.pos, st.pos + 1); if (!st.erred) { st.errs++; beep(); } st.pos++; st.j++; return done(); }
+      if (st.pos === W.length - 1 && final) { if (errW(st.pos, st.pos + 1) && !st.erred) beep(); st.pos++; st.j++; return end(); }
       /* الخطأ لا يُحكم به إلا بعد ثلاث كلمات (أو سكوت)، لأن التعرّف قد يصحّح نفسه */
       if (!final && avail < 3) break;
       /* وقفة قصيرة وسط القراءة: آخر كلمة قد يكون التعرّف ناقصًا فيها، فننتظر النتيجة النهائية قبل الحكم */
@@ -529,16 +539,15 @@
       if (!final) { var key = st.pos + "|" + T[st.j]; if (st.sus !== key) { st.sus = key; break; } }
       var rs = resync(T, st.j, final);
       if (rs) {
-        markErr(st.pos, rs.p);
-        if (!st.erred) { st.errs++; beep(); }
+        if (errW(st.pos, rs.p) && !st.erred) beep();
         for (a = 0; a < rs.r.adv; a++) reveal(rs.p + a);
         if (st.rr) markRe(rs.p, rs.p + rs.r.adv);
         st.pos = rs.p + rs.r.adv; st.j += rs.r.tok; st.erred = false; adv();
-        if (st.pos >= W.length) return done();
+        if (st.pos >= W.length) return end();
         continue;
       }
       /* صافرة واحدة فقط لكل خطأ: لا تتكرر حتى تُقرأ كلمة صحيحة أو يعيد القارئ من موضع آخر */
-      if (!st.erred) { st.erred = true; st.errs++; beep(); }
+      if (!st.erred) { st.erred = true; errW(st.pos, st.pos + 1); beep(); }
       st.j++;
     }
     /* تنظيف المخزن بعد استهلاك كل الكلمات */
@@ -575,8 +584,15 @@
     return b;
   }
 
+  /* بلغ القارئ آخر الصفحة: إن بقيت أخطاء أمهلناه ليعيد القراءة ويصحّح (فإن زالت أو سكت أنهينا)، وإلا أنهينا فورًا */
+  function end() {
+    clearTimeout(st.gt);
+    if (st.errs > 0 && st.on) { st.gt = setTimeout(function () { if (st.on && st.pos >= W.length) done(); }, 2500); return; }
+    done();
+  }
   /* انتهت الصفحة: نسجّل تسميعها ونقلب للتالية ونكمل دون توقف. لا يتوقف المسمّع إلا بضغط الزر (أو آخر صفحة في المصحف) */
   function done() {
+    clearTimeout(st.gt);
     var m = st.errs, full = st.s0 === 0, pg = G.tjState && G.tjState.pg;
     try { if (full && G.S) { G.S.tas = G.S.tas || {}; G.S.tas[pg] = { d: G.dkey(new Date()), ok: m ? 0 : 1 }; G.save(); } } catch (e) {}
     var msg = "✓ " + gN("أتممتَ", "أتممتِ") + " الصفحة" + (m ? " — " + gN("تعثّرتَ", "تعثّرتِ") + " " + (m === 1 ? "مرة واحدة" : m + " مرات") : " بلا أي تعثّر");
@@ -664,7 +680,7 @@
   /* المحرك مدعوم لكنه لم يُنزَّل بعد ولم يرفضه المستخدم: نسأله أولًا بدل تنزيله خفية */
   function tNeed() { return !st.noT && !!G.MTilawa && !!G.MTilawa.track && !!G.MTilawa.needs && G.MTilawa.needs(); }
   function tClose() { if (st.mic) { try { st.mic.close(); } catch (e) {} st.mic = null; } }
-  function tDrop() { clearTimeout(st.te); st.ending = false; if (st.tr) { var t = st.tr; st.tr = null; t.drop(); } }
+  function tDrop() { clearTimeout(st.te); clearTimeout(st.tg); st.ending = false; if (st.tr) { var t = st.tr; st.tr = null; t.drop(); } }
   function tFail(e) {
     if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) { toast("اسمح للموقع باستخدام الميكروفون.", "", 7000); return stop(true); }
     st.noT = true; stop(true); start();   /* نكمل بتعرّف المتصفح */
@@ -702,8 +718,12 @@
     st.terr[ix] = 1; st.errs++; markErr(ix, ix + 1); beep();
   }
   /* بلغ القارئ آخر الصفحة: مهلة قصيرة لتأكيد خطأ في آخر الكلمات ثم نحسم الجلسات وننتقل */
-  function tEnd(tr) {
-    if (st.ending) return; st.ending = true;
+  function tEnd(tr, now) {
+    if (st.ending) return;
+    if (st.errs > 0 && !now) {   /* بقيت أخطاء: نمهل القارئ ليعيد القراءة ويصحّح، فإن زالت أو انتهت المهلة أنهينا */
+      clearTimeout(st.tg); st.tg = setTimeout(function () { if (st.tr === tr && st.on && st.pos >= W.length) tEnd(tr, true); }, 2500); return;
+    }
+    clearTimeout(st.tg); st.ending = true;
     st.te = setTimeout(function () {
       tr.finish().then(function () { if (st.tr !== tr || !st.on) return; st.tr = null; st.ending = false; done(); });
     }, 1200);
@@ -712,7 +732,7 @@
   function resetPage() {
     var carry = st.wait, far = st.far; st.far = false;   /* انتقال تلقائي: لا نمسح الكلام المنطوق، فقد يكون القارئ بدأ الصفحة التالية */
     if (!carry) { st.fin = []; st.fc = []; st.itx = []; st.j = 0; }
-    st.sus = ""; st.pos = -1; st.s0 = -1; st.errs = 0; st.erred = false; st.max = 0; st.rr = false; st.wait = false; st.peek = null;
+    st.sus = ""; st.we = {}; clearTimeout(st.gt); st.pos = -1; st.s0 = -1; st.errs = 0; st.erred = false; st.max = 0; st.rr = false; st.wait = false; st.peek = null;
     clearTimeout(st.tm); clearTimeout(st.wt);
     W = buildWords();
     if (st.on) lock();
@@ -769,7 +789,7 @@
     });
   }
   function stop(keep) {
-    st.on = false; st.wait = false; clearTimeout(st.tm); clearTimeout(st.wt); if (st.rec) st.rec.stop();
+    st.on = false; st.wait = false; clearTimeout(st.tm); clearTimeout(st.wt); clearTimeout(st.gt); if (st.rec) st.rec.stop();
     tDrop(); tClose();
     setLive(false); unlock(); if (!keep) toast("");
   }
