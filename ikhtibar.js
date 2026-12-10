@@ -13,7 +13,8 @@
   var RECS = [
     { id: "minshawi", name: "محمد صديق المنشاوي", sub: "مرتّل", ini: "م", kind: "ea", base: "https://everyayah.com/data/Minshawy_Murattal_128kbps/", img: "img/reciters/minshawi.webp" },
     { id: "salman", name: "سلمان عبيد المطيري", sub: "حفص عن عاصم", ini: "س", kind: "sura", url: function (s) { return "https://media.way2quran.com/salman-obaid-al-mutairi/hafs-an-asim/" + pad3(s) + ".mp3"; }, tm: "data/timings/salman.json", img: "img/reciters/salman.webp" },
-    { id: "luhaidan", name: "محمد اللحيدان", sub: "حفص عن عاصم", ini: "م", kind: "sura", url: function (s) { return "https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/" + pad3(s) + ".mp3"; }, tm: "data/timings/luhaidan.json", img: "img/reciters/luhaidan.webp" }
+    { id: "luhaidan", name: "محمد اللحيدان", sub: "حفص عن عاصم", ini: "م", kind: "sura", url: function (s) { return "https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/" + pad3(s) + ".mp3"; }, tm: "data/timings/luhaidan.json", img: "img/reciters/luhaidan.webp" },
+    { id: "haitham", name: "هيثم الدخين", sub: "حفص عن عاصم", ini: "ه", kind: "sura", url: function (s) { return "https://cdn.mp3quran.net/audio/haitham-dukhain/r1/" + pad3(s) + ".mp3"; }, tm: "data/timings/haitham.json", img: "img/reciters/haitham.webp" }
   ];
   function recOf(id) { for (var i = 0; i < RECS.length; i++) if (RECS[i].id === id) return RECS[i]; return RECS[0]; }
   function rec() { return recOf(CFG.r); }
@@ -231,6 +232,7 @@
     var s = D.s[k], a = D.a[k];
     return loadTimings(R).then(function (tm) {
       var tt = tm[s], st = tt && tt[a - 1], en = tt && tt[a];
+      if (tm._e && tm._e[s + ":" + a] > st) en = tm._e[s + ":" + a];   /* نهاية صريحة حين تأتي بعد الآية محاولة إعادة مرفوضة */
       if (!(st >= 0) || !(en > st)) return false;
       return new Promise(function (res) {
         var d = false, tk = null, iv = null, f = function (v) { if (d) return; d = true; clearTimeout(tk); clearInterval(iv); if (CUT === f) CUT = null; AU.ontimeupdate = null; AU.onplaying = null; AU.onloadedmetadata = null; AU.onended = null; AU.onerror = null; try { AU.pause(); } catch (e) {} res(v); };
@@ -331,7 +333,42 @@
     "#t-test .ik-opening .ik-gf{animation:ikGFl .9s .3s ease-out both}@keyframes ikGFl{0%{transform:scale(.2);opacity:0}35%{opacity:1}100%{transform:scale(1.7);opacity:0}}" +
     "#t-test .ik-opening .ik-gc span{animation:ikGCf 1.5s var(--d) cubic-bezier(.15,.7,.3,1) forwards}@keyframes ikGCf{0%{transform:translate(0,0) rotate(0) scale(.4);opacity:1}65%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1);opacity:0}}" +
     "#t-test .ik-gifted.ik-opening .ik-ph,#t-test .ik-gifted.ik-opening .ik-rn{animation:ikGRv .75s .6s cubic-bezier(.2,.8,.2,1) both}@keyframes ikGRv{0%{opacity:0;transform:scale(.9);filter:blur(6px) brightness(1.7)}100%{opacity:1;transform:none;filter:none}}" +
-    "@media(prefers-reduced-motion:reduce){#t-test .ik-gifted,#t-test .ik-gb,#t-test .ik-gp::after,#t-test .ik-gst,#t-test .ik-gt i{animation:none!important}#t-test .ik-opening .ik-gw{opacity:0;transition:opacity .3s}#t-test .ik-opening .ik-ph,#t-test .ik-opening .ik-rn{animation:none!important}}" +
+    /* ===== غلاف هدية هيثم الدخين: زخرفة معيّنات زمردية وختم ذهبي، يتصدّع ثم تنفتح البطاقة كالعدسة ===== */
+    "#t-test .ik-g2p{position:absolute;inset:0;border-radius:inherit;overflow:hidden;background-color:#06382f;box-shadow:inset 0 0 18px rgba(0,0,0,.5)}" +
+    "#t-test .ik-g2w{position:absolute;inset:0;background:radial-gradient(circle at 50% 44%,rgba(255,232,160,.34),transparent 58%),repeating-linear-gradient(45deg,transparent 0 10px,rgba(232,190,90,.34) 10px 11px),repeating-linear-gradient(-45deg,transparent 0 10px,rgba(232,190,90,.34) 10px 11px),linear-gradient(160deg,#118069,#06382f 72%)}" +
+    "#t-test .ik-g2w:nth-child(1){clip-path:polygon(50% 50%,100% 50%,100% 100%);--tx:70%;--ty:40%;--rt:9deg}#t-test .ik-g2w:nth-child(2){clip-path:polygon(50% 50%,100% 100%,50% 100%);--tx:40%;--ty:70%;--rt:-9deg}" +
+    "#t-test .ik-g2w:nth-child(3){clip-path:polygon(50% 50%,50% 100%,0 100%);--tx:-40%;--ty:70%;--rt:9deg}#t-test .ik-g2w:nth-child(4){clip-path:polygon(50% 50%,0 100%,0 50%);--tx:-70%;--ty:40%;--rt:-9deg}" +
+    "#t-test .ik-g2w:nth-child(5){clip-path:polygon(50% 50%,0 50%,0 0);--tx:-70%;--ty:-40%;--rt:9deg}#t-test .ik-g2w:nth-child(6){clip-path:polygon(50% 50%,0 0,50% 0);--tx:-40%;--ty:-70%;--rt:-9deg}" +
+    "#t-test .ik-g2w:nth-child(7){clip-path:polygon(50% 50%,50% 0,100% 0);--tx:40%;--ty:-70%;--rt:9deg}#t-test .ik-g2w:nth-child(8){clip-path:polygon(50% 50%,100% 0,100% 50%);--tx:70%;--ty:-40%;--rt:-9deg}" +
+    "#t-test .ik-g2x{position:absolute;inset:0;background:linear-gradient(to top right,transparent calc(50% - .7px),rgba(255,226,150,.7) 50%,transparent calc(50% + .7px)),linear-gradient(to bottom right,transparent calc(50% - .7px),rgba(255,226,150,.7) 50%,transparent calc(50% + .7px)),linear-gradient(90deg,transparent calc(50% - .7px),rgba(255,226,150,.6) 50%,transparent calc(50% + .7px)),linear-gradient(transparent calc(50% - .7px),rgba(255,226,150,.6) 50%,transparent calc(50% + .7px))}" +
+    "#t-test .ik-g2p::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.3) 50%,transparent 60%);transform:translateX(-120%);animation:ikGSw 3.8s ease-in-out infinite}" +
+    "#t-test .ik-g2h{position:absolute;left:50%;top:44%;width:min(104px,82%);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;z-index:4;background:conic-gradient(from 0deg,transparent 0,rgba(255,226,150,.95) 12%,transparent 30%,transparent 50%,rgba(255,226,150,.8) 62%,transparent 80%);-webkit-mask:radial-gradient(circle,transparent 61%,#000 63%,#000 71%,transparent 73%);mask:radial-gradient(circle,transparent 61%,#000 63%,#000 71%,transparent 73%);animation:ikG2Sp 5s linear infinite}" +
+    "@keyframes ikG2Sp{to{transform:translate(-50%,-50%) rotate(360deg)}}" +
+    "#t-test .ik-g2s{position:absolute;left:50%;top:44%;width:min(64px,50%);transform:translate(-50%,-50%);z-index:5;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));animation:ikG2Fl 2.6s ease-in-out infinite}" +
+    "@keyframes ikG2Fl{50%{transform:translate(-50%,-54%) scale(1.06) rotate(3deg)}}" +
+    "#t-test .ik-g2s svg{display:block;width:100%;height:auto}" +
+    "#t-test .ik-g2k{stroke-dasharray:130;stroke-dashoffset:130}" +
+    "#t-test .ik-g2o{position:absolute;width:12px;height:12px;background:#ffe9a8;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);z-index:4;filter:drop-shadow(0 0 4px #f5b83d);animation:ikGTw 2s ease-in-out infinite}" +
+    "#t-test .ik-g2o:nth-of-type(1){left:13%;top:15%}#t-test .ik-g2o:nth-of-type(2){right:12%;top:28%;animation-delay:.6s;width:9px;height:9px}#t-test .ik-g2o:nth-of-type(3){left:17%;bottom:26%;animation-delay:1.1s;width:10px;height:10px}#t-test .ik-g2o:nth-of-type(4){right:16%;bottom:30%;animation-delay:.3s}" +
+    "#t-test .ik-g2 .ik-gt{color:#05302a;background:linear-gradient(#fff1bd,#f5b83d);border:1px solid rgba(122,82,15,.5)}" +
+    "#t-test .ik-g2.ik-gifted{animation:ikG2Bob 3.2s ease-in-out infinite}@keyframes ikG2Bob{50%{transform:translateY(-3px) scale(1.012)}}" +
+    "#t-test .ik-g2.ik-gifted.ik-nudge{animation:ikG2Nd .6s ease-in-out}@keyframes ikG2Nd{0%,100%{transform:none}30%{transform:scale(.96)}60%{transform:scale(1.04)}}" +
+    "#t-test .ik-g2.ik-gifted.ik-opening{animation:ikG2Pop 1.3s .3s ease-out both}@keyframes ikG2Pop{0%{transform:none}40%{transform:scale(1.06);box-shadow:0 0 0 3px rgba(93,220,185,.75),0 0 36px rgba(245,184,61,.7)}100%{transform:none}}" +
+    "#t-test .ik-opening .ik-g2x,#t-test .ik-opening .ik-g2h,#t-test .ik-opening .ik-g2o{animation:ikG2Out .22s forwards}@keyframes ikG2Out{to{opacity:0;transform:scale(.6)}}" +
+    "#t-test .ik-opening .ik-g2h{animation:ikG2OutH .22s forwards}@keyframes ikG2OutH{to{opacity:0;transform:translate(-50%,-50%) scale(.6)}}" +
+    "#t-test .ik-opening .ik-g2p::after{display:none}" +
+    "#t-test .ik-opening .ik-g2p{animation:ikG2Bg .05s .3s forwards}@keyframes ikG2Bg{to{background-color:transparent;box-shadow:none}}" +
+    "#t-test .ik-opening .ik-g2s{animation:ikG2Seal .62s cubic-bezier(.5,-.3,.6,1) forwards}@keyframes ikG2Seal{0%{transform:translate(-50%,-50%) scale(1)}35%{transform:translate(-50%,-50%) scale(1.14) rotate(-6deg)}100%{transform:translate(-50%,-50%) scale(1.9) rotate(40deg);opacity:0}}" +
+    "#t-test .ik-opening .ik-g2k{animation:ikG2Kr .3s ease-out forwards}@keyframes ikG2Kr{to{stroke-dashoffset:0}}" +
+    "#t-test .ik-opening .ik-g2w{animation:ikG2W .95s .34s cubic-bezier(.6,0,.2,1) forwards}#t-test .ik-opening .ik-g2w:nth-child(even){animation-delay:.4s}" +
+    "@keyframes ikG2W{to{transform:translate(var(--tx),var(--ty)) rotate(var(--rt)) scale(.85);opacity:0}}" +
+    "#t-test .ik-g2r{position:absolute;left:50%;top:44%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid rgba(255,226,150,.95);opacity:0;z-index:6}" +
+    "#t-test .ik-opening .ik-g2r{animation:ikG2Rg .85s .28s ease-out forwards}@keyframes ikG2Rg{0%{transform:scale(.3);opacity:1}100%{transform:scale(7);opacity:0;border-width:1px}}" +
+    "#t-test .ik-g2y{position:absolute;left:50%;top:44%;width:190%;aspect-ratio:1;margin:0;transform:translate(-50%,-50%) scale(.2);border-radius:50%;opacity:0;z-index:2;background:repeating-conic-gradient(rgba(255,232,160,.75) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 62%);mask:radial-gradient(circle,#000 0,transparent 62%)}" +
+    "#t-test .ik-opening .ik-g2y{animation:ikG2Ry 1.3s .25s ease-out forwards}@keyframes ikG2Ry{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(0)}30%{opacity:.95}100%{opacity:0;transform:translate(-50%,-50%) scale(1) rotate(50deg)}}" +
+    "#t-test .ik-g2.ik-opening .ik-gc span{width:11px;height:11px;border-radius:0;top:-5px;left:-5px;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}" +
+    "#t-test .ik-g2.ik-gifted.ik-opening .ik-ph,#t-test .ik-g2.ik-gifted.ik-opening .ik-rn{animation:ikG2Rv .95s .72s cubic-bezier(.2,.8,.2,1) both}@keyframes ikG2Rv{0%{opacity:0;clip-path:circle(0 at 50% 44%);filter:brightness(2.2) blur(4px)}100%{opacity:1;clip-path:circle(150% at 50% 44%);filter:none}}" +
+    "@media(prefers-reduced-motion:reduce){#t-test .ik-gifted,#t-test .ik-gb,#t-test .ik-gp::after,#t-test .ik-gst,#t-test .ik-gt i,#t-test .ik-g2p::after,#t-test .ik-g2h,#t-test .ik-g2s,#t-test .ik-g2o{animation:none!important}#t-test .ik-opening .ik-gw{opacity:0;transition:opacity .3s}#t-test .ik-opening .ik-ph,#t-test .ik-opening .ik-rn{animation:none!important;clip-path:none!important}}" +
     "#t-test .ik-ay.mq{font-size:inherit;line-height:normal;text-align:initial;max-height:none;overflow:visible;min-height:0;padding:0}" +
     "#t-test .ik-ay.mq.ok .mushaf-frame{border-color:var(--ok)}#t-test .ik-ay.mq.bad .mushaf-frame{border-color:#d93025}" +
     "#t-test .ikq .qline{justify-content:center!important;column-gap:" + GAPEM + "em!important}" +
@@ -354,6 +391,19 @@
     "#t-test .ik-ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#t-test .ik-ex button{font-size:14px}" +
     "#t-test .ik-big{font-size:44px;font-weight:800;text-align:center;line-height:1.3;margin:6px 0}" +
     "#t-test .ik-rcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:6px 0 4px}" +
+    /* ===== كل الأجهزة: بطاقات القرّاء تظهر واحدة واحدة ويُقلَّب بينها بالسحب أو بالأسهم ===== */
+    "#t-test .ik-rcs.ik-car{--cw:min(64vw,250px);display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;padding:16px 0 18px;margin:2px -4px 0;touch-action:pan-x pan-y}" +
+    "#t-test .ik-car::-webkit-scrollbar{display:none}" +
+    "#t-test .ik-car::before,#t-test .ik-car::after{content:'';flex:0 0 calc((100% - var(--cw)) / 2 - 14px)}" +
+    "#t-test .ik-car .ik-rc{flex:0 0 var(--cw);width:var(--cw);scroll-snap-align:center;scroll-snap-stop:always;transition:transform .3s,opacity .3s,box-shadow .2s,border-color .2s}" +
+    "#t-test .ik-car .ik-rc:not(.ik-ctr){transform:scale(.9);opacity:.55}" +
+    "#t-test .ik-car .ik-rc.ik-ctr{opacity:1}" +
+    "#t-test .ik-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 10px}" +
+    "#t-test .ik-dots{display:flex;justify-content:center;gap:8px}" +
+    "#t-test .ik-ar{width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(245,184,61,.65);background:rgba(245,184,61,.08);color:#f5b83d;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;padding-bottom:3px;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background .2s,opacity .2s}" +
+    "#t-test .ik-ar:hover{background:rgba(245,184,61,.22)}#t-test .ik-ar:focus-visible{outline:2px solid #f5b83d;outline-offset:2px}#t-test .ik-ar.off{opacity:.3;pointer-events:none}" +
+    "#t-test .ik-dots i{width:8px;height:8px;border-radius:99px;background:rgba(245,184,61,.32);transition:width .25s,background .25s;cursor:pointer}" +
+    "#t-test .ik-dots i.on{width:22px;background:#f5b83d}" +
     "#t-test .ik-rc{display:flex;flex-direction:column;align-items:center;gap:8px;padding:9px 9px 12px;margin:0;border:2px solid #b98a2e;border-radius:70px 70px 18px 18px;background:radial-gradient(circle at 50% 0,#12306b,#041029 78%);color:#f5b83d;cursor:pointer;font:inherit;transition:transform .2s,box-shadow .2s,border-color .2s}" +
     "#t-test .ik-rc[aria-pressed=true]{border-color:#f5b83d;box-shadow:0 0 0 2px rgba(245,184,61,.55),0 8px 22px rgba(245,184,61,.25);transform:translateY(-2px)}" +
     "#t-test .ik-rc:not([aria-pressed=true]){opacity:.82}" +
@@ -364,12 +414,24 @@
     "#t-test .ik-rn i{display:block;font-style:normal;font-size:12px;font-weight:500;color:#c5d0e6}" +
     "#t-test .ik-rc[aria-pressed=true] .ik-rn::before{content:'✦ ';font-size:12px}";
   /* ===== هدية بطاقة محمد اللحيدان: تظهر مغلّفة أول مرة فقط، وتُفتح بالضغط مرتين ===== */
-  var GIFT_KEY = "ikGiftLu";
+  var GIFT_KEYS = { luhaidan: "ikGiftLu", haitham: "ikGiftHa" };   /* لكل قارئ مهدى مفتاح خاص، فتظهر هديته مرة واحدة فقط */
   function giftOn(r) {
-    if (r.id !== "luhaidan" || CFG.r === "luhaidan") return false;
-    try { return localStorage.getItem(GIFT_KEY) !== "1"; } catch (e) { return false; }
+    var k = GIFT_KEYS[r.id];
+    if (!k || CFG.r === r.id) return false;
+    try { return localStorage.getItem(k) !== "1"; } catch (e) { return false; }
   }
-  function giftHTML() {
+  function giftHTML2() {
+    var seal = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="ikg2a" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#f5b83d"/><stop offset="1" stop-color="#a8741a"/></radialGradient></defs>' +
+      '<circle cx="50" cy="50" r="47" fill="url(#ikg2a)" stroke="#7a520f" stroke-width="1.5"/><circle cx="50" cy="50" r="41" fill="none" stroke="#fff3c4" stroke-opacity=".85" stroke-width="1.3" stroke-dasharray="1.5 4.2" stroke-linecap="round"/>' +
+      '<g fill="#0b4a40" stroke="#7a520f" stroke-width=".9"><rect x="29" y="29" width="42" height="42" rx="2"/><rect x="29" y="29" width="42" height="42" rx="2" transform="rotate(45 50 50)"/></g>' +
+      '<circle cx="50" cy="50" r="10.5" fill="url(#ikg2a)" stroke="#7a520f" stroke-width="1"/><path d="M20 40 A33 33 0 0 1 42 19" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path class="ik-g2k" d="M50 4 L43 30 L57 45 L45 62 L53 96" fill="none" stroke="#2a1a05" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    return '<span class="ik-gw" aria-hidden="true"><span class="ik-g2p"><i class="ik-g2w"></i><i class="ik-g2w"></i><i class="ik-g2w"></i><i class="ik-g2w"></i><i class="ik-g2w"></i><i class="ik-g2w"></i><i class="ik-g2w"></i><i class="ik-g2w"></i><i class="ik-g2x"></i></span>' +
+      '<b class="ik-g2y"></b><i class="ik-g2o"></i><i class="ik-g2o"></i><i class="ik-g2o"></i><i class="ik-g2o"></i><span class="ik-g2h"></span><span class="ik-g2s">' + seal + '</span><span class="ik-g2r"></span>' +
+      '<span class="ik-gt">اضغط مرتين <i>👆</i></span><span class="ik-gc"></span></span>';
+  }
+  function giftHTML(r) {
+    if (r && r.id === "haitham") return giftHTML2();
     var bow = '<svg viewBox="0 0 100 72" aria-hidden="true"><defs><linearGradient id="ikgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1bd"/><stop offset=".5" stop-color="#f5b83d"/><stop offset="1" stop-color="#b8821e"/></linearGradient></defs>' +
       '<path d="M46 46 L28 70 L41 64 L49 72 L53 48Z" fill="url(#ikgG)" stroke="#8a5d12" stroke-width="1.1"/><path d="M54 46 L72 70 L59 64 L51 72 L47 48Z" fill="url(#ikgG)" stroke="#8a5d12" stroke-width="1.1"/>' +
       '<path d="M50 40 C30 6 3 8 5 31 C7 53 34 49 50 40Z" fill="url(#ikgG)" stroke="#8a5d12" stroke-width="1.2"/><path d="M50 40 C70 6 97 8 95 31 C93 53 66 49 50 40Z" fill="url(#ikgG)" stroke="#8a5d12" stroke-width="1.2"/>' +
@@ -383,16 +445,18 @@
     if (b.classList.contains("ik-opening")) return;
     var gw = b.querySelector(".ik-gw"), gc = gw && gw.querySelector(".ik-gc"), i, a, d, sp, cols = ["#f5b83d", "#ffe9a8", "#d93a52", "#ffffff", "#5b8dee"],
         calm = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
-    try { localStorage.setItem(GIFT_KEY, "1"); } catch (e) {}
+    var two = b.dataset.r === "haitham";
+    if (two) cols = ["#f5b83d", "#ffe9a8", "#5ddcb9", "#ffffff", "#2bb08e"];
+    try { localStorage.setItem(GIFT_KEYS[b.dataset.r] || "ikGiftLu", "1"); } catch (e) {}
     try { if (navigator.vibrate) navigator.vibrate([16, 50, 26]); } catch (e) {}
-    if (gc && !calm) for (i = 0; i < 30; i++) {
-      a = Math.PI * (1.12 + Math.random() * 0.76); d = 70 + Math.random() * 95;   /* انفجار نحو الأعلى ثم تهبط القصاصات */
+    if (gc && !calm) for (i = 0; i < (two ? 28 : 30); i++) {
+      a = two ? Math.PI * 2 * (i / 28) + Math.random() * .2 : Math.PI * (1.12 + Math.random() * 0.76); d = (two ? 55 : 70) + Math.random() * (two ? 80 : 95);   /* انفجار نحو الأعلى ثم تهبط القصاصات؛ وهدية هيثم تنفجر في كل الاتجاهات */
       sp = document.createElement("span");
-      sp.style.cssText = "background:" + cols[i % cols.length] + ";--dx:" + (Math.cos(a) * d * 1.15).toFixed(0) + "px;--dy:" + (Math.sin(a) * d + 70 + Math.random() * 60).toFixed(0) + "px;--r:" + ((Math.random() - .5) * 900).toFixed(0) + "deg;--d:" + (0.38 + Math.random() * 0.22).toFixed(2) + "s" + (i % 3 ? "" : ";border-radius:50%;width:7px;height:7px");
+      sp.style.cssText = "background:" + cols[i % cols.length] + ";--dx:" + (Math.cos(a) * d * 1.15).toFixed(0) + "px;--dy:" + (Math.sin(a) * d + (two ? 0 : 70 + Math.random() * 60)).toFixed(0) + "px;--r:" + ((Math.random() - .5) * 900).toFixed(0) + "deg;--d:" + (0.38 + Math.random() * 0.22).toFixed(2) + "s" + (two || i % 3 ? "" : ";border-radius:50%;width:7px;height:7px");
       gc.appendChild(sp);
     }
     b.classList.add("ik-opening"); b.removeAttribute("aria-label");
-    setTimeout(function () { b.classList.remove("ik-gifted", "ik-opening", "ik-nudge"); if (gw && gw.parentNode) gw.parentNode.removeChild(gw); }, calm ? 380 : 2000);
+    setTimeout(function () { b.classList.remove("ik-gifted", "ik-opening", "ik-nudge"); if (gw && gw.parentNode) gw.parentNode.removeChild(gw); }, calm ? 380 : (two ? 2400 : 2000));
   }
   function giftTap(b, e) {
     var now = Date.now();
@@ -464,6 +528,49 @@
     $("ikA").value = r[0]; $("ikB").value = r[1]; saveCfg(); paintScope();
   }
 
+  /* ===== كل الأجهزة: عرض القرّاء كشريط يُقلَّب بالسحب أو بالأسهم، بطاقة واحدة في المنتصف ===== */
+  function carCenter(box, c, smooth) {
+    var bc = box.getBoundingClientRect(), r = c.getBoundingClientRect(), dx = (r.left + r.width / 2) - (bc.left + bc.width / 2);
+    if (smooth) {   /* التمرير البرمجي يقف عند كل بطاقة بسبب scroll-snap-stop، فنعطّل الالتصاق حتى ينتهي ثم نعيده */
+      var done = function () { box._prog = 0; box.style.scrollSnapType = ""; };
+      try { box._prog = 1; box.style.scrollSnapType = "none"; clearTimeout(box._pt); box._pt = setTimeout(done, 300); box.scrollBy({ left: dx, behavior: "smooth" }); return; } catch (e) { done(); }
+    }
+    box.scrollLeft += dx;
+  }
+  function carSetup(el) {
+    var box = el.querySelector("#ikR"); if (!box) return;
+    var cards = [].slice.call(box.querySelectorAll(".ik-rc")), dots = document.createElement("div"), nav = document.createElement("div"), tk = 0, cur = 0, i,
+        pv = document.createElement("span"), nx = document.createElement("span");
+    box.classList.add("ik-car");
+    dots.className = "ik-dots"; dots.setAttribute("aria-hidden", "true");
+    for (i = 0; i < cards.length; i++) dots.appendChild(document.createElement("i"));
+    nav.className = "ik-nav";
+    pv.className = "ik-ar"; pv.textContent = "›"; pv.setAttribute("role", "button"); pv.setAttribute("tabindex", "0"); pv.setAttribute("aria-label", "القارئ السابق");
+    nx.className = "ik-ar"; nx.textContent = "‹"; nx.setAttribute("role", "button"); nx.setAttribute("tabindex", "0"); nx.setAttribute("aria-label", "القارئ التالي");
+    nav.appendChild(pv); nav.appendChild(dots); nav.appendChild(nx);
+    box.parentNode.insertBefore(nav, box.nextSibling);
+    function go(d) { var k = Math.max(0, Math.min(cards.length - 1, cur + d)); if (k !== cur) carCenter(box, cards[k], true); }
+    [[pv, -1], [nx, 1]].forEach(function (a) {
+      a[0].addEventListener("click", function () { go(a[1]); });
+      a[0].addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(a[1]); } });
+    });
+    box.addEventListener("keydown", function (e) {   /* الواجهة من اليمين لليسار: السهم الأيسر يذهب للتالي */
+      if (e.key === "ArrowLeft") { e.preventDefault(); go(1); } else if (e.key === "ArrowRight") { e.preventDefault(); go(-1); }
+    });
+    function mark() {
+      var bc = box.getBoundingClientRect(), mid = bc.left + bc.width / 2, best = 0, bd = 1e9;
+      cards.forEach(function (c, k) { var r = c.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); if (d < bd) { bd = d; best = k; } });
+      cards.forEach(function (c, k) { c.classList.toggle("ik-ctr", k === best); dots.children[k].className = k === best ? "on" : ""; });
+      cur = best; pv.classList.toggle("off", best === 0); nx.classList.toggle("off", best === cards.length - 1);
+    }
+    box.addEventListener("scroll", function () {
+      clearTimeout(tk); tk = setTimeout(mark, 30);
+      if (box._prog) { clearTimeout(box._pt); box._pt = setTimeout(function () { box._prog = 0; box.style.scrollSnapType = ""; }, 160); }   /* انتهى التمرير البرمجي */
+    }, { passive: true });
+    [].forEach.call(dots.children, function (d, k) { d.addEventListener("click", function () { carCenter(box, cards[k], true); }); });
+    var sel = box.querySelector('[aria-pressed="true"]') || cards[0];
+    [0, 80, 300, 800].forEach(function (ms) { setTimeout(function () { if (box.offsetWidth) { carCenter(box, sel, false); mark(); } }, ms); });   /* قد يكون التبويب مخفيًا لحظة الرسم */
+  }
   function renderSetup(msg) {
     css(); var el = root(); if (!el) return;
     var seg1 = "", seg2 = "", i, cl = ["آية", "آيتان", "٣ آيات", "٤ آيات", "٥ آيات"], pm = CFG.m === "page";
@@ -474,7 +581,7 @@
       (msg ? '<p class="warn" role="alert">' + esc(msg) + "</p>" : "") +
       '<label>القارئ</label><div class="ik-rcs" id="ikR">' + RECS.map(function (r) {
         var g = giftOn(r);
-        return '<button type="button" class="ik-rc' + (g ? " ik-gifted" : "") + '" data-r="' + r.id + '" aria-pressed="' + (CFG.r === r.id) + '"' + (g ? ' aria-label="هدية: اضغط مرتين لفتح بطاقة ' + esc(r.name) + '"' : "") + '><span class="ik-ph"><b>' + r.ini + '</b>' + (r.img ? '<img src="' + r.img + '" alt="" loading="lazy">' : "") + '</span><span class="ik-rn">' + esc(r.name) + "<i>" + esc(r.sub) + "</i></span>" + (g ? giftHTML() : "") + "</button>";
+        return '<button type="button" class="ik-rc' + (g ? " ik-gifted" + (r.id === "haitham" ? " ik-g2" : "") : "") + '" data-r="' + r.id + '" aria-pressed="' + (CFG.r === r.id) + '"' + (g ? ' aria-label="هدية: اضغط مرتين لفتح بطاقة ' + esc(r.name) + '"' : "") + '><span class="ik-ph"><b>' + r.ini + '</b>' + (r.img ? '<img src="' + r.img + '" alt="" loading="lazy">' : "") + '</span><span class="ik-rn">' + esc(r.name) + "<i>" + esc(r.sub) + "</i></span>" + (g ? giftHTML(r) : "") + "</button>";
       }).join("") + "</div>" +
       (D ? '<div id="ikScBox">' + scopeHTML() + '</div><p id="ikSum" role="status"></p>' : "") +
       '<label>عدد الاختبارات</label><div class="seg" id="ikN">' + seg1 + "</div>" +
@@ -486,6 +593,7 @@
       '</div>';
     if (D) paintScope();
     engHint();
+    carSetup(el);
     [].forEach.call(el.querySelectorAll(".ik-ph img"), function (im) { im.addEventListener("error", function () { im.remove(); }); });   /* بلا صورة: يبقى الحرف الأول */
   }
 
@@ -934,6 +1042,7 @@
     if (b.dataset.m) { CFG.m = b.dataset.m === "page" ? "page" : "count"; saveCfg(); [].forEach.call($("ikM").children, function (x) { x.setAttribute("aria-pressed", x === b); }); $("ikCBox").classList.toggle("hide", CFG.m === "page"); return; }
     if (b.dataset.c) { CFG.c = +b.dataset.c; saveCfg(); [].forEach.call($("ikC").children, function (x) { x.setAttribute("aria-pressed", x === b); }); return; }
     if (b.dataset.r) {
+      if (b.parentNode.classList.contains("ik-car") && !b.classList.contains("ik-ctr")) return carCenter(b.parentNode, b, true);   /* على الآيفون: الضغط على بطاقة جانبية يُحضرها للمنتصف أولًا */
       if (b.classList.contains("ik-gifted")) return giftTap(b, e);   /* ما دامت مغلّفة: لا تُختار حتى تُفتح بضغطتين */
       var R = recOf(b.dataset.r);
       if (R.kind !== "sura") { CFG.r = R.id; saveCfg(); return renderSetup(); }
