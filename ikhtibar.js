@@ -618,8 +618,11 @@
       cards.forEach(function (c, k) { c.classList.toggle("ik-ctr", k === best); dots.children[k].className = k === best ? "on" : ""; });
       var changed = best !== cur;
       cur = best; pv.classList.toggle("off", best === 0); nx.classList.toggle("off", best === cards.length - 1);
-      /* السحب إلى شيخ = اختياره، دون ضغط. البطاقة المغلّفة (هدية) تبقى بحاجة إلى ضغطتين */
-      if (changed && box._usr && !cards[best].classList.contains("ik-gifted") && cards[best].getAttribute("aria-pressed") !== "true") pickR(box, recOf(cards[best].dataset.r));
+      /* السحب إلى شيخ = اختياره، دون ضغط. والبطاقة المغلّفة (هدية) تُفتح تلقائيًا عند وصولها إلى المنتصف بحركة الهدية نفسها */
+      if (changed && box._usr && cards[best].getAttribute("aria-pressed") !== "true") {
+        if (cards[best].classList.contains("ik-gifted")) giftOpen(cards[best]);
+        pickR(box, recOf(cards[best].dataset.r));
+      }
     }
     box.addEventListener("scroll", function () {
       clearTimeout(tk); tk = setTimeout(mark, 70);
