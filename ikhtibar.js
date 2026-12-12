@@ -204,7 +204,17 @@
   }
 
   /* ===== الصوت: عبارة الطلب (تسجيل أو نطق المتصفح) وتلاوة الشيخ المنشاوي ===== */
-  var AU = null, ACX = null;
+  var AU = null, ACX = null, AUERR = "";
+  /* مراقب التقدّم: يُعدّ تقدّمًا تقدّم التشغيل أو تنزيل جزء جديد من الملف، فلا نقطع ملف سورة كبيرًا بطيء التحميل. ٨٠ نبضة × ٠٫٢٥ث = ٢٠ ثانية بلا أي تقدّم */
+  function mkWatch(lim) {
+    var lt = -1, lb = -1, st = 0;
+    return function () {
+      var t = AU.currentTime || 0, b = 0;
+      try { if (AU.buffered && AU.buffered.length) b = AU.buffered.end(AU.buffered.length - 1); } catch (e) {}
+      if (t > lt + .01 || b > lb + .05) { lt = t; lb = b; st = 0; } else if (!AU.ended) st++;
+      return st >= lim;
+    };
+  }
   var CUT = null;
   function playSrc(src, maxMs) {
     return new Promise(function (res) {
@@ -213,13 +223,10 @@
       CUT = f;
       AU.onended = function () { f(true); }; AU.onerror = function () { f(false); };
       AU.src = src;
-      var p = AU.play(); if (p && p.catch) p.catch(function () { f(false); });
+      var p = AU.play(); if (p && p.catch) p.catch(function (e) { AUERR = e && e.name; f(false); });
       /* صوت لا يبدأ أو توقف في منتصفه (ضعف الشبكة): بعد ١٢ ثانية بلا تقدّم نكمل، فتظهر الآية بدل أن يعلق الاختبار */
-      iv = setInterval(function () {
-        var t = AU.currentTime || 0;
-        if (t > last + .01) { last = t; still = 0; } else if (!AU.ended) still++;
-        if (still >= 48) f(false);
-      }, 250);
+      var wd0 = mkWatch(80);
+      iv = setInterval(function () { if (wd0()) f(false); }, 250);
       tk = setTimeout(function () { f(false); }, maxMs || 120000);
     });
   }
@@ -240,26 +247,57 @@
         var src = R.url(s), go = function () {
           try { AU.currentTime = st; } catch (e) {}
           iv = setInterval(function () { if (!AU.paused && !AU.seeking && AU.currentTime >= en - .02) f(true); }, 40);   /* بحسب موضع الصوت، فلا يقطعه بطء التحميل */
-          var p = AU.play(); if (p && p.catch) p.catch(function () { f(false); });
+          var p = AU.play(); if (p && p.catch) p.catch(function (e) { AUERR = e && e.name; f(false); });
         };
         CUT = f;
         AU.onended = function () { f(true); }; AU.onerror = function () { f(false); };
         if (AU.getAttribute("src") === src && AU.readyState >= 1) go();
         else { AU.onloadedmetadata = function () { AU.onloadedmetadata = null; go(); }; AU.src = src; }
         tk = setTimeout(function () { f(false); }, (en - st) * 1000 + 30000);
-        var lastT = -1, still = 0, wd = setInterval(function () {   /* توقف الصوت أو تعذّر تحميله: لا ننتظر أكثر من ١٢ ثانية بلا تقدّم */
+        var wk = mkWatch(80), wd = setInterval(function () {   /* توقف الصوت أو تعذّر تحميله: لا ننتظر أكثر من ٢٠ ثانية بلا أي تقدّم */
           if (d) return clearInterval(wd);
-          var t = AU.currentTime || 0;
-          if (t > lastT + .01) { lastT = t; still = 0; } else still++;
-          if (still >= 48) f(false);
+          if (wk()) f(false);
         }, 250);
       });
     }).catch(function () { return false; });
   }
-  function play(k) {
+  function playOnce(k) {
     var R = rec();
     if (AU) { AU.ontimeupdate = null; AU.onplaying = null; AU.onloadedmetadata = null; }
     return R.kind === "sura" ? playSura(R, k) : playSrc(R.base + pad3(D.s[k]) + pad3(D.a[k]) + ".mp3");
+  }
+  /* تشغيل متين: ثلاث محاولات تلقائية بتحميل جديد في كل مرة. وإن حجب المتصفح التشغيل التلقائي ظهر زر «اضغط لتشغيل التلاوة» (النقرة تسمح بالصوت دائمًا) */
+  async function play(k) {
+    var sid0 = SID, n, ok, st0 = ($("ikSt") || {}).textContent;
+    for (n = 0; n < 3; n++) {
+      AUERR = ""; ok = await playOnce(k);
+      if (sid0 !== SID) return false;
+      if (ok) { if (n && st0) setSt(st0); return true; }
+      if (AUERR === "NotAllowedError") break;
+      setSt("⏳ جارٍ إعادة تحميل التلاوة…");
+      await wait(500 * (n + 1)); if (sid0 !== SID) return false;
+      try { if (AU) { AU.pause(); AU.removeAttribute("src"); AU.load(); } } catch (e) {}
+    }
+    if (sid0 !== SID) return false;
+    var r = await tapPlay(k, sid0);
+    if (r && st0) setSt(st0);
+    return r;
+  }
+  function tapPlay(k, sid0) {
+    return new Promise(function (res) {
+      var st = $("ikSt"), b = document.createElement("button"), fin = false, tm, ck;
+      if (!st) return res(false);
+      var done = function (v) { if (fin) return; fin = true; clearTimeout(tm); clearInterval(ck); if (b.parentNode) b.parentNode.removeChild(b); res(v); };
+      b.type = "button"; b.id = "ikRp"; b.className = "p"; b.style.cssText = "margin:2px 0 10px;width:100%"; b.textContent = "🔊 اضغط لتشغيل التلاوة";
+      b.addEventListener("click", function () {
+        b.disabled = true; b.textContent = "…"; AUERR = "";
+        playOnce(k).then(function (ok) { if (ok) done(true); else { b.disabled = false; b.textContent = "🔊 أعد المحاولة"; } });
+      });
+      st.parentNode.insertBefore(b, st.nextSibling);
+      setSt("🔇 لم يبدأ الصوت تلقائيًا، اضغط الزر ليُشغَّل.");
+      ck = setInterval(function () { if (sid0 !== SID) done(false); }, 300);
+      tm = setTimeout(function () { done(false); }, 45000);
+    });
   }
   function silence() { if (CUT) CUT(false); try { if (AU) { AU.onended = null; AU.onerror = null; AU.ontimeupdate = null; AU.onplaying = null; AU.onloadedmetadata = null; AU.pause(); } } catch (e) {} }
   /* صافرة الخطأ: نفسها صافرة المسمّع الآلي */
@@ -1106,8 +1144,8 @@
       });
     }
     /* تهيئة الصوت داخل نقرة المستخدم (تشترطه بعض المتصفحات) */
-    if (!AU) AU = new Audio();
-    try { AU.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA="; var pp = AU.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (e) {}
+    if (!AU) { AU = new Audio(); AU.preload = "auto"; try { AU.setAttribute("playsinline", ""); AU.setAttribute("webkit-playsinline", ""); } catch (e) {} }
+    try { AU.src = "data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"; var pp = AU.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (e) {}
     ac();   /* تهيئة صافرة الخطأ داخل النقرة */
     closeMic(); var til = useTil(); if (til) MIC = G.MTilawa.openMic(); if (til) G.MTilawa.load().catch(function () {});   /* يُجهَّز المحرك الآن لا عند بدء الإصغاء */
     if (!C()) return renderSetup("تعذّر تحميل محرّك الإصغاء. أعد فتح التطبيق ثم حاول مجددًا.");
@@ -1152,6 +1190,6 @@
   G.Ikhtibar = {
     open: function () { if (!D) D = buildMap(); if (!T) renderSetup(D ? "" : "تعذّر تحميل بيانات المصحف."); },
     leave: function () { if (!T) closeMic(); if (T) { endSession(); renderSetup(); } },
-    _t: { state: function () { return T; }, prep: prep, prepMulti: prepMulti, pick: pick, buildMap: function () { D = buildMap(); return D; }, memRange: memRange, scopeRange: scopeRange, span: span, cfg: CFG, HIZB: HIZB, setText: function (q) { Q = q; }, pageOf: pageOf, keyOf: keyOf }
+    _t: { state: function () { return T; }, prep: prep, prepMulti: prepMulti, pick: pick, buildMap: function () { D = buildMap(); return D; }, memRange: memRange, scopeRange: scopeRange, span: span, cfg: CFG, HIZB: HIZB, setText: function (q) { Q = q; }, pageOf: pageOf, keyOf: keyOf, play: function (k) { return play(k); }, playOnce: function (k) { return playOnce(k); }, renderRun: renderRun, initAU: function () { if (!AU) { AU = new Audio(); AU.preload = "auto"; } }, setSID: function () { return SID; }, auErr: function () { return AUERR; } }
   };
 })(typeof window !== "undefined" ? window : globalThis);
