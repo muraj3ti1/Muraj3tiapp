@@ -36,7 +36,7 @@
     if (Array.isArray(sv.ex)) CFG.ex = sv.ex.filter(function (x) { return x && okRg(x[0], x[1], x[2]); });
   }
   if (!CFG.rg) loadScope(null);
-  if (!CFG.e) CFG.e = "tilawa";
+  if (!CFG.e) CFG.e = (G.MTilawa && G.MTilawa.weak && G.MTilawa.weak()) ? "browser" : "tilawa";
   var MIC = null;
   function useTil() { return CFG.e === "tilawa" && !!G.MTilawa && (G.MTilawa.usable ? G.MTilawa.usable() : G.MTilawa.supported()); }
   /* اختار Tilawa وهو مدعوم لكنه لم يُنزَّل بعد ولم يرفضه المستخدم: نسأله أولًا بدل تنزيله خفية */
@@ -1003,7 +1003,7 @@
       }
       /* شبكة أوسع: تلاوة حرة بلا نطاق محدد، تكشف الآية والكلمة أينما كان القارئ، ونعرض ما يقع منها في الآيات المطلوبة */
       function wideOpen() {
-        if (wide || done || ending || !til0) return;
+        if ((G.MTilawa.weak && G.MTilawa.weak()) || wide || done || ending || !til0) return;
         try { wide = til0.startFreeRecitation({}); wide.subscribe(onEvent); dbg("wide session opened"); } catch (x) { wide = null; dbg("wide failed " + x); }
       }
       function fail(e) {
@@ -1196,7 +1196,7 @@
   });
 
   G.Ikhtibar = {
-    open: function () { if (!D) D = buildMap(); if (!T) renderSetup(D ? "" : "تعذّر تحميل بيانات المصحف."); try { if (useTil()) G.MTilawa.prefetch(); loadText(function () {}); } catch (e) {} },
+    open: function () { if (!D) D = buildMap(); if (!T) renderSetup(D ? "" : "تعذّر تحميل بيانات المصحف."); try { if (useTil()) G.MTilawa.prefetch(); if (!(G.MTilawa && G.MTilawa.weak && G.MTilawa.weak())) loadText(function () {}); } catch (e) {} },
     leave: function () { if (!T) closeMic(); if (T) { endSession(); renderSetup(); } },
     _t: { state: function () { return T; }, prep: prep, prepMulti: prepMulti, pick: pick, buildMap: function () { D = buildMap(); return D; }, memRange: memRange, scopeRange: scopeRange, span: span, cfg: CFG, HIZB: HIZB, setText: function (q) { Q = q; }, pageOf: pageOf, keyOf: keyOf, play: function (k) { return play(k); }, playOnce: function (k) { return playOnce(k); }, renderRun: renderRun, initAU: function () { if (!AU) { AU = new Audio(); AU.preload = "auto"; } }, setSID: function () { return SID; }, auErr: function () { return AUERR; } }
   };

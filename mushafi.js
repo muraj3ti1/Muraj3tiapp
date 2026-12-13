@@ -932,6 +932,7 @@
   }
   /* تحضير مسبق عند دخول وضع التسميع، حتى يبدأ الإصغاء فور الضغط: فهرس الكلمات + المحرك المُنزَّل */
   function autoWarm() {
+    if (G.MTilawa && G.MTilawa.weak && G.MTilawa.weak()) return;   /* جهاز ضعيف: لا تحضير مسبق ثقيل */
     loadTextQ(function (ok) { if (ok) { try { tokMap(); } catch (e) {} } });
     try { if (G.MTilawa && G.MTilawa.usable && G.MTilawa.usable()) G.MTilawa.prefetch(); } catch (e) {}
   }
