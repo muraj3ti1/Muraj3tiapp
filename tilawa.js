@@ -22,7 +22,7 @@
     return new Promise(function (res, rej) {
       var settled = false, tk = null;
       function fallback() { if (settled) return; settled = true; clearTimeout(tk); make(onP, false).then(res, rej); }
-      function touch() { clearTimeout(tk); tk = setTimeout(fallback, 45000); }   /* لا يبدأ الرجوع للوضع العادي ما دام التنزيل يتقدّم */
+      function touch() { clearTimeout(tk); tk = setTimeout(fallback, 25000); }   /* لا يبدأ الرجوع للوضع العادي ما دام التنزيل يتقدّم */
       touch();
       make(function (pc) { touch(); if (onP) onP(pc); }, true).then(function (x) { if (settled) return; settled = true; clearTimeout(tk); res(x); }, fallback);
     });
@@ -95,6 +95,11 @@
      ST.state: idle (غير منزَّل) | downloading | ready | error. الجاهزية تُحفظ في localStorage (mtl_inst) ويُتحقَّق منها من مخزن النموذج،
      لأن المتصفح قد يمسح المخزن عند ضيق المساحة. */
   var FLAG = "mtl_inst", DECL = "mtl_decl", CACHE = "tilawa-models", ST = { state: "idle", pct: 0, err: "" }, dl = null;
+
+  /* نص القرآن: يُجلب ويُفكّ مرة واحدة ويشاركه المصحف والاختبار، ويُجهَّز في وقت الفراغ حتى لا ينتظره المستخدم عند الضغط على الميكروفون */
+  var QT = null;
+  G.MQText = { get: function () { return QT || (QT = fetch("data/quran-text.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function (e) { QT = null; throw e; })); }, warm: function () { try { G.MQText.get().catch(function () {}); } catch (e) {} } };
+  (G.requestIdleCallback || function (f) { return setTimeout(f, 1800); })(function () { G.MQText.warm(); }, { timeout: 4000 });
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
   function installed() { return !!inst || ls(FLAG) === "1"; }
   function usable() { return supported() && installed(); }
@@ -134,6 +139,10 @@
     inst = null; loading = null; dl = null;
     return (G.caches ? G.caches.delete(CACHE) : Promise.resolve()).catch(function () {}).then(function () { ST.state = "idle"; ST.pct = 0; ST.err = ""; ls(FLAG, null); emit(); });
   }
+  /* حساسية التدقيق: مدة انتظار تأكيد الخطأ بعد سماعه (تتيح للقارئ تصحيح نفسه). ١ متساهل، ٢ متوازن (الافتراضي)، ٣ صارم */
+  var LVMS = { 1: 1800, 2: 1100, 3: 650 };
+  function level() { var v = +ls("mtl_lv"); return v >= 1 && v <= 3 ? v : 2; }
+  function policy() { return { confirm: { after: "delay", ms: LVMS[level()] } }; }
   function AR(n) { return String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
   function errText(e) {
     if (e === "offline" || navigator.onLine === false) return "لا يوجد اتصال بالإنترنت. اتصل ثم أعد المحاولة.";
@@ -204,7 +213,7 @@
     if (declined()) return Promise.resolve("browser");
     return ask();
   }
-  function prefetch() { if (inst || loading || !usable() || navigator.onLine === false) return; load().catch(function () {}); }   /* يُستدعى عند الحاجة فقط، ولا يُنزِّل شيئًا لم يوافق عليه المستخدم */
+  function prefetch() { if (inst || loading || !usable()) return; var go = function () { if (!inst && !loading) load().catch(function () {}); }; setTimeout(go, 250); }   /* تسخين المحرك المُنزَّل عند دخول شاشة تسميع فيبدأ الإصغاء فور الضغط */   /* يُستدعى عند الحاجة فقط، ولا يُنزِّل شيئًا لم يوافق عليه المستخدم */
 
   /* ----- قسم «الإعدادات» ----- */
   function setUI() {
@@ -222,6 +231,12 @@
   function wireUI() {
     var $ = function (i) { return document.getElementById(i); }; if (!$("tlSec")) return;
     $("tlBtn").onclick = function () { download().catch(function () {}); };
+    var lv = $("tlLv");
+    if (lv) {
+      var paintLv = function () { [].forEach.call(lv.children, function (b) { b.setAttribute("aria-pressed", String(+b.dataset.v === level())); }); };
+      lv.onclick = function (e) { var b = e.target.closest && e.target.closest("button"); if (!b) return; ls("mtl_lv", b.dataset.v); paintLv(); };
+      paintLv();
+    }
     $("tlDel").onclick = function () {
       if (!confirm("حذف المحرك من جهازك؟ يمكنك تنزيله مرة أخرى متى شئت.")) return;
       remove().then(setUI);
@@ -255,7 +270,7 @@
     function kill(o) { o.dead = true; try { o.ses.dispose(); } catch (e) {} }
     function open(sg) {
       var o = { sg: sg, dead: false, ses: null };
-      try { o.ses = til.startMemorization({ surah: sg.s, fromAyah: sg.from, toAyah: sg.to }, { confirm: { after: "delay", ms: 1100 } }); } catch (e) { return null; }
+      try { o.ses = til.startMemorization({ surah: sg.s, fromAyah: sg.from, toAyah: sg.to }, policy()); } catch (e) { return null; }
       o.ses.subscribe(function (ev) { onEv(o, ev); });
       sess.push(o); return o;
     }
@@ -290,37 +305,41 @@
       k = w.surah + ":" + w.ayah; if (fk === k) fn++; else { fk = k; fn = 1; }
       if (fn >= 2 && cb.jump) { j = cb.jump; freeOff(); j(w.surah, w.ayah, w.word); }
     }
+    var pend = null;   /* صوت يُخزَّن مؤقتًا ريثما يجهز المحرك، فلا تضيع كلمة من القارئ */
     function feed(pcm, rate) {
+      if (pend) { if (pend.length < 400) pend.push([pcm, rate]); return; }
       sess.forEach(function (o) { if (!o.dead) o.ses.pushAudio(pcm, rate).catch(function () {}); });
       if (fr) fr.pushAudio(pcm, rate).catch(function () {});
     }
+    function flush() { var q = pend; pend = null; if (q) q.forEach(function (c) { feed(c[0], c[1]); }); }
     var tr = {
       segs: segs,
       /* at: فهرس الكلمة التي يُتوقع البدء منها (صفحة تالية)، أو -1 إن كان الموضع مجهولًا فتُفتح جلسة لكل سورة في الصفحة */
       begin: function (m, at) {
         var my = ++tk, first = segs.filter(function (g) { return at >= g.lo && at <= g.hi; })[0];
-        mic = m; alive = true; flushing = false;
+        mic = m; alive = true; flushing = false; pend = [];
+        mic.listen(feed);   /* الإصغاء يبدأ الآن؛ ما يُقرأ قبل جاهزية المحرك يُحفظ ثم يُمرَّر كله */
         return load().then(function (t) {
           if (!alive || my !== tk) return;
           til = t; sess = [];
           (at >= 0 && first ? [first] : segs).forEach(open);
           if (!sess.length) throw new Error("no passage");
           if (at < 0) freeOn();
-          mic.listen(feed);
+          flush();
         });
       },
       /* ننهي الجلسات ليحسم المحرك الأخطاء المعلّقة، ثم يكتمل الوعد */
       finish: function () {
         var my = tk; flushing = true; freeOff(); if (mic) mic.listen(null);
         return new Promise(function (res) {
-          var d = false, t = setTimeout(go, 1500);
+          var d = false, t = setTimeout(go, 1000);
           function go() { if (d) return; d = true; clearTimeout(t); res(); }
           Promise.all(sess.map(function (o) { return o.dead ? 0 : o.ses.end().catch(function () {}); })).then(go, go);
         }).then(function () { if (my === tk) tr.drop(); });
       },
-      drop: function () { freeOff(); alive = false; tk++; if (mic) mic.listen(null); sess.forEach(kill); sess = []; }
+      drop: function () { freeOff(); alive = false; tk++; pend = null; if (mic) mic.listen(null); sess.forEach(kill); sess = []; }
     };
     return tr;
   }
-  G.MTilawa = { supported: supported, installed: installed, usable: usable, needs: needs, declined: declined, ask: ask, ensure: ensure, download: download, remove: remove, check: check, state: function () { return { state: ST.state, pct: ST.pct, err: ST.err }; }, load: load, openMic: openMic, prefetch: prefetch, track: track, ready: function () { return !!inst; } };
+  G.MTilawa = { policy: policy, level: level, supported: supported, installed: installed, usable: usable, needs: needs, declined: declined, ask: ask, ensure: ensure, download: download, remove: remove, check: check, state: function () { return { state: ST.state, pct: ST.pct, err: ST.err }; }, load: load, openMic: openMic, prefetch: prefetch, track: track, ready: function () { return !!inst; } };
 })(typeof window !== "undefined" ? window : globalThis);

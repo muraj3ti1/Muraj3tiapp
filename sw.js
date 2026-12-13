@@ -1,15 +1,15 @@
 /* غيّر رقم الإصدار عند كل تحديث تنشره: أي تغيير في هذا الملف يُظهر للمستخدمين رسالة «يتوفر تحديث» */
-var VERSION = "1.9.29";
+var VERSION = "1.9.31";
 var CACHE = "murajaati-" + VERSION;
 /* خطوط صفحات المصحف تُحفظ في مخزن دائم لا يُمسح عند تغيير الإصدار، حتى لا تُنزَّل (نحو ١٠٠ ميجا) من جديد */
 var FONTS = "mfonts-v1";
 function store(url) { return /\/fonts\/p\d+\.woff$/.test(url) ? FONTS : CACHE; }
 /* مواقع خارجية يحتاجها التطبيق ونخزّنها ليعمل دون إنترنت بعد أول فتح */
-var EXT = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com", "www.gstatic.com"];
+var EXT = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com", "www.gstatic.com", "cdn.jsdelivr.net"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
-    return Promise.all(["./", "manifest.json", "robot.js?v=4", "musammi.js?v=30", "tilawa.js?v=10", "tilawa-engine.js?v=2", "ikhtibar.js?v=33", "mushafi.js?v=17", "harvest.js?v=5", "guide.js?v=3", "img/guide/moeen.webp", "img/guide/moeen-hand.webp", "img/guide/bayan.webp", "img/guide/bayan-hand.webp", "img/guide/mazen.webp", "img/guide/mazen-hand.webp", "img/guide/rabee.webp", "img/guide/rabee-hand.webp", "img/family/family.webp?v=2", "img/family/moeen.webp", "img/family/bayan.webp", "img/family/mazen.webp", "img/family/rabee.webp", "backup.js?v=2", "data/quran-text.json"].map(function (u) { return c.add(u).catch(function () {}); }));
+    return Promise.all(["./", "manifest.json", "robot.js?v=4", "musammi.js?v=30", "tilawa.js?v=12", "tilawa-engine.js?v=2", "ikhtibar.js?v=35", "mushafi.js?v=18", "harvest.js?v=5", "guide.js?v=3", "img/guide/moeen.webp", "img/guide/moeen-hand.webp", "img/guide/bayan.webp", "img/guide/bayan-hand.webp", "img/guide/mazen.webp", "img/guide/mazen-hand.webp", "img/guide/rabee.webp", "img/guide/rabee-hand.webp", "img/family/family.webp?v=2", "img/family/moeen.webp", "img/family/bayan.webp", "img/family/mazen.webp", "img/family/rabee.webp", "backup.js?v=2", "data/quran-text.json"].map(function (u) { return c.add(u).catch(function () {}); }));
   }));
 });
 
@@ -50,6 +50,8 @@ self.addEventListener("fetch", function (e) {
   /* بقية الملفات: من الذاكرة فورًا، وتُحدَّث في الخلفية */
   e.respondWith(
     caches.match(r).then(function (m) {
+      /* مكتبة تشغيل المحرك (ONNX) من jsdelivr بنسخة مثبّتة لا تتغيّر: من الذاكرة فورًا بلا إعادة تنزيل في كل مرة */
+      if (m && u.hostname === "cdn.jsdelivr.net") return m;
       var f = fetch(r).then(function (res) { put(r, res, ext); return res; }).catch(function () { return m; });
       return m || f;
     })
