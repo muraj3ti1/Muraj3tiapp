@@ -512,7 +512,7 @@
   function introSeen() { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }
   function busy() {
     if (ov) return true;
-    if (D.querySelector(".tjg:not(.hide)") || readerOn() || D.querySelector(".mq.on")) return true;
+    if (D.querySelector(".tjg:not(.hide)") || readerOn() || D.querySelector(".mq.on") || D.querySelector(".dwd.on")) return true;
     var ids = ["hvM", "offAsk", "flexNote", "onb"], i;
     for (i = 0; i < ids.length; i++) { var e = $(ids[i]); if (e && !e.classList.contains("hide")) return true; }
     return false;

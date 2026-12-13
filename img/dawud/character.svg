@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" width="600" height="760" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <linearGradient id="robe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a4a50"/>
+      <stop offset="1" stop-color="#2a2a2e"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6c85a"/>
+      <stop offset="1" stop-color="#e8a93a"/>
+    </linearGradient>
+    <pattern id="kef" width="14" height="14" patternUnits="userSpaceOnUse">
+      <rect width="14" height="14" fill="#f1ead8"/>
+      <path d="M7,2 L12,7 L7,12 L2,7Z" fill="#222"/>
+    </pattern>
+    <g id="spark">
+      <path d="M0,-24 Q3,-3 24,0 Q3,3 0,24 Q-3,3 -24,0 Q-3,-3 0,-24Z" fill="#f0b94a"/>
+    </g>
+  </defs>
+
+  <!-- sparkles -->
+  <use href="#spark" transform="translate(90,222)"/>
+  <use href="#spark" transform="translate(520,168)"/>
+  <circle cx="470" cy="70" r="5" fill="#f0b94a"/>
+  <circle cx="560" cy="218" r="5.5" fill="#f0b94a"/>
+  <circle cx="80" cy="328" r="5.5" fill="#f0b94a"/>
+
+  <!-- raised sleeve -->
+  <path d="M440,404 C480,415 515,405 520,385 L486,382 L552,382 C552,440 520,490 478,516 L440,485 Z" fill="#3a3a3f" stroke="#1c1c1f" stroke-width="2"/>
+  <path d="M486,350 L552,352 L552,384 Q520,392 486,380 Z" fill="#55555b" stroke="#1c1c1f" stroke-width="2"/>
+  <path d="M488,372 Q520,382 552,374" fill="none" stroke="#f0b94a" stroke-width="3"/>
+
+  <!-- robe -->
+  <path d="M150,410 L260,378 L300,382 L340,376 L440,404 L485,760 L115,760 Z" fill="url(#robe)" stroke="#1c1c1f" stroke-width="2"/>
+  <!-- left arm -->
+  <path d="M150,410 L175,440 C178,500 190,560 215,600 C170,602 125,572 122,510 C120,460 135,425 150,410 Z" fill="#45454b" stroke="#1c1c1f" stroke-width="2"/>
+
+  <!-- center band -->
+  <rect x="277" y="378" width="46" height="382" fill="#3f4a2e"/>
+  <line x1="277" y1="378" x2="277" y2="760" stroke="#f0b94a" stroke-width="3"/>
+  <line x1="323" y1="378" x2="323" y2="760" stroke="#f0b94a" stroke-width="3"/>
+  <g fill="#f0b94a">
+    <path d="M300,400 l10,10 l-10,10 l-10,-10z"/>
+    <path d="M300,445 l10,10 l-10,10 l-10,-10z"/>
+    <path d="M300,630 l10,10 l-10,10 l-10,-10z"/>
+    <path d="M300,675 l10,10 l-10,10 l-10,-10z"/>
+    <path d="M300,722 l10,10 l-10,10 l-10,-10z"/>
+  </g>
+  <!-- bottom stripe -->
+  <rect x="120" y="720" width="360" height="10" fill="#3f4a2e"/>
+  <line x1="120" y1="716" x2="480" y2="716" stroke="#f0b94a" stroke-width="3"/>
+
+  <!-- neck + collar -->
+  <path d="M268,296 L332,296 L300,382 Z" fill="#96623f"/>
+  <path d="M262,378 L300,384 L338,376" fill="none" stroke="#f0b94a" stroke-width="4"/>
+  <path d="M268,296 L300,382 L332,296" fill="none" stroke="#f0b94a" stroke-width="3"/>
+
+  <!-- face -->
+  <ellipse cx="300" cy="205" rx="78" ry="95" fill="#a9714c"/>
+
+  <!-- beard (goatee / chin strap) -->
+  <path d="M224,236 C230,292 265,312 300,312 C335,312 370,292 376,236 C360,262 335,274 300,274 C265,274 240,262 224,236 Z" fill="#2a1d17"/>
+  <!-- small smile -->
+  <path d="M280,250 Q300,262 320,250" fill="none" stroke="#7a4a2f" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- keffiyeh side drapes -->
+  <g>
+    <path d="M200,150 C180,240 180,330 148,418 L264,388 L268,330 C240,300 226,250 224,190 Z" fill="url(#kef)" stroke="#222" stroke-width="2"/>
+    <path d="M148,418 L264,388" stroke="#222" stroke-width="6" stroke-dasharray="4 3"/>
+    <path d="M200,150 C180,240 180,330 148,418" fill="none" stroke="#222" stroke-width="4"/>
+  </g>
+  <g transform="translate(600,0) scale(-1,1)">
+    <path d="M200,150 C180,240 180,330 148,418 L264,388 L268,330 C240,300 226,250 224,190 Z" fill="url(#kef)" stroke="#222" stroke-width="2"/>
+    <path d="M148,418 L264,388" stroke="#222" stroke-width="6" stroke-dasharray="4 3"/>
+    <path d="M200,150 C180,240 180,330 148,418" fill="none" stroke="#222" stroke-width="4"/>
+  </g>
+
+  <!-- keffiyeh head cover -->
+  <path d="M300,68 C228,68 198,118 200,152 L224,190 C230,150 262,132 300,130 C338,130 370,150 376,190 L400,152 C402,118 372,68 300,68 Z" fill="url(#kef)" stroke="#222" stroke-width="2"/>
+  <path d="M224,190 C230,150 262,132 300,130 C338,130 370,150 376,190" fill="none" stroke="#222" stroke-width="4"/>
+
+  <!-- tablet -->
+  <g transform="rotate(8 280 540)">
+    <rect x="195" y="480" width="190" height="140" rx="14" fill="#d9962b"/>
+    <rect x="185" y="470" width="190" height="140" rx="14" fill="url(#gold)"/>
+    <rect x="198" y="483" width="164" height="114" rx="10" fill="none" stroke="#1d2a5e" stroke-width="5"/>
+    <path d="M280,500 Q284,538 316,540 Q284,544 280,580 Q276,544 244,540 Q276,538 280,500Z" fill="#1d2a5e"/>
+    <circle cx="280" cy="540" r="7" fill="#f0b94a"/>
+  </g>
+
+  <!-- colored hand -->
+  <g stroke="#7f4d31" stroke-width="2.5" fill="#a9714c" stroke-linejoin="round">
+    <rect x="190" y="546" width="16" height="48" rx="8"/>
+    <rect x="207" y="543" width="16" height="52" rx="8"/>
+    <rect x="224" y="546" width="16" height="48" rx="8"/>
+    <rect x="241" y="554" width="14" height="40" rx="7"/>
+    <rect x="186" y="577" width="58" height="35" rx="17"/>
+  </g>
+</svg>
