@@ -1425,7 +1425,16 @@
   function autoDone() {
     var a = A(), errs = AU.eng.err, t, nx = 0, msg;
     autoStop(true, true);
-    if (a && M === "tasmee") { a.tas = a.tas || {}; a.tas[cur] = { d: todayKey(), ok: errs ? 0 : 1, a: 1, e: errs }; try { G.save(); } catch (x) {} }
+    if (a && M === "tasmee") {
+      a.tas = a.tas || {}; a.tas[cur] = { d: todayKey(), ok: errs ? 0 : 1, a: 1, e: errs };
+      /* إن أتمّ المسمّع الآلي كل صفحات مهمة اليوم بلا خطأ سُجّل تسميعها تلقائيًا (كما لو ضغط «أنهيت تسميعي») */
+      try {
+        var t0 = section(cur, "tasmee"), pgs = [], q, all = !!t0, kk = todayKey(), dn0;
+        if (t0) { if (t0.pgs) pgs = t0.pgs; else for (q = t0.lo; q <= t0.hi; q++) pgs.push(q); pgs.forEach(function (pp) { var r = a.tas[pp]; if (!r || r.d !== kk || !r.ok) all = false; }); }
+        if (t0 && all) { dn0 = a.log[kk] || (a.log[kk] = {}); dn0.ts = dn0.ts || {}; dn0.ts[t0.id] = 1; }
+      } catch (x) {}
+      try { G.save(); G.render(); } catch (x) {}
+    }
     msg = errs ? T.doneErr.replace("%n", num(errs)) : T.doneOk;
     /* الصفحة التالية: ضمن مهمة اليوم إن وُجدت (وقد لا تكون متتالية)، وإلا الصفحة التي تليها في المصحف. في وضع «الحفظ» لا نقلب، فالحافظ يكرّر الصفحة الواحدة */
     if (S.t) {   /* «القلب التلقائي» من الإعدادات: ينتقل عند آخر كلمة في كل الأوضاع */
