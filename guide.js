@@ -7,7 +7,7 @@
    أعلام التخزين: mtour1 (الجولة الكاملة)، mintro1 (مقدّمة «الجديد» للمستخدمين القدامى)، mgender1 (سؤال الجنس). */
 (function (G) {
   "use strict";
-  var D = document, EN = G.LANG === "en", KEY = "mintro1", TKEY = "mtour1";
+  var D = document, EN = G.LANG === "en", KEY = "mintro1", TKEY = "mtour1", NKEY = "mnews2";
   function H(a, e) { return EN ? e : a; }
   function $(i) { return D.getElementById(i); }
   function girl() { return !!(G.S && G.S.ch === "girl"); }
@@ -203,10 +203,22 @@
       st("sett", "وزر 👤 في أعلى الصفحة يفتح «حسابي»: ملفك وصورتك ومظهرك.", "The 👤 button at the top opens “My account”: your profile, picture and look.", { sel: "#accBtn" }),
       st("sett", "المصحف دون إنترنت: نزّل صفحات المصحف مرة واحدة، ويُفضَّل بشبكة واي فاي، ليعمل بلا اتصال.", "Offline Mushaf: download the Mushaf pages once, preferably on Wi-Fi, so it works without a connection.", { sel: "#offSec", need: true }),
       st("sett", "ومحرك التسميع الذكي Tilawa: يكشف أخطاء تلاوتك كلمةً كلمة على جهازك، ويُنزَّل مرة واحدة ولا يُنزَّل شيء إلا بموافقتك.", "The smart recitation engine Tilawa detects recitation mistakes word by word on your device. It downloads once, and only with your permission.", { sel: "#tlSec", need: true }),
+      st("sett", "وفي محرك التسميع الذكي «حساسية التدقيق»: «متساهل» يمهلك وقتًا أطول لتصحّح نفسك قبل أن يُعدّ الخطأ، و«صارم» يعلّمه أسرع، و«متوازن» بينهما.", "In the smart engine, “Checking strictness”: Lenient gives you more time to correct yourself before a mistake counts, Strict flags it sooner, and Balanced is in between.", { sel: "#tlLv", need: true }),
+      st("sett", "و«وضع الجهاز الضعيف»: إن كان هاتفك يعلق عند التسميع فاجعله «مفعّلًا» ليستعمل تعرّف المتصفح الأخف بدل المحرك الذكي. و«تلقائي» يكتشف الجهاز الضعيف بنفسه.", "“Weak device mode”: if your phone lags while reciting, turn it on so it uses the lighter browser recognition instead of the smart engine. Auto detects a weak device by itself.", { sel: "#tlWk", need: true }),
       st("sett", "واللغة: العربية أو English.", "Language: Arabic or English.", { sel: "#stgLang" }),
       st("sett", "وهنا «عائلة مراجعتي» لتتعرف علينا، و«إعادة الجولة» لتسمع هذا الشرح من جديد.", "“Murajaati Family” lets you meet us, and “Replay the tour” plays this whole tour again.", { sel: "#famSec", need: true }),
       st("sett", "و«تواصل معنا»: اختر «مشكلة» أو «اقتراح» واكتب رسالتك فتُرسل إلينا عبر واتساب، وزر إنستغرام بجواره يفتح حسابنا.", "“Contact us”: choose Problem or Suggestion and write your message, which is sent to us on WhatsApp. The Instagram button beside it opens our page.", { sel: contactRow, need: true }),
       st("sett", "شكرًا لك! أعيدك الآن إلى " + nm + " ليخبرك عن الجديد.", "Thank you! I'll hand you back to " + nm + " to tell you what's new.", { tourOnly: true })
+    ];
+
+    S.news = [
+      st("sett", "🔔 تنبيه! السلام عليكم، أنا مازن، وعندي لك جديد في المسمّع الآلي. اسمعه معي لحظة.", "🔔 Heads up! Assalamu alaikum, I'm Mazen, and I have news about the Auto Reciter. Listen for a moment.", {}),
+      st("sett", "صار يبدأ الإصغاء فور ضغطك على الميكروفون بلا رسالة «تجهيز»، وفي «اختباري» يبدأ مباشرة بعد أن ينتهي الشيخ من التلاوة.", "It now starts listening the moment you tap the microphone, with no “preparing” message, and in the Test it starts right after the reciter finishes.", {}),
+      st("sett", "وصار تدقيقه أدق: تُقبل قراءتك الصحيحة ولو كانت سريعة جدًا، وإن زدتَ كلمة ليست في الآية عُلِّمت خطأً.", "Checking is more accurate: a correct recitation is accepted even when very fast, and if you add a word that isn't in the verse it is marked as a mistake.", {}),
+      st("sett", "وإن أخطأت فلا تقلق: أعد الآية من أولها، أو من الكلمة التي قبل الخطأ، فيزول الخطأ عن كل كلمة تُعيدها صحيحة.", "If you slip, don't worry: recite the verse again from its start, or from the word before the mistake, and the mistake clears from every word you repeat correctly.", {}),
+      st("sett", "وفي الإعدادات ستجد «حساسية التدقيق» لتضبط شدّته.", "In Settings you'll find “Checking strictness” to tune how strict it is.", { sel: "#tlLv", need: true, ctx: { stg: true, reader: false }, wait: 450 }),
+      st("sett", "و«وضع الجهاز الضعيف» إن كان هاتفك يعلق. وتجد هذا الشرح دائمًا في الإعدادات ← ❓ دليل الاستخدام.", "And “Weak device mode” if your phone lags. You can always find this explanation again in Settings → ❓ User guide.", { sel: "#tlWk", need: true }),
+      st("sett", "هذا كل شيء، بارك الله فيك وتقبّل منك تلاوتك!", "That's all. May Allah bless you and accept your recitation!", { last: true, lastLabel: H("تم", "Done") })
     ];
 
     S.auth = [
@@ -438,6 +450,7 @@
     D.body.style.overflow = "";
     if (back) { applyCtx(mode === "full" ? { tab: "today", stg: false, reader: false, hv: false } : back); }
     if (mode === "full" || mode === "harvest") { try { localStorage.setItem(TKEY, "1"); localStorage.setItem(KEY, "1"); } catch (e) {} }
+    if (mode === "full" || mode === "news") { try { localStorage.setItem(NKEY, "1"); } catch (e) {} }
     if (plan) { setTimeout(function () { try { G.MHarvest.open(); } catch (e) {} }, 380); }
     fin = false; steps = []; curEl = null; auto = false;
   }
@@ -461,7 +474,7 @@
   }
 
   /* ===== التشغيل ===== */
-  var LISTS = { full: ["greet", "today", "map", "mushaf", "test", "how", "settings", "harvest"], harvest: ["harvest"] };
+  var LISTS = { full: ["greet", "today", "map", "mushaf", "test", "how", "settings", "harvest"], harvest: ["harvest"], news: ["news"] };
   function run(keys, md, isAuto) {
     if (ov && steps.length) return;
     if (isAuto) { try { localStorage.setItem("mflex_note_v1", "1"); } catch (e) {} var fn = $("flexNote"); if (fn) fn.classList.add("hide"); }
@@ -495,6 +508,7 @@
 
   /* ===== التشغيل التلقائي ===== */
   function tourSeen() { try { return !!localStorage.getItem(TKEY); } catch (e) { return true; } }
+  function newsSeen() { try { return !!localStorage.getItem(NKEY); } catch (e) { return true; } }
   function introSeen() { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }
   function busy() {
     if (ov) return true;
@@ -513,6 +527,9 @@
       autoTm = setTimeout(function () { autoTm = 0; if (!ov && !tourSeen() && !busy()) startFull(true); }, 900);
     } else if (!introSeen() && hvActive()) {
       autoTm = setTimeout(function () { autoTm = 0; if (!ov && !introSeen() && !busy() && hvActive()) { try { localStorage.setItem(KEY, "1"); } catch (e) {} run(LISTS.harvest, "harvest", true); } }, 900);
+    } else if (!newsSeen() && (introSeen() || !hvActive())) {
+      /* مازن ينبّه المستخدم القديم إلى الجديد في المسمّع الآلي مرة واحدة */
+      autoTm = setTimeout(function () { autoTm = 0; if (!ov && !newsSeen() && !busy()) { try { localStorage.setItem(NKEY, "1"); } catch (e) {} run(LISTS.news, "news", true); } }, 900);
     }
   }
 
@@ -554,6 +571,7 @@
 
   G.MGuide = {
     show: function () { run(LISTS.harvest, "harvest", false); },
+    news: function () { run(LISTS.news, "news", false); },
     tour: function () { startFull(false); },
     page: page,
     seen: introSeen
