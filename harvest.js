@@ -155,6 +155,40 @@
     var sg = null; segsOf(c.S, pk, 0).forEach(function (x) { if (!x.skip && c.S.ti >= x.first && c.S.ti <= x.last) sg = x; });
     return { sg: sg, n: sg ? c.S.ti - sg.first : 0 };
   }
+  /* أيام فاتته منذ بدء الخطة ولم يسجّلها ولم يوافق بعد على اعتبارها فائتة */
+  function missedOpen(c) {
+    var p = pastDays(c), out = [], ack = (c.hv && c.hv.ack) || {};
+    Object.keys(p).forEach(function (k) { var r = c.hv.done[k]; if (!(r && r.e === c.hv.e) && !ack[k]) out.push(k); });
+    return out;
+  }
+  function closeMiss() { var m = $("hvQ"); if (m) { m.remove(); D.body.style.overflow = ""; } }
+  function askMissed(c) {
+    if (!c || !c.hv || $("hvQ") || $("hvP") || ($("hvM") && !$("hvM").classList.contains("hide"))) return;
+    var miss = missedOpen(c), td = dk(c.S.now), w, m, body;
+    if (!miss.length || c.hv.askd === td) return;
+    c.hv.askd = td; saveHV();
+    w = todayWird(c);
+    css();
+    m = D.createElement("div"); m.id = "hvQ"; m.className = "hv-m nt"; m.style.zIndex = "130"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+    body = '<div class="hv-mb" role="document"><h2>⏰ ' + H("فاتك ورد بعض الأيام", "You missed some days") + "</h2>" +
+      '<p class="sub">' + H("لم تسجّل " + num(miss.length) + " من الأيام الماضية في خطتك.", num(miss.length) + " past day(s) of your plan are not marked.") + "</p>" +
+      (w && !w.done && !w.fin ? '<p style="margin:8px 0"><b>' + H("زاد وردك اليوم ليصير ", "Your portion today grew to ") + AP(w.n) + "</b> (" + pgTxt(w.lo, w.hi) + ")<br><small class=\"sub\">" + H("فما فاتك يُوزَّع على الأيام المتبقية حتى تُتمّ ختمتك في موعدها.", "What you missed is spread over the remaining days so you still finish on time.") + "</small></p>" : "") +
+      '<p class="sub">' + H("هل توافق على اعتبار هذه الأيام فائتة وتعليمها بعلامة ✓ مع زيادة ورد الأيام القادمة؟", "Do you agree to count these days as missed, mark them ✓, and raise the coming days' portion?") + "</p>" +
+      '<button type="button" class="p" style="width:100%;margin-bottom:8px" data-hvqa="1">' + H("موافق", "Agree") + '</button>' +
+      '<button type="button" style="width:100%;margin-bottom:8px" data-hvqm="1">' + H("بل قرأتها، سأسجّلها", "I did read them, I'll mark them") + '</button>' +
+      '<button type="button" style="width:100%" data-hvqx="1">' + H("لاحقًا", "Later") + "</button></div>";
+    m.innerHTML = body; D.body.appendChild(m); D.body.style.overflow = "hidden";
+    m.addEventListener("click", function (e) {
+      var t = e.target, bt = t.closest && t.closest("button"), c2;
+      if (t === m) { closeMiss(); return; }
+      if (!bt) return;
+      if (bt.dataset.hvqa) {
+        c2 = cur0(); if (c2 && c2.hv) { c2.hv.ack = c2.hv.ack || {}; missedOpen(c2).forEach(function (k) { c2.hv.ack[k] = 1; }); saveHV(); }
+        closeMiss(); refresh(); toast(H("تم تعليم الأيام الفائتة ✓ وزاد ورد الأيام القادمة. اللهم أعنّا ولا تُعن علينا.", "Missed days marked ✓ and the coming portions adjusted. Keep going, you can do it!"));
+      } else if (bt.dataset.hvqm) { closeMiss(); showMap(); }
+      else if (bt.dataset.hvqx) closeMiss();
+    });
+  }
   function markDay(key) {
     var c = cur0(), pd = pastDays(c), sg = pd[key], day = null, r, prog, dl, n, msg;
     if (!c || !c.hv || !sg) return;
@@ -223,7 +257,7 @@
     ".hv-sc{display:block;width:100%;max-width:440px;margin:0 auto;border-radius:14px;overflow:hidden}.hv-sky{fill:var(--acc2)}.hv-skyc{fill:var(--acc2)}",
     ".hv-pth{height:26px;margin:-6px 0 8px;display:flex;justify-content:center}.hv-pth i{width:0;border-inline-start:5px dotted var(--line)}",
     ".hv-dots{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:8px 0 2px;direction:rtl}.hv-dots i{width:24px;height:24px;border-radius:50%;font-style:normal;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px dashed var(--line);color:var(--mut)}",
-    ".hv-dots i.d{background:var(--ok);border:2px solid var(--ok);color:#fff}.hv-dots i.t{border:2px solid var(--acc);color:var(--acc)}.hv-dots i.m{background:var(--line);border:2px solid var(--line)}.hv-dots i.h{background:color-mix(in srgb,var(--ok) 45%,var(--bg));border-color:var(--ok);color:var(--ink)}.hv-dots i.s{opacity:.35}.hv-dots i.tap{cursor:pointer;box-shadow:0 0 0 2px var(--acc);border-style:solid}.hv-dots i.tap.m{background:var(--bg)}",
+    ".hv-dots i.d{background:var(--ok);border:2px solid var(--ok);color:#fff}.hv-dots i.t{border:2px solid var(--acc);color:var(--acc)}.hv-dots i.m{background:var(--line);border:2px solid var(--line)}.hv-dots i.h{background:color-mix(in srgb,var(--ok) 45%,var(--bg));border-color:var(--ok);color:var(--ink)}.hv-dots i.s{opacity:.35}.hv-dots i.pre{opacity:.7}.hv-dots i.tap{cursor:pointer;box-shadow:0 0 0 2px var(--acc);border-style:solid}.hv-dots i.tap.m{background:var(--bg)}",
     ".hv-msg{margin-top:6px;text-align:center}",
     "@keyframes hvdr{0%{transform:translateY(-6px);opacity:0}30%{opacity:1}100%{transform:translateY(22px);opacity:0}}.hvdrop{animation:hvdr 1.1s ease-in infinite}.hvdrop:nth-child(2){animation-delay:.3s}.hvdrop:nth-child(3){animation-delay:.6s}",
     "@keyframes hvsw{50%{transform:rotate(3deg)}}.hvsw{transform-box:fill-box;transform-origin:50% 100%;animation:hvsw 2.4s ease-in-out infinite}",
@@ -349,11 +383,11 @@
     return [GN("ازرع بذورك: كل صفحة تقرؤها تنبت لك نبتة جديدة.", "ازرعي بذورك: كل صفحة تقرئينها تنبت لك نبتة جديدة.", "Plant your seeds: every page you read grows a new sprout."), GN("اسقِ زرعك بورد كل يوم، فهو الذي يُنمّيه.", "اسقي زرعك بورد كل يوم، فهو الذي يُنمّيه.", "Water your crop with a daily portion; that is what makes it grow."), GN("حان الحصاد: كل صفحة تقرؤها تقطف بها سنبلة.", "حان الحصاد: كل صفحة تقرئينها تقطفين بها سنبلة.", "Harvest time: every page you read picks a stalk.")][m];
   }
   function dotsHTML(c, m) {
-    var done = c.hv ? c.hv.done : {}, pd = pastDays(c), s = "", any = false;
+    var done = c.hv ? c.hv.done : {}, pd = pastDays(c), s = "", any = false, ci0 = chosenIdx(c);
     c.S.days.filter(function (x) { return x.m === m; }).forEach(function (x) {
-      var r = done[x.k], cl = r ? "d" : x.i === c.S.ti ? "t" : x.i < c.S.ti ? "m" : "", tap = !!pd[x.k];
+      var r = done[x.k], pre = !r && c.hv && x.i < c.S.ti && (x.i < ci0 || !!(c.hv.ack && c.hv.ack[x.k])), cl = r || pre ? "d" : x.i === c.S.ti ? "t" : x.i < c.S.ti ? "m" : "", tap = !!pd[x.k];
       if (tap) any = true;
-      s += "<i" + (tap ? ' role="button" tabindex="0" data-hvd="' + x.k + '" aria-label="' + (r ? H("إلغاء تسجيل اليوم ", "Un-mark day ") : H("تسجيل أنك أتممت يوم ", "Mark day as done: ")) + num(x.dm) + '"' : "") + ' class="' + cl + (r && r.part ? " h" : "") + (tap ? " tap" : "") + '" title="' + x.k + (r && r.part ? " (" + H("جزء من الورد", "part of the portion") + ")" : "") + '">' + (r ? (r.part ? "½" : "✓") : num(x.dm)) + "</i>";
+      s += "<i" + (tap ? ' role="button" tabindex="0" data-hvd="' + x.k + '" aria-label="' + (r ? H("إلغاء تسجيل اليوم ", "Un-mark day ") : H("تسجيل أنك أتممت يوم ", "Mark day as done: ")) + num(x.dm) + '"' : "") + ' class="' + cl + (r && r.part ? " h" : "") + (pre ? " pre" : "") + (tap ? " tap" : "") + '" title="' + x.k + (r && r.part ? " (" + H("جزء من الورد", "part of the portion") + ")" : "") + '">' + (r ? (r.part ? "½" : "✓") : pre ? "✓" : num(x.dm)) + "</i>";
     });
     return '<div class="hv-dots">' + s + "</div>" + (any ? '<p class="sub" style="text-align:center;margin:2px 0 0">' + H("👆 اضغط على يوم مضى لتسجّل أنك أتممته (أو لتلغيه)", "👆 Tap a past day to mark it done (or undo)") + "</p>" : "");
   }
@@ -405,12 +439,13 @@
   function upd() {
     css();
     var c = cur0(), card = $("hvEntry"), t, host;
-    if (!c || !G.S) { if (card) card.remove(); closeModal(); return; }
+    if (!c || !G.S) { if (card) card.remove(); closeModal(); closeMiss(); return; }
     if (!card) {
       t = $("tasks"); host = t && t.closest(".card"); if (!host) return;
       card = D.createElement("div"); card.className = "card nt hv-entry"; card.id = "hvEntry"; host.insertAdjacentElement("afterend", card);
     }
     card.innerHTML = entryHTML(c);
+    if (c.hv) setTimeout(function () { try { askMissed(cur0()); } catch (e) {} }, 500);
   }
   function refresh() { upd(); if (G.tab === "map" || (D.querySelector('nav button[data-t="map"][aria-selected="true"]'))) { try { G.renderMap(); } catch (e) {} } if ($("hvM") && !$("hvM").classList.contains("hide")) fillModal(); }
 
