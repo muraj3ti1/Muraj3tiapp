@@ -147,7 +147,8 @@
   /* حساسية التدقيق: مدة انتظار تأكيد الخطأ بعد سماعه (تتيح للقارئ تصحيح نفسه). ١ متساهل، ٢ متوازن (الافتراضي)، ٣ صارم */
   var LVMS = { 1: 1800, 2: 1100, 3: 650 };
   function level() { var v = +ls("mtl_lv"); return v >= 1 && v <= 3 ? v : 2; }
-  function policy() { return { confirm: { after: "delay", ms: LVMS[level()] } }; }
+  /* في قراءة الورد (lenient): لا يُعلَّم خطأ إلا بثقة أعلى وبعد مهلة أطول تتيح للقارئ تصحيح نفسه، فتقلّ الأخطاء الكاذبة */
+  function policy(len) { return len ? { confirm: { after: "delay", ms: Math.max(1500, LVMS[level()]) }, minConfidence: .78 } : { confirm: { after: "delay", ms: LVMS[level()] } }; }
   function AR(n) { return String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
   function errText(e) {
     if (e === "offline" || navigator.onLine === false) return "لا يوجد اتصال بالإنترنت. اتصل ثم أعد المحاولة.";
@@ -265,6 +266,7 @@
      cb.pos(ix, first): الكلمة ix نطقها القارئ (موضع مؤكَّد). cb.err(ix): خطأ مؤكَّد في الكلمة ix.
      الصفحة التي تضم سورتين تُفتح لها جلسة لكل سورة حتى يتحدد موضع القارئ، ثم تبقى جلسة سورته وحدها. */
   function track(items, cb) {
+    var LEN = !!(cb && cb.lenient);
     var segs = [], sess = [], alive = false, tk = 0, mic = null, til = null, flushing = false, fr = null, fk = "", fn = 0;
     items.forEach(function (it, ix) {
       var sg = segs[segs.length - 1], g;
@@ -281,7 +283,7 @@
     function kill(o) { o.dead = true; try { o.ses.dispose(); } catch (e) {} }
     function open(sg) {
       var o = { sg: sg, dead: false, ses: null };
-      try { o.ses = til.startMemorization({ surah: sg.s, fromAyah: sg.from, toAyah: sg.to }, policy()); } catch (e) { return null; }
+      try { o.ses = til.startMemorization({ surah: sg.s, fromAyah: sg.from, toAyah: sg.to }, policy(LEN)); } catch (e) { return null; }
       o.ses.subscribe(function (ev) { onEv(o, ev); });
       sess.push(o); return o;
     }
