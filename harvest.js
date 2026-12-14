@@ -161,6 +161,23 @@
     Object.keys(p).forEach(function (k) { var r = c.hv.done[k]; if (!(r && r.e === c.hv.e) && !ack[k]) out.push(k); });
     return out;
   }
+  function agreeMissed() {
+    var c2 = cur0(); if (!c2 || !c2.hv) return;
+    c2.hv.ack = c2.hv.ack || {}; missedOpen(c2).forEach(function (k) { c2.hv.ack[k] = 1; }); saveHV();
+    closeMiss(); refresh(); toast(H("تم تعليم الأيام الفائتة ✓ وزاد ورد الأيام القادمة. اللهم أعنّا ولا تُعن علينا.", "Missed days marked ✓ and the coming portions adjusted. Keep going, you can do it!"));
+  }
+  /* بطاقة المرشد (معين للذكر، بيان للأنثى) في خريطة الحصاد */
+  function guideNote(c) {
+    var g = girl(), who = g ? "bayan" : "moeen", nm = g ? H("بيان", "Bayan") : H("معين", "Mu'een"), miss = c.hv ? missedOpen(c) : [], w = c.hv ? todayWird(c) : null, t, btn = "";
+    if (!c.hv) t = g ? H("اختاري خطتك، وإن اخترتِ «وزّع الختمة على الأيام المتبقية» علّمتُ لكِ الأيام الفائتة بعلامة ✓ ووزّعتُ القراءة على ما بقي من الأيام.", "Pick your plan. If you choose “Spread over the remaining days”, I mark the past days ✓ and spread the reading over the days left.")
+      : H("اختر خطتك، وإن اخترتَ «وزّع الختمة على الأيام المتبقية» علّمتُ لك الأيام الفائتة بعلامة ✓ ووزّعتُ القراءة على ما بقي من الأيام.", "Pick your plan. If you choose “Spread over the remaining days”, I mark the past days ✓ and spread the reading over the days left.");
+    else if (miss.length && !g) {
+      t = H("فاتك " + num(miss.length) + " من الأيام، " + (w && !w.done && !w.fin ? "فزاد وردك اليوم إلى " + AP(w.n) + ". " : "") + "هل توافق أن أعلّمها بعلامة ✓ وأوزّع ما فاتك على الأيام المتبقية؟", num(miss.length) + " day(s) missed" + (w && !w.done && !w.fin ? ", so today's portion is now " + AP(w.n) : "") + ". Shall I mark them ✓ and spread what you missed over the remaining days?");
+      btn = '<div class="row"><button class="p" data-hvqa="1">' + H("موافق", "Agree") + '</button><button data-hvqm="1">' + H("بل قرأتها، سأسجّلها", "I read them, I'll mark them") + "</button></div>";
+    } else t = g ? H("إن فاتكِ يوم علّمتُه بعلامة ✓ ووزّعتُ ما فاتكِ على الأيام المتبقية، فيزيد وردك قليلًا. اقرئي ما تيسّر ولا تتركيه.", "If you miss a day I mark it ✓ and spread what you missed over the remaining days. Keep reading what you can.")
+      : H("إن فاتك يوم سألتُك: هل أعلّمه بعلامة ✓ وأوزّع ما فاتك على الأيام المتبقية؟ فيزيد وردك قليلًا. اقرأ ما تيسّر ولا تتركه.", "If you miss a day I'll ask whether to mark it ✓ and spread what you missed over the remaining days. Keep reading what you can.");
+    return '<div class="card hv-gn"><img src="img/guide/' + who + '.webp" alt="" width="64" height="64"><div><b>' + nm + "</b><p>" + t + "</p>" + btn + "</div></div>";
+  }
   function closeMiss() { var m = $("hvQ"); if (m) { m.remove(); D.body.style.overflow = ""; } }
   function askMissed(c) {
     if (!c || !c.hv || $("hvQ") || $("hvP") || ($("hvM") && !$("hvM").classList.contains("hide"))) return;
@@ -186,9 +203,7 @@
       var t = e.target, bt = t.closest && t.closest("button"), c2;
       if (t === m) { closeMiss(); return; }
       if (!bt) return;
-      if (bt.dataset.hvqa) {
-        c2 = cur0(); if (c2 && c2.hv) { c2.hv.ack = c2.hv.ack || {}; missedOpen(c2).forEach(function (k) { c2.hv.ack[k] = 1; }); saveHV(); }
-        closeMiss(); refresh(); toast(H("تم تعليم الأيام الفائتة ✓ وزاد ورد الأيام القادمة. اللهم أعنّا ولا تُعن علينا.", "Missed days marked ✓ and the coming portions adjusted. Keep going, you can do it!"));
+      if (bt.dataset.hvqa) { agreeMissed();
       } else if (bt.dataset.hvqm) { closeMiss(); showMap(); }
       else if (bt.dataset.hvqx) closeMiss();
     });
@@ -261,7 +276,7 @@
     ".hv-sc{display:block;width:100%;max-width:440px;margin:0 auto;border-radius:14px;overflow:hidden}.hv-sky{fill:var(--acc2)}.hv-skyc{fill:var(--acc2)}",
     ".hv-pth{height:26px;margin:-6px 0 8px;display:flex;justify-content:center}.hv-pth i{width:0;border-inline-start:5px dotted var(--line)}",
     ".hv-dots{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:8px 0 2px;direction:rtl}.hv-dots i{width:24px;height:24px;border-radius:50%;font-style:normal;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px dashed var(--line);color:var(--mut)}",
-    ".hv-dots i.d{background:var(--ok);border:2px solid var(--ok);color:#fff}.hv-dots i.t{border:2px solid var(--acc);color:var(--acc)}.hv-dots i.m{background:var(--line);border:2px solid var(--line)}.hv-dots i.h{background:color-mix(in srgb,var(--ok) 45%,var(--bg));border-color:var(--ok);color:var(--ink)}.hv-dots i.s{opacity:.35}.hv-dots i.pre{opacity:.7}.hv-dots i.tap{cursor:pointer;box-shadow:0 0 0 2px var(--acc);border-style:solid}.hv-dots i.tap.m{background:var(--bg)}",
+    ".hv-dots i.d{background:var(--ok);border:2px solid var(--ok);color:#fff}.hv-dots i.t{border:2px solid var(--acc);color:var(--acc)}.hv-dots i.m{background:var(--line);border:2px solid var(--line)}.hv-dots i.h{background:color-mix(in srgb,var(--ok) 45%,var(--bg));border-color:var(--ok);color:var(--ink)}.hv-dots i.s{opacity:.35}.hv-dots i.pre{opacity:.7}.hv-gn{display:flex;gap:12px;align-items:flex-start}.hv-gn img{width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:top;flex:none;border:2px solid var(--ok)}.hv-gn p{margin:4px 0 6px;line-height:1.9}.hv-dots i.tap{cursor:pointer;box-shadow:0 0 0 2px var(--acc);border-style:solid}.hv-dots i.tap.m{background:var(--bg)}",
     ".hv-msg{margin-top:6px;text-align:center}",
     "@keyframes hvdr{0%{transform:translateY(-6px);opacity:0}30%{opacity:1}100%{transform:translateY(22px);opacity:0}}.hvdrop{animation:hvdr 1.1s ease-in infinite}.hvdrop:nth-child(2){animation-delay:.3s}.hvdrop:nth-child(3){animation-delay:.6s}",
     "@keyframes hvsw{50%{transform:rotate(3deg)}}.hvsw{transform-box:fill-box;transform-origin:50% 100%;animation:hvsw 2.4s ease-in-out infinite}",
@@ -414,7 +429,7 @@
     if (!c.hv) top += '<p class="sub">' + H("اختر خطة ختمك لتبدأ رحلة الزرع والسقي والحصاد.", "Pick your khatma plan to start the journey of planting, watering and harvest.") + '</p><div class="row"><button class="p" data-hvo="1">' + H("اختر خطة ختمك", "Choose your khatma plan") + "</button></div>";
     else top += '<p class="sub">' + (kh ? "🏆 " + H("ختمات مكتملة: ", "Completed khatmas: ") + num(kh) + " · " : "") + H("اليوم ", "Today ") + dateTxt(c.S) + H(" — بقي ", " — ") + num(daysLeft(c.S)) + H(" يومًا في الموسم.", " day(s) left in the season.") + '</p><div class="row"><button data-hvo="1">' + H("خطتي الموسمية", "My seasonal plan") + "</button></div>";
     top += (window.MPROF && MPROF.has() ? "" : '<label>' + H("اختر شخصيتك", "Choose your character") + '</label><div class="seg" id="chSeg"><button data-ch="boy" aria-pressed="' + !g + '">' + G.chrS("boy", "idle", 40) + "<small>" + H("ولد", "Boy") + '</small></button><button data-ch="girl" aria-pressed="' + g + '">' + G.chrS("girl", "idle", 40) + "<small>" + H("بنت", "Girl") + "</small></button></div>") + "</div>";
-    s += top + (c.hv ? '<div class="card">' + wirdBlock(c) + "</div>" : "");
+    s += top + guideNote(c) + (c.hv ? '<div class="card">' + wirdBlock(c) + "</div>" : "");
     ms.forEach(function (o, m) {
       var cl = o.f >= 1 ? "done" : o.st === "now" ? "now" : "", bd = o.f >= 1 ? "✓ " + H("اكتمل", "Done") : o.skip && c.hv && o.st !== "future" ? H("خارج الخطة", "Not in plan") : o.st === "now" ? H("جارٍ الآن", "Now") : o.st === "future" ? H("قريبًا", "Soon") : H("انتهى", "Ended");
       if (m) s += '<div class="hv-pth"><i></i></div>';
@@ -634,6 +649,8 @@
     if (!b) return;
     if (b.dataset.hvo) { openModal(); return; }
     if (b.dataset.hvm) { showMap(); return; }
+    if (b.dataset.hvqa) { agreeMissed(); return; }
+    if (b.dataset.hvqm) { closeMiss(); showMap(); return; }
     if (b.dataset.hvv) { view = b.dataset.hvv; try { G.renderMap(); } catch (x) {} return; }
     if (b.dataset.hvr) {
       var k = b.dataset.hvr;
