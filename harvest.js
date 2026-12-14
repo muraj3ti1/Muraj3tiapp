@@ -165,7 +165,11 @@
   function askMissed(c) {
     if (!c || !c.hv || $("hvQ") || $("hvP") || ($("hvM") && !$("hvM").classList.contains("hide"))) return;
     var miss = missedOpen(c), td = dk(c.S.now), w, m, body;
-    if (!miss.length || c.hv.askd === td) return;
+    if (!miss.length) return;
+    if (girl()) {   /* للبنات: يُعلَّم ما فات بصح ويُوزَّع الورد بلا رسالة */
+      c.hv.ack = c.hv.ack || {}; miss.forEach(function (k) { c.hv.ack[k] = 1; }); saveHV(); refresh(); return;
+    }
+    if (c.hv.askd === td) return;
     c.hv.askd = td; saveHV();
     w = todayWird(c);
     css();
@@ -468,7 +472,7 @@
       per = Math.ceil(PAGES / (p.sg.last - p.sg.first + 1)); rest = Math.ceil(PAGES / (p.sg.last - c.S.ti + 1));
       h += '<p style="margin:0 0 8px"><b>' + H("مضى " + num(p.n) + " من الأيام في " + monthsStr(p.sg.ms) + ". كيف تريد أن تبدأ؟", num(p.n) + " day(s) of " + monthsStr(p.sg.ms) + " have passed. How do you want to start?") + "</b></p>" +
         '<button class="p" style="width:100%;margin-bottom:8px" data-hvgo="' + k + ':start">' + H("أتممتُ بعض الأيام الماضية، سأحدّدها", "I completed some past days, I'll mark them") + '<small style="display:block;font-weight:400">' + H("تضغط على كل يوم مضى في خريطة الحصاد وتكتب أنك أتممته، فيُحسب لك (ورد اليوم الكامل نحو " + AP(per) + ")", "Tap each past day on the Harvest map to mark it done (a full day is about " + AP(per) + ")") + "</small></button>" +
-        '<button style="width:100%;margin-bottom:8px" data-hvgo="' + k + ':rest">' + H("وزّع الختمة كلها على الأيام المتبقية", "Spread the whole khatma over the remaining days") + '<small style="display:block;font-weight:400">' + H("ورد كل يوم من الآن نحو " + AP(rest), "From now on about " + AP(rest) + " a day") + "</small></button>";
+        '<button style="width:100%;margin-bottom:8px" data-hvgo="' + k + ':rest">' + H("وزّع الختمة كلها على الأيام المتبقية", "Spread the whole khatma over the remaining days") + '<small style="display:block;font-weight:400">' + H("ورد كل يوم من الآن نحو " + AP(rest) + "، وتُعلَّم الأيام الفائتة ✓", "From now on about " + AP(rest) + " a day, and past days are marked ✓") + "</small></button>";
     } else h += '<button class="p" style="width:100%;margin-bottom:8px" data-hvgo="' + k + ':rest">' + (c.hv ? H("نعم، غيّر الخطة", "Yes, switch") : H("اعتمد هذه الخطة", "Use this plan")) + "</button>";
     return h + '<button style="width:100%" data-hvno="1">' + H("لا", "No") + "</button></div>";
   }
