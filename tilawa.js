@@ -8,8 +8,7 @@
   function supported() { return !!(G.WebAssembly && G.caches && (G.AudioContext || G.webkitAudioContext) && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
   function script(src) {
     return new Promise(function (res, rej) {
-      var s = document.createElement("script"); if (/^https:/.test(src)) s.crossOrigin = "anonymous";
-      s.src = src; s.onload = res; s.onerror = function () { s.remove(); rej(new Error("تعذّر تحميل " + src)); };
+      var s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = function () { s.remove(); rej(new Error("تعذّر تحميل " + src)); };
       document.head.appendChild(s);
     });
   }
@@ -99,26 +98,28 @@
 
   /* نص القرآن: يُجلب ويُفكّ مرة واحدة ويشاركه المصحف والاختبار، ويُجهَّز في وقت الفراغ حتى لا ينتظره المستخدم عند الضغط على الميكروفون */
   var QT = null;
-  var QURL = "data/quran-text.json";
-  /* من الذاكرة المحلية أولًا (فوري وبلا إنترنت)، ثم الشبكة، مع إعادة المحاولة تلقائيًا فلا تظهر رسالة فشل لخلل عابر */
+  /* الجهاز الضعيف فقط: قراءة من الذاكرة المحلية أولًا مع إعادة محاولة. القوي: الجلب المباشر كما كان */
   function qFetch(left) {
-    var net = function () { return fetch(QURL).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }); };
-    var first = G.caches ? G.caches.match(QURL).then(function (m) { return m ? m.json() : null; }).catch(function () { return null; }) : Promise.resolve(null);
+    var net = function () { return fetch("data/quran-text.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }); };
+    var first = G.caches ? G.caches.match("data/quran-text.json").then(function (m) { return m ? m.json() : null; }).catch(function () { return null; }) : Promise.resolve(null);
     return first.then(function (j) { return j || net(); }).catch(function (e) {
       if (left <= 0) throw e;
       return new Promise(function (r) { setTimeout(r, 700); }).then(function () { return qFetch(left - 1); });
     });
   }
-  G.MQText = { get: function () { return QT || (QT = qFetch(3).catch(function (e) { QT = null; throw e; })); }, warm: function () { try { G.MQText.get().catch(function () {}); } catch (e) {} } };
-  (G.requestIdleCallback || function (f) { return setTimeout(f, 1800); })(function () { G.MQText.warm(); }, { timeout: 2500 });   /* على كل الأجهزة: ملف صغير، وتجهيزه مسبقًا يمنع رسالة «تجهيز النص» */
+  G.MQText = { get: function () { return QT || (QT = (weak() ? qFetch(3) : fetch("data/quran-text.json").then(function (r) { if (!r.ok) throw 0; return r.json(); })).catch(function (e) { QT = null; throw e; })); }, warm: function () { try { G.MQText.get().catch(function () {}); } catch (e) {} } };
+  (G.requestIdleCallback || function (f) { return setTimeout(f, 1800); })(function () { if (!weak()) G.MQText.warm(); else setTimeout(function () { G.MQText.warm(); }, 1500); }, { timeout: 4000 });
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
   /* جهاز ضعيف: ذاكرة ≤٣ جيجا أو ≤٤ أنوية (يمكن تغييره يدويًا من الإعدادات: mtl_weak = 1 أو 0). عليه نخفّف الحمل ولا نشغّل المحرك الثقيل */
   function weak() {
     var o = ls("mtl_weak"); if (o === "1") return true; if (o === "0") return false;
     try { return (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || false; } catch (e) { return false; }
   }
+  /* علامة للـ service worker: يحفظ ملفات تشغيل المحرك للعمل بلا إنترنت على الجهاز الضعيف فقط */
+  function mkRt() { try { if (!G.caches) return; if (weak()) G.caches.open("mrt-weak"); else G.caches.delete("mrt-weak"); } catch (e) {} }
+  mkRt();
   function installed() { return !!inst || ls(FLAG) === "1"; }
-  /* على الجهاز الضعيف: بلا إنترنت لا بديل عن المحرك المُنزَّل فنستعمله */
+  /* الجهاز الضعيف فقط: بلا إنترنت لا بديل عن المحرك المُنزَّل فنستعمله. القوي كما كان */
   function usable() { return supported() && installed() && (!weak() || navigator.onLine === false); }
   /* اختار «المتصفح» حديثًا (٧ أيام): لا نكرّر الرسالة عليه، ويبقى التنزيل متاحًا من الإعدادات */
   function declined() { var t = +ls(DECL) || 0; return t > 0 && Date.now() - t < 7 * 864e5; }
@@ -252,7 +253,7 @@
     var wk = $("tlWk");
     if (wk) {
       var paintWk = function () { var o = ls("mtl_weak") || "a"; [].forEach.call(wk.children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === o)); }); };
-      wk.onclick = function (e) { var b = e.target.closest && e.target.closest("button"); if (!b) return; ls("mtl_weak", b.dataset.v === "a" ? null : b.dataset.v); paintWk(); setUI(); if (G.MLite) G.MLite(); };
+      wk.onclick = function (e) { var b = e.target.closest && e.target.closest("button"); if (!b) return; ls("mtl_weak", b.dataset.v === "a" ? null : b.dataset.v); paintWk(); setUI(); if (G.MLite) G.MLite(); mkRt(); };
       paintWk();
     }
     var lv = $("tlLv");

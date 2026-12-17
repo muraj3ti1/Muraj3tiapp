@@ -1,18 +1,18 @@
 /* غيّر رقم الإصدار عند كل تحديث تنشره: أي تغيير في هذا الملف يُظهر للمستخدمين رسالة «يتوفر تحديث» */
-var VERSION = "1.9.39";
+var VERSION = "1.9.40";
 var CACHE = "murajaati-" + VERSION;
 /* خطوط صفحات المصحف تُحفظ في مخزن دائم لا يُمسح عند تغيير الإصدار، حتى لا تُنزَّل (نحو ١٠٠ ميجا) من جديد */
 var FONTS = "mfonts-v1";
-/* ملفات تشغيل محرك التسميع (ONNX): مخزن دائم لا يُمسح عند التحديث، وإلا توقف التسميع بلا إنترنت */
+/* ملفات تشغيل محرك التسميع: تُحفظ للعمل بلا إنترنت على الجهاز الضعيف فقط (علامة mrt-weak). القوي: الشبكة كما كان */
 var RUNTIME = "mruntime-v1";
-var RT_RE = /^https:\/\/(tilawa\.dev\/v\d+\/runtime\/|cdn\.jsdelivr\.net\/npm\/onnxruntime-web@)/;
-function store(url) { return RT_RE.test(url) ? RUNTIME : /\/fonts\/p\d+\.woff$/.test(url) ? FONTS : CACHE; }
+var TW_RE = /^https:\/\/tilawa\.dev\/v\d+\/runtime\//;
+function store(url) { return /\/fonts\/p\d+\.woff$/.test(url) ? FONTS : CACHE; }
 /* مواقع خارجية يحتاجها التطبيق ونخزّنها ليعمل دون إنترنت بعد أول فتح */
 var EXT = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com", "www.gstatic.com", "cdn.jsdelivr.net"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
-    return Promise.all(["./", "manifest.json", "robot.js?v=4", "musammi.js?v=32", "tilawa.js?v=16", "tilawa-engine.js?v=2", "ikhtibar.js?v=36", "mushafi.js?v=23", "harvest.js?v=10", "guide.js?v=5", "dawud.js?v=2", "img/dawud/character.svg", "img/dawud/hand.svg", "img/guide/moeen.webp", "img/guide/moeen-hand.webp", "img/guide/bayan.webp", "img/guide/bayan-hand.webp", "img/guide/mazen.webp", "img/guide/mazen-hand.webp", "img/guide/rabee.webp", "img/guide/rabee-hand.webp", "img/family/family.webp?v=2", "img/family/moeen.webp", "img/family/bayan.webp", "img/family/mazen.webp", "img/family/rabee.webp", "backup.js?v=3", "data/quran-text.json", "img/tajweed-example.jpg"].map(function (u) { return c.add(new Request(u, { cache: "reload" })).catch(function () {}); }));
+    return Promise.all(["./", "manifest.json", "robot.js?v=4", "musammi.js?v=33", "tilawa.js?v=17", "tilawa-engine.js?v=2", "ikhtibar.js?v=36", "mushafi.js?v=24", "harvest.js?v=10", "guide.js?v=5", "dawud.js?v=2", "img/dawud/character.svg", "img/dawud/hand.svg", "img/guide/moeen.webp", "img/guide/moeen-hand.webp", "img/guide/bayan.webp", "img/guide/bayan-hand.webp", "img/guide/mazen.webp", "img/guide/mazen-hand.webp", "img/guide/rabee.webp", "img/guide/rabee-hand.webp", "img/family/family.webp?v=2", "img/family/moeen.webp", "img/family/bayan.webp", "img/family/mazen.webp", "img/family/rabee.webp", "backup.js?v=3", "data/quran-text.json", "img/tajweed-example.jpg"].map(function (u) { return c.add(new Request(u, { cache: "reload" })).catch(function () {}); }));
   }));
 });
 
@@ -41,16 +41,18 @@ self.addEventListener("fetch", function (e) {
   if (r.method !== "GET") return;
   if (r.headers.get("range")) return;   /* الصوت (تلاوة الاختبار وعبارة «أكمل») يُترك للشبكة: طلبات الصوت الجزئية لا تُخزَّن */
   var ext = u.origin !== location.origin;
-  if (ext && EXT.indexOf(u.hostname) < 0 && !RT_RE.test(r.url)) return;
-  if (RT_RE.test(r.url)) {
-    /* نسخة مثبّتة لا تتغير: من الذاكرة دائمًا */
-    e.respondWith(caches.open(RUNTIME).then(function (c) {
-      return c.match(r.url).then(function (m) {
-        return m || fetch(r).then(function (res) { if (res.status === 200) c.put(r.url, res.clone()).catch(function () {}); return res; });
+  if (TW_RE.test(r.url)) {
+    e.respondWith(caches.has("mrt-weak").then(function (w) {
+      if (!w) return fetch(r);
+      return caches.open(RUNTIME).then(function (c) {
+        return c.match(r.url).then(function (m) {
+          return m || fetch(r).then(function (res) { if (res.status === 200) c.put(r.url, res.clone()).catch(function () {}); return res; });
+        });
       });
     }));
     return;
   }
+  if (ext && EXT.indexOf(u.hostname) < 0) return;
   if (!ext && r.mode === "navigate") {
     /* الصفحة: من الذاكرة فورًا ليفتح التطبيق بلا انتظار، وتُحدَّث في الخلفية للمرة القادمة */
     var net = fetch(r, { cache: "no-cache" }).then(function (res) {

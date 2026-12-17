@@ -116,20 +116,6 @@
     recs.sort(function (x, y) { return x.s - y.s || x.a - y.a; });
     return recs;
   }
-  /* نبني الفهرس على دفعات صغيرة فلا يتجمّد الهاتف (خصوصًا الضعيف) */
-  function buildSearchAsync(raw, done) {
-    var keys = Object.keys(raw), i = 0, recs = [], t0;
-    function step() {
-      var part = {}, n = 0;
-      t0 = Date.now();
-      while (i < keys.length && Date.now() - t0 < 12) { part[keys[i]] = raw[keys[i]]; i++; n++; }
-      if (n) recs = recs.concat(buildSearch(part));
-      if (i < keys.length) return setTimeout(step, 0);
-      recs.sort(function (x, y) { return x.s - y.s || x.a - y.a; });
-      done(recs);
-    }
-    step();
-  }
   function search(recs, q) {
     var qn = norm(q); if (qn.length < 2) return null;
     var out = [], i, ix;
@@ -826,10 +812,22 @@
 
   /* ===== البحث ===== */
   var RECS = null, loading = false, lastRes = null, shown = 0, sTm = 0;
+  var WK = function () { try { return !!(G.MTilawa && G.MTilawa.weak && G.MTilawa.weak()); } catch (e) { return false; } };
+  /* الجهاز الضعيف فقط: بناء الفهرس على دفعات صغيرة فلا يتجمّد الهاتف */
+  function buildSearchAsync(raw, done) {
+    var keys = Object.keys(raw), i = 0, recs = [], t0;
+    (function step() {
+      var part = {}, n = 0; t0 = Date.now();
+      while (i < keys.length && Date.now() - t0 < 12) { part[keys[i]] = raw[keys[i]]; i++; n++; }
+      if (n) recs = recs.concat(buildSearch(part));
+      if (i < keys.length) return setTimeout(step, 0);
+      recs.sort(function (x, y) { return x.s - y.s || x.a - y.a; }); done(recs);
+    })();
+  }
   function loadText(cb) {
     if (RECS) return cb(true);
     (G.MQText ? G.MQText.get() : fetch("data/quran-text.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }))
-      .then(function (j) { buildSearchAsync(j, function (r) { RECS = r; cb(true); }); }).catch(function () { cb(false); });
+      .then(function (j) { if (WK()) buildSearchAsync(j, function (r) { RECS = r; cb(true); }); else { RECS = buildSearch(j); cb(true); } }).catch(function () { cb(false); });
   }
   function openSearch() {
     shEl.classList.remove("on"); seaEl.classList.add("on");
@@ -943,7 +941,8 @@
   }
   /* تحضير مسبق عند دخول وضع التسميع، حتى يبدأ الإصغاء فور الضغط: فهرس الكلمات + المحرك المُنزَّل */
   function autoWarm() {
-    loadTextQ(function (ok) { if (ok) tokPre(); });
+    if (WK()) { loadTextQ(function (ok) { if (ok) tokPre(); }); return; }   /* جهاز ضعيف: تحضير خفيف على دفعات */
+    loadTextQ(function (ok) { if (ok) { try { tokMap(); } catch (e) {} } });
     try { if (G.MTilawa && G.MTilawa.usable && G.MTilawa.usable()) G.MTilawa.prefetch(); } catch (e) {}
   }
   function trMeta() { if (!built) return; renderAct(); renderFin(); measure(); }
@@ -1153,7 +1152,7 @@
     textQ.push(cb); if (textBusy) return; textBusy = true;
     loadText(function (ok) { textBusy = false; textQ.splice(0).forEach(function (f) { f(ok); }); });
   }
-  /* بناء خريطة الكلمات في الخلفية على دفعات، فتكون جاهزة قبل أن يضغط المستخدم */
+  /* الجهاز الضعيف فقط: خريطة الكلمات في الخلفية على دفعات */
   function tokPre() {
     if (AU.tokOf || !RECS || AU.tokBusy) return; AU.tokBusy = true;
     var m = {}, i = 0;
@@ -1165,7 +1164,7 @@
       AU.tokBusy = false; if (!AU.tokOf) AU.tokOf = m;
     })();
   }
-  setTimeout(function () { loadTextQ(function (ok) { if (ok) tokPre(); }); }, 2500);   /* تجهيز مسبق بعد الفتح بقليل، على كل الأجهزة */
+  setTimeout(function () { if (WK()) loadTextQ(function (ok) { if (ok) tokPre(); }); }, 2500);
   function tokMap() {
     if (AU.tokOf || !RECS) return AU.tokOf;
     var m = {}; RECS.forEach(function (r) { var a = []; r.tk.forEach(function (t) { var n = norm(t); if (n) a.push(n); }); m[r.s + ":" + r.a] = a; });

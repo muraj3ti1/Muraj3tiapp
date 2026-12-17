@@ -172,7 +172,7 @@
   /* ===== النص وكلمات الصفحة ===== */
   function loadText(cb) {
     if (Q) return cb(true);
-    (G.MQText ? G.MQText.get() : fetch("data/quran-text.json").then(function (r) { if (!r.ok) throw 0; return r.json(); })).then(function (j) {
+    fetch("data/quran-text.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
       Q = {}; Object.keys(j).forEach(function (k) {
         var t = j[k]; if (/:1$/.test(k) && k !== "1:1" && k !== "9:1") { var w = norm(t).split(" "); if (isBsm(w) && w.length > 4) t = t.trim().split(/\s+/).slice(4).join(" "); }
         Q[k] = t;
