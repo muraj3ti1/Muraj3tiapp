@@ -1,5 +1,5 @@
 /* غيّر رقم الإصدار عند كل تحديث تنشره: أي تغيير في هذا الملف يُظهر للمستخدمين رسالة «يتوفر تحديث» */
-var VERSION = "1.9.36";
+var VERSION = "1.9.37";
 var CACHE = "murajaati-" + VERSION;
 /* خطوط صفحات المصحف تُحفظ في مخزن دائم لا يُمسح عند تغيير الإصدار، حتى لا تُنزَّل (نحو ١٠٠ ميجا) من جديد */
 var FONTS = "mfonts-v1";
@@ -12,7 +12,7 @@ var EXT = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com", 
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
-    return Promise.all(["./", "manifest.json", "robot.js?v=4", "musammi.js?v=31", "tilawa.js?v=15", "tilawa-engine.js?v=2", "ikhtibar.js?v=36", "mushafi.js?v=21", "harvest.js?v=10", "guide.js?v=5", "dawud.js?v=2", "img/dawud/character.svg", "img/dawud/hand.svg", "img/guide/moeen.webp", "img/guide/moeen-hand.webp", "img/guide/bayan.webp", "img/guide/bayan-hand.webp", "img/guide/mazen.webp", "img/guide/mazen-hand.webp", "img/guide/rabee.webp", "img/guide/rabee-hand.webp", "img/family/family.webp?v=2", "img/family/moeen.webp", "img/family/bayan.webp", "img/family/mazen.webp", "img/family/rabee.webp", "backup.js?v=2", "data/quran-text.json", "img/tajweed-example.jpg"].map(function (u) { return c.add(new Request(u, { cache: "reload" })).catch(function () {}); }));
+    return Promise.all(["./", "manifest.json", "robot.js?v=4", "musammi.js?v=32", "tilawa.js?v=16", "tilawa-engine.js?v=2", "ikhtibar.js?v=36", "mushafi.js?v=22", "harvest.js?v=10", "guide.js?v=5", "dawud.js?v=2", "img/dawud/character.svg", "img/dawud/hand.svg", "img/guide/moeen.webp", "img/guide/moeen-hand.webp", "img/guide/bayan.webp", "img/guide/bayan-hand.webp", "img/guide/mazen.webp", "img/guide/mazen-hand.webp", "img/guide/rabee.webp", "img/guide/rabee-hand.webp", "img/family/family.webp?v=2", "img/family/moeen.webp", "img/family/bayan.webp", "img/family/mazen.webp", "img/family/rabee.webp", "backup.js?v=2", "data/quran-text.json", "img/tajweed-example.jpg"].map(function (u) { return c.add(new Request(u, { cache: "reload" })).catch(function () {}); }));
   }));
 });
 
@@ -71,7 +71,9 @@ self.addEventListener("fetch", function (e) {
     caches.match(r).then(function (m) {
       /* مكتبة تشغيل المحرك (ONNX) من jsdelivr بنسخة مثبّتة لا تتغيّر: من الذاكرة فورًا بلا إعادة تنزيل في كل مرة */
       if (m && u.hostname === "cdn.jsdelivr.net") return m;
-      var f = fetch(r).then(function (res) { put(r, res, ext); return res; }).catch(function () { return m; });
+      /* نص القرآن: من الذاكرة فورًا إن وُجد ولا نعيد جلبه (ملف ثابت) */
+      if (m && /\/data\/quran-text\.json$/.test(u.pathname)) return m;
+      var f = fetch(r).then(function (res) { put(r, res, ext); return res; }).catch(function () { return m || Response.error(); });
       return m || f;
     })
   );

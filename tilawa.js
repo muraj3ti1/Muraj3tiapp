@@ -99,8 +99,18 @@
 
   /* نص القرآن: يُجلب ويُفكّ مرة واحدة ويشاركه المصحف والاختبار، ويُجهَّز في وقت الفراغ حتى لا ينتظره المستخدم عند الضغط على الميكروفون */
   var QT = null;
-  G.MQText = { get: function () { return QT || (QT = fetch("data/quran-text.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function (e) { QT = null; throw e; })); }, warm: function () { try { G.MQText.get().catch(function () {}); } catch (e) {} } };
-  (G.requestIdleCallback || function (f) { return setTimeout(f, 1800); })(function () { if (!weak()) G.MQText.warm(); }, { timeout: 4000 });
+  var QURL = "data/quran-text.json";
+  /* من الذاكرة المحلية أولًا (فوري وبلا إنترنت)، ثم الشبكة، مع إعادة المحاولة تلقائيًا فلا تظهر رسالة فشل لخلل عابر */
+  function qFetch(left) {
+    var net = function () { return fetch(QURL).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }); };
+    var first = G.caches ? G.caches.match(QURL).then(function (m) { return m ? m.json() : null; }).catch(function () { return null; }) : Promise.resolve(null);
+    return first.then(function (j) { return j || net(); }).catch(function (e) {
+      if (left <= 0) throw e;
+      return new Promise(function (r) { setTimeout(r, 700); }).then(function () { return qFetch(left - 1); });
+    });
+  }
+  G.MQText = { get: function () { return QT || (QT = qFetch(3).catch(function (e) { QT = null; throw e; })); }, warm: function () { try { G.MQText.get().catch(function () {}); } catch (e) {} } };
+  (G.requestIdleCallback || function (f) { return setTimeout(f, 1800); })(function () { G.MQText.warm(); }, { timeout: 2500 });   /* على كل الأجهزة: ملف صغير، وتجهيزه مسبقًا يمنع رسالة «تجهيز النص» */
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
   /* جهاز ضعيف: ذاكرة ≤٣ جيجا أو ≤٤ أنوية (يمكن تغييره يدويًا من الإعدادات: mtl_weak = 1 أو 0). عليه نخفّف الحمل ولا نشغّل المحرك الثقيل */
   function weak() {

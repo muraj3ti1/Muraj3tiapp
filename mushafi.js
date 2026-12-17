@@ -929,8 +929,7 @@
   }
   /* تحضير مسبق عند دخول وضع التسميع، حتى يبدأ الإصغاء فور الضغط: فهرس الكلمات + المحرك المُنزَّل */
   function autoWarm() {
-    if (G.MTilawa && G.MTilawa.weak && G.MTilawa.weak()) return;   /* جهاز ضعيف: لا تحضير مسبق ثقيل */
-    loadTextQ(function (ok) { if (ok) { try { tokMap(); } catch (e) {} } });
+    loadTextQ(function (ok) { if (ok) { setTimeout(function () { try { tokMap(); } catch (e) {} }, 0); } });
     try { if (G.MTilawa && G.MTilawa.usable && G.MTilawa.usable()) G.MTilawa.prefetch(); } catch (e) {}
   }
   function trMeta() { if (!built) return; renderAct(); renderFin(); measure(); }
@@ -1149,7 +1148,7 @@
   function autoPrepare(cb, seq) {
     if (AU.eng && AU.pg === cur) { if (cb) cb(); return; }
     /* لا رسالة «تجهيز» ما دام النص جاهزًا (يُحمَّل مسبقًا)؛ وإن تأخر أكثر من لحظة نُظهرها ثم نُخفيها فور الجاهزية */
-    var pm = 0; if (!RECS) pm = setTimeout(function () { if (!AU.eng && !AU.active) { setAs(T.prepText); renderAct(); } }, 700);
+    var pm = 0; if (!RECS) pm = setTimeout(function () { if (!AU.eng && !AU.active) { setAs(T.prepText); renderAct(); } }, 6000);
     loadTextQ(function (ok) {
       clearTimeout(pm);
       if (!on || !isRB()) return;
