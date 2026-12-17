@@ -8,7 +8,8 @@
   function supported() { return !!(G.WebAssembly && G.caches && (G.AudioContext || G.webkitAudioContext) && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
   function script(src) {
     return new Promise(function (res, rej) {
-      var s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = function () { s.remove(); rej(new Error("تعذّر تحميل " + src)); };
+      var s = document.createElement("script"); if (/^https:/.test(src)) s.crossOrigin = "anonymous";
+      s.src = src; s.onload = res; s.onerror = function () { s.remove(); rej(new Error("تعذّر تحميل " + src)); };
       document.head.appendChild(s);
     });
   }
@@ -107,7 +108,8 @@
     try { return (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || false; } catch (e) { return false; }
   }
   function installed() { return !!inst || ls(FLAG) === "1"; }
-  function usable() { return supported() && installed() && !weak(); }
+  /* على الجهاز الضعيف: بلا إنترنت لا بديل عن المحرك المُنزَّل فنستعمله */
+  function usable() { return supported() && installed() && (!weak() || navigator.onLine === false); }
   /* اختار «المتصفح» حديثًا (٧ أيام): لا نكرّر الرسالة عليه، ويبقى التنزيل متاحًا من الإعدادات */
   function declined() { var t = +ls(DECL) || 0; return t > 0 && Date.now() - t < 7 * 864e5; }
   /* هل يلزم سؤال المستخدم قبل أول استعمال؟ */
@@ -240,7 +242,7 @@
     var wk = $("tlWk");
     if (wk) {
       var paintWk = function () { var o = ls("mtl_weak") || "a"; [].forEach.call(wk.children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === o)); }); };
-      wk.onclick = function (e) { var b = e.target.closest && e.target.closest("button"); if (!b) return; ls("mtl_weak", b.dataset.v === "a" ? null : b.dataset.v); paintWk(); setUI(); };
+      wk.onclick = function (e) { var b = e.target.closest && e.target.closest("button"); if (!b) return; ls("mtl_weak", b.dataset.v === "a" ? null : b.dataset.v); paintWk(); setUI(); if (G.MLite) G.MLite(); };
       paintWk();
     }
     var lv = $("tlLv");

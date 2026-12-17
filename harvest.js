@@ -288,7 +288,7 @@
 
   /* ===== مشهد كل شهر (زرع / سقي / حصاد) ===== */
   var RM = false;
-  try { RM = !!(G.matchMedia && G.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
+  try { RM = !!(G.MLite && G.MLite()) || !!(G.matchMedia && G.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
   function anT(type, vals, dur) { return RM ? "" : '<animateTransform attributeName="transform" type="' + type + '" values="' + vals + '" dur="' + dur + 's" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .6 1;.4 0 .6 1"/>'; }
   function arm(d0, d1, dur, col) {
     return '<path d="' + d0 + '" stroke="' + col + '" stroke-width="10" stroke-linecap="round" fill="none">' + (RM ? "" : '<animate attributeName="d" values="' + d0 + ";" + d1 + ";" + d0 + '" dur="' + dur + 's" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .6 1;.4 0 .6 1"/>') + "</path>";
