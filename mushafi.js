@@ -1190,7 +1190,7 @@
     AU.pg = cur; AU.E = buildE(QV, idx(), cur, tokMap());
     AU.W = [].slice.call(pageEl.querySelectorAll(".qw:not(.mq-n)"));
     n = Math.min(AU.W.length, AU.E.length); AU.E.length = n; AU.W.length = n;
-    AU.st = 0; AU.eng = new Engine(AU.E, { start: 0, tol: M === "wird" ? .68 : .75 }); AU.mark = [];
+    AU.st = 0; AU.eng = new Engine(AU.E, { start: 0, tol: M === "wird" ? .64 : .70 }); AU.mark = [];
     AU.lock = !!seq || n === 0; AU.fresh = false; AU.seq = !!seq;
     paintAuto();
   }
@@ -1356,6 +1356,8 @@
     if (AU.tr !== tr || !AU.active || !AU.lock || ix < AU.st || AU.mark[ix] === 2) return;
     if (AU.turnAt && Date.now() - AU.turnAt < 4000 && ix < 2 && AU.eng.p < 3) return;   /* صدى كلام الصفحة السابقة بعد الانتقال */
     AU.mark[ix] = 2; AU.eng.err++; beep(); rbShake(); paintAuto(); autoStatus(true);
+    /* خطأ في آخر كلمة من الصفحة: ننتقل للصفحة التالية ولا نتوقف عندها */
+    if (ix >= AU.E.length - 1 && AU.eng.p < AU.E.length) { AU.eng.p = AU.E.length; tilEnd(tr, true); }
   }
   /* بلغ القارئ آخر الصفحة: مهلة قصيرة لتأكيد خطأ في آخر الكلمات، ثم نحسم الجلسات ونُنهي */
   function tilEnd(tr, now) {

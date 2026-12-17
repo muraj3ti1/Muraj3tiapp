@@ -21,7 +21,7 @@
   function create(onP) {
     return new Promise(function (res, rej) {
       var settled = false, tk = null;
-      function fallback() { if (settled) return; settled = true; clearTimeout(tk); if (weak()) return rej(new Error("worker unavailable")); make(onP, false).then(res, rej); }
+      function fallback() { if (settled) return; settled = true; clearTimeout(tk); make(onP, false).then(res, rej); }
       function touch() { clearTimeout(tk); tk = setTimeout(fallback, 25000); }   /* لا يبدأ الرجوع للوضع العادي ما دام التنزيل يتقدّم */
       touch();
       make(function (pc) { touch(); if (onP) onP(pc); }, true).then(function (x) { if (settled) return; settled = true; clearTimeout(tk); res(x); }, fallback);
@@ -120,7 +120,30 @@
   mkRt();
   function installed() { return !!inst || ls(FLAG) === "1"; }
   /* الجهاز الضعيف فقط: بلا إنترنت لا بديل عن المحرك المُنزَّل فنستعمله. القوي كما كان */
-  function usable() { return supported() && installed() && (!weak() || navigator.onLine === false); }
+  var OFF = false, lastProbe = 0;
+  /* الجهاز الضعيف فقط: فحص اتصال حقيقي بطلب صغير (navigator.onLine لا يوثق به داخل التطبيق) */
+  function probe() {
+    if (!weak() || !installed()) return;
+    lastProbe = Date.now();
+    var t = setTimeout(function () { OFF = true; }, 2500);
+    try {
+      fetch("apk-version.json?probe=" + Date.now(), { cache: "no-store" }).then(function (r) { clearTimeout(t); OFF = !r.ok; }, function () { clearTimeout(t); OFF = true; });
+    } catch (e) { clearTimeout(t); OFF = true; }
+  }
+  function usable() {
+    if (weak() && Date.now() - lastProbe > 15000) probe();
+    return supported() && installed() && (!weak() || OFF || navigator.onLine === false);
+  }
+  try {
+    G.addEventListener("online", function () { setTimeout(probe, 300); }); G.addEventListener("offline", function () { OFF = true; });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) probe(); });
+    setTimeout(probe, 1500);
+    /* مرة واحدة على الجهاز الضعيف: نحفظ ملفات تشغيل المحرك للعمل بلا إنترنت ثم نحرّر الذاكرة */
+    setTimeout(function () {
+      if (!weak() || !installed() || OFF || ls("mtl_rt1") === "1" || inst || loading || !supported()) return;
+      load().then(function (x) { ls("mtl_rt1", "1"); try { if (x && x.dispose) x.dispose(); } catch (e) {} if (inst === x) inst = null; }, function () {});
+    }, 14000);
+  } catch (e) {}
   /* اختار «المتصفح» حديثًا (٧ أيام): لا نكرّر الرسالة عليه، ويبقى التنزيل متاحًا من الإعدادات */
   function declined() { var t = +ls(DECL) || 0; return t > 0 && Date.now() - t < 7 * 864e5; }
   /* هل يلزم سؤال المستخدم قبل أول استعمال؟ */
@@ -158,10 +181,10 @@
     return (G.caches ? G.caches.delete(CACHE) : Promise.resolve()).catch(function () {}).then(function () { ST.state = "idle"; ST.pct = 0; ST.err = ""; ls(FLAG, null); emit(); });
   }
   /* حساسية التدقيق: مدة انتظار تأكيد الخطأ بعد سماعه (تتيح للقارئ تصحيح نفسه). ١ متساهل، ٢ متوازن (الافتراضي)، ٣ صارم */
-  var LVMS = { 1: 1800, 2: 1100, 3: 650 };
+  var LVMS = { 1: 2600, 2: 1800, 3: 1100 }, LVMC = { 1: .9, 2: .85, 3: .72 };
   function level() { var v = +ls("mtl_lv"); return v >= 1 && v <= 3 ? v : 2; }
   /* في قراءة الورد (lenient): لا يُعلَّم خطأ إلا بثقة أعلى وبعد مهلة أطول تتيح للقارئ تصحيح نفسه، فتقلّ الأخطاء الكاذبة */
-  function policy(len) { return len ? { confirm: { after: "delay", ms: Math.max(1500, LVMS[level()]) }, minConfidence: .78 } : { confirm: { after: "delay", ms: LVMS[level()] } }; }
+  function policy(len) { return len ? { confirm: { after: "delay", ms: Math.max(2200, LVMS[level()]) }, minConfidence: .9 } : { confirm: { after: "delay", ms: LVMS[level()] }, minConfidence: LVMC[level()] }; }
   function AR(n) { return String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
   function errText(e) {
     if (e === "offline" || navigator.onLine === false) return "لا يوجد اتصال بالإنترنت. اتصل ثم أعد المحاولة.";
