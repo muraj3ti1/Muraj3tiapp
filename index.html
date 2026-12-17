@@ -1715,7 +1715,8 @@ g("authGo").onclick=submit;g("authG").onclick=google;g("authFg").onclick=reset;
 g("authSw").onclick=function(){setMode(mode==="up"?"in":"up")};
 ["authEm","authPw"].forEach(function(i){g(i).addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();submit()}})});
 window.MAUTH={email:function(){return user&&user.email||""},logout:function(){return loadFb().then(function(){return M.signOut(A)})},reset:function(em){return loadFb().then(function(){return M.sendPasswordResetEmail(A,em)})}};
-paint();if(ok)loadFb().catch(function(){});
+paint();/* لا نحمّل Firebase أثناء فتح التطبيق (يُبطئ الآيفون): بعد انتهاء الفتح بقليل */
+if(ok)(function(){var go=function(){setTimeout(function(){loadFb().catch(function(){})},6000)};if(document.readyState==="complete")go();else window.addEventListener("load",go)})();
 })();
 </script>
 
@@ -2022,9 +2023,9 @@ var iv=setInterval(function(){
 <script src="musammi.js?v=32"></script>
 <script src="tilawa.js?v=16"></script>
 <script src="ikhtibar.js?v=36"></script>
-<script src="mushafi.js?v=22"></script>
+<script src="mushafi.js?v=23"></script>
 <script src="harvest.js?v=10"></script>
 <script src="guide.js?v=5"></script>
 <script src="dawud.js?v=2"></script>
-<script src="backup.js?v=2"></script>
+<script src="backup.js?v=3"></script>
 </body></html>

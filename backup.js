@@ -210,5 +210,6 @@
   };
 
   // نتأخر قليلًا حتى لا نزاحم تحميل الواجهة
-  setTimeout(boot, 2000);
+  /* بعد استقرار الفتح: لا يزاحم تشغيل التطبيق (خصوصًا على الآيفون) */
+  (function () { var go = function () { setTimeout(boot, 8000); }; if (document.readyState === "complete") go(); else window.addEventListener("load", go); })();
 })();

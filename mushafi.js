@@ -116,6 +116,20 @@
     recs.sort(function (x, y) { return x.s - y.s || x.a - y.a; });
     return recs;
   }
+  /* نبني الفهرس على دفعات صغيرة فلا يتجمّد الهاتف (خصوصًا الضعيف) */
+  function buildSearchAsync(raw, done) {
+    var keys = Object.keys(raw), i = 0, recs = [], t0;
+    function step() {
+      var part = {}, n = 0;
+      t0 = Date.now();
+      while (i < keys.length && Date.now() - t0 < 12) { part[keys[i]] = raw[keys[i]]; i++; n++; }
+      if (n) recs = recs.concat(buildSearch(part));
+      if (i < keys.length) return setTimeout(step, 0);
+      recs.sort(function (x, y) { return x.s - y.s || x.a - y.a; });
+      done(recs);
+    }
+    step();
+  }
   function search(recs, q) {
     var qn = norm(q); if (qn.length < 2) return null;
     var out = [], i, ix;
@@ -815,7 +829,7 @@
   function loadText(cb) {
     if (RECS) return cb(true);
     (G.MQText ? G.MQText.get() : fetch("data/quran-text.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }))
-      .then(function (j) { RECS = buildSearch(j); cb(true); }).catch(function () { cb(false); });
+      .then(function (j) { buildSearchAsync(j, function (r) { RECS = r; cb(true); }); }).catch(function () { cb(false); });
   }
   function openSearch() {
     shEl.classList.remove("on"); seaEl.classList.add("on");
@@ -929,7 +943,7 @@
   }
   /* تحضير مسبق عند دخول وضع التسميع، حتى يبدأ الإصغاء فور الضغط: فهرس الكلمات + المحرك المُنزَّل */
   function autoWarm() {
-    loadTextQ(function (ok) { if (ok) { setTimeout(function () { try { tokMap(); } catch (e) {} }, 0); } });
+    loadTextQ(function (ok) { if (ok) tokPre(); });
     try { if (G.MTilawa && G.MTilawa.usable && G.MTilawa.usable()) G.MTilawa.prefetch(); } catch (e) {}
   }
   function trMeta() { if (!built) return; renderAct(); renderFin(); measure(); }
@@ -1139,6 +1153,19 @@
     textQ.push(cb); if (textBusy) return; textBusy = true;
     loadText(function (ok) { textBusy = false; textQ.splice(0).forEach(function (f) { f(ok); }); });
   }
+  /* بناء خريطة الكلمات في الخلفية على دفعات، فتكون جاهزة قبل أن يضغط المستخدم */
+  function tokPre() {
+    if (AU.tokOf || !RECS || AU.tokBusy) return; AU.tokBusy = true;
+    var m = {}, i = 0;
+    (function step() {
+      var t0 = Date.now();
+      if (AU.tokOf) { AU.tokBusy = false; return; }
+      while (i < RECS.length && Date.now() - t0 < 10) { var r = RECS[i++], a = []; r.tk.forEach(function (t) { var n = norm(t); if (n) a.push(n); }); m[r.s + ":" + r.a] = a; }
+      if (i < RECS.length) return setTimeout(step, 0);
+      AU.tokBusy = false; if (!AU.tokOf) AU.tokOf = m;
+    })();
+  }
+  setTimeout(function () { loadTextQ(function (ok) { if (ok) tokPre(); }); }, 2500);   /* تجهيز مسبق بعد الفتح بقليل، على كل الأجهزة */
   function tokMap() {
     if (AU.tokOf || !RECS) return AU.tokOf;
     var m = {}; RECS.forEach(function (r) { var a = []; r.tk.forEach(function (t) { var n = norm(t); if (n) a.push(n); }); m[r.s + ":" + r.a] = a; });
@@ -1148,7 +1175,7 @@
   function autoPrepare(cb, seq) {
     if (AU.eng && AU.pg === cur) { if (cb) cb(); return; }
     /* لا رسالة «تجهيز» ما دام النص جاهزًا (يُحمَّل مسبقًا)؛ وإن تأخر أكثر من لحظة نُظهرها ثم نُخفيها فور الجاهزية */
-    var pm = 0; if (!RECS) pm = setTimeout(function () { if (!AU.eng && !AU.active) { setAs(T.prepText); renderAct(); } }, 6000);
+    var pm = 0; if (!RECS) pm = setTimeout(function () { if (!AU.eng && !AU.active) { setAs(T.prepText); renderAct(); } }, 700);
     loadTextQ(function (ok) {
       clearTimeout(pm);
       if (!on || !isRB()) return;
