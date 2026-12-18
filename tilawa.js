@@ -184,9 +184,15 @@
   /* في قراءة الورد (lenient): لا يُعلَّم خطأ إلا بثقة أعلى وبعد مهلة أطول تتيح للقارئ تصحيح نفسه، فتقلّ الأخطاء الكاذبة */
   function policy(len) { return len ? { confirm: { after: "delay", ms: Math.max(1500, LVMS[level()]) }, minConfidence: .78 } : { confirm: { after: "delay", ms: LVMS[level()] } }; }
   function AR(n) { return String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
+  /* معلومات تشخيص قصيرة تُلحَق برسالة الخطأ: إصدار WebView، دعم SIMD، الخيوط الخلفية */
+  function diag() {
+    var ua = navigator.userAgent || "", cv = (ua.match(/Chrome\/(\d+)/) || [])[1] || "?", sm = 0;
+    try { sm = G.WebAssembly && G.WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])) ? 1 : 0; } catch (x) {}
+    return "wv" + cv + " simd" + sm + " worker" + (G.Worker ? 1 : 0) + " app" + (isApp() ? 1 : 0);
+  }
   function errText(e) {
     if (e === "offline" || navigator.onLine === false) return "لا يوجد اتصال بالإنترنت. اتصل ثم أعد المحاولة.";
-    return "تعذّر تنزيل المحرك. تأكد من اتصالك وأعد المحاولة." + (e ? " [" + String(e).slice(0, 120) + "]" : "");   /* السبب الحقيقي بين قوسين ليسهل تشخيصه */
+    return "تعذّر تنزيل المحرك. تأكد من اتصالك وأعد المحاولة." + (e ? " [" + String(e).slice(0, 400) + "] {" + diag() + "}" : "");   /* السبب الحقيقي بين قوسين ليسهل تشخيصه */
   }
   var SIZE = "نحو ٢٥ إلى ٦٨ ميجابايت بحسب جهازك";
 
