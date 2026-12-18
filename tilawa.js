@@ -186,7 +186,7 @@
   function AR(n) { return String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
   function errText(e) {
     if (e === "offline" || navigator.onLine === false) return "لا يوجد اتصال بالإنترنت. اتصل ثم أعد المحاولة.";
-    return "تعذّر تنزيل المحرك. تأكد من اتصالك وأعد المحاولة.";
+    return "تعذّر تنزيل المحرك. تأكد من اتصالك وأعد المحاولة." + (e ? " [" + String(e).slice(0, 120) + "]" : "");   /* السبب الحقيقي بين قوسين ليسهل تشخيصه */
   }
   var SIZE = "نحو ٢٥ إلى ٦٨ ميجابايت بحسب جهازك";
 
