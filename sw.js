@@ -1,5 +1,5 @@
 /* غيّر رقم الإصدار عند كل تحديث تنشره: أي تغيير في هذا الملف يُظهر للمستخدمين رسالة «يتوفر تحديث» */
-var VERSION = "1.10.1";
+var VERSION = "1.10.2";
 var CACHE = "murajaati-" + VERSION;
 /* مخازن دائمة لا تُمسح عند تغيير الإصدار:
    FONTS: خطوط صفحات المصحف (نحو ٦٧ ميجا).  RUNTIME: ملفات تشغيل محرك التسميع (ONNX) ليعمل المحرك بلا إنترنت. */
@@ -13,7 +13,7 @@ function store(url) { return /\/fonts\/p\d+\.woff$/.test(url) ? FONTS : (TW_RE.t
 var EXT = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com", "www.gstatic.com", "cdn.jsdelivr.net"];
 
 /* كل ما يلزم لفتح التطبيق وتشغيله كاملًا بلا إنترنت (تُحمَّل مرة واحدة عند التثبيت) */
-var CORE = ["./", "manifest.json", "device.js?v=1", "robot.js?v=4", "musammi.js?v=32", "tilawa.js?v=16", "tilawa-lite.js?v=1", "tilawa-engine.js?v=2", "ikhtibar.js?v=36", "mushafi.js?v=23", "harvest.js?v=9", "guide.js?v=6", "dawud.js?v=2", "backup.js?v=2",
+var CORE = ["./", "manifest.json", "device.js?v=1", "robot.js?v=4", "musammi.js?v=33", "tilawa.js?v=17", "tilawa-lite.js?v=2", "tilawa-engine.js?v=2", "ikhtibar.js?v=36", "mushafi.js?v=23", "harvest.js?v=9", "guide.js?v=6", "dawud.js?v=2", "backup.js?v=2",
   "data/quran-text.json", "data/timings/haitham.json", "data/timings/husary.json", "data/timings/luhaidan.json", "data/timings/salman.json",
   "img/icon-192.png", "img/icon-512.png", "img/icon-maskable-512.png", "img/apple-touch-icon.png", "img/favicon-32.png", "img/og.jpg",
   "img/dawud/character.svg", "img/dawud/hand.svg",

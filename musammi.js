@@ -645,20 +645,25 @@
     try {
       var C = G.Capacitor;
       if (!(C && C.isNativePlatform && C.isNativePlatform())) return null;
-      return (C.Plugins && C.Plugins.SpeechRecognition) || null;
+      var p = C.Plugins && C.Plugins.SpeechRecognition;
+      /* الصفحة تُحمَّل من الموقع (server.url) فقد لا يُنشئ الجسر كائن Plugins لكل إضافة: نطلب وكيل الإضافة صراحةً */
+      if (!p && C.registerPlugin) { try { p = C.registerPlugin("SpeechRecognition"); } catch (e) {} }
+      return p || null;
     } catch (e) { return null; }
   }
+  function isApp() { try { return !!(G.Capacitor && G.Capacitor.isNativePlatform && G.Capacitor.isNativePlatform()); } catch (e) { return false; } }
+  var NONATIVE = "نسخة التطبيق المثبّتة لا تتضمن مكوّن التعرّف الصوتي. ثبّت أحدث نسخة من التطبيق، أو نزّل محرك التسميع المحلي من «الإعدادات».";
   function nativeEngine(P) {
-    var hs = [], last = "", alive = false, wd = null, fast = 0, t0 = 0;
-    function clean() { clearTimeout(wd); hs.forEach(function (h) { try { h.remove(); } catch (e) {} }); hs = []; }
+    var hs = [], last = "", alive = false, wd = null, sd = null, fast = 0, t0 = 0, lastErr = "";
+    function clean() { clearTimeout(wd); clearTimeout(sd); hs.forEach(function (h) { try { h.remove(); } catch (e) {} }); hs = []; }
     return {
       start: function (cb, onEnd) {
         var ended = false; alive = true; last = ""; t0 = Date.now();
         function fin(err) {
           if (ended) return; ended = true; clean();
           if (!err && last && alive) { var t = last; last = ""; cb(t, true); }
-          if (Date.now() - t0 < 800) fast++; else fast = 0;
-          if (!err && fast >= 4) err = "service-not-allowed";   /* فشل متكرر فوري: لا نعيد المحاولة إلى ما لا نهاية */
+          if (Date.now() - t0 < 1500) fast++; else fast = 0;
+          if (!err && fast >= 4) { err = "native-fail"; G.MNatBad = true; G.MNatErr = lastErr || "no-result"; }   /* فشل متكرر فوري: لا نعيد المحاولة إلى ما لا نهاية، ونعرض سببه الحقيقي بدل رسالة الميكروفون */
           onEnd(err);
         }
         function arm() { clearTimeout(wd); wd = setTimeout(function () { try { P.stop(); } catch (e) {} fin(); }, 9000); }
@@ -672,7 +677,8 @@
               var m = d && d.matches; if (!m || !m[0] || !alive) return;
               last = m.length > 1 ? bestAlt(m.filter(Boolean).map(function (x) { return { t: x }; })).t : m[0]; cb(last, false); arm();
             }),
-            P.addListener("listeningState", function (d) { if (d && d.status === "stopped") fin(); })
+            /* «توقّف» يصل قبل النتيجة النهائية: ننتظر قليلًا حتى لا نبدأ جلسة جديدة والمعرّف السابق ما زال يسلّم نتيجته (فتضيع الكلمات أو يرفض النظام الجلسة) */
+            P.addListener("listeningState", function (d) { if (!d) return; if (d.status === "stopped") { clearTimeout(sd); sd = setTimeout(fin, 700); } else if (d.status === "started") clearTimeout(sd); })
           ]);
         }).then(function (h) {
           hs = h; arm();
@@ -680,7 +686,7 @@
         }).then(function (r) {
           if (r && r.matches && r.matches[0]) { last = r.matches.length > 1 ? bestAlt(r.matches.filter(Boolean).map(function (x) { return { t: x }; })).t : r.matches[0]; fin(); }
         }).catch(function (e) {
-          var m = String((e && e.message) || e);
+          var m = String((e && e.message) || e); lastErr = m;
           fin(/permission|not-allowed|denied/i.test(m) ? "not-allowed" : (/network|connect/i.test(m) ? "network" : "aborted"));
         });
       },
@@ -805,7 +811,7 @@
         return;
       }
       st.useT = false;
-      var en = engine(); if (!en) return toast(NOSR, "", 6000);
+      var en = engine(); if (!en) { tClose(); return toast(isApp() ? NONATIVE : NOSR, "", 8000); }
       toast("");
       st.tmo = 700; st.rec = en; st.on = true; setLive(true);
       resetPage(); lock();
@@ -816,6 +822,10 @@
           if (!st.on) return;
           if (e2 === "not-allowed" || e2 === "service-not-allowed") { toast("اسمح للموقع باستخدام الميكروفون.", "", 7000); return stop(true); }
           if (e2 === "network" || e2 === "language-not-supported") { toast(NONET, "", 6000); return stop(true); }
+          if (e2 === "native-fail") {   /* التعرّف الأصلي لا يعمل: نبيّن السبب، وإن كان المحرك المحلي مُنزَّلًا استُعمل في الضغطة التالية، وإلا عُرض تنزيله */
+            toast("تعذّر التعرّف الصوتي الأصلي (" + String(G.MNatErr || "").slice(0, 80) + "). تأكد من تطبيق Google والإنترنت، أو نزّل محرك التسميع المحلي ثم اضغط الزر مرة أخرى.", "", 9000);
+            return stop(true);
+          }
           setTimeout(run, 30);   /* إعادة تشغيل فورية حتى لا تضيع كلمات بين الجلسات */
         });
       };

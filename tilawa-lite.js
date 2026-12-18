@@ -37,7 +37,8 @@
   /* ----- متى يُستعمل المحرك المحلي على الجهاز الضعيف؟ ----- */
   L.always = function () { return ls("mtl_wl") === "1"; };
   L.supported = function () { return !!(G.WebAssembly && G.AudioWorkletNode && G.caches); };
-  L.wanted = function () { return L.supported() && (L.always() || L.offline()); };
+  /* G.MNatBad: تعطّل التعرّف الأصلي للأندرويد في هذه الجلسة، فنستعمل المحرك المحلي إن كان مُنزَّلًا */
+  L.wanted = function () { return L.supported() && (L.always() || L.offline() || !!G.MNatBad); };
 
   /* ----- إنشاء المحرك: النموذج الخفيف وخيط واحد ----- */
   function make(onP, proxy) {

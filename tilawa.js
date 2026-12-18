@@ -141,7 +141,11 @@
   /* اختار «المتصفح» حديثًا (٧ أيام): لا نكرّر الرسالة عليه، ويبقى التنزيل متاحًا من الإعدادات */
   function declined() { var t = +ls(DECL) || 0; return t > 0 && Date.now() - t < 7 * 864e5; }
   /* هل يلزم سؤال المستخدم قبل أول استعمال؟ */
-  function needs() { return supported() && !installed() && !declined() && !weak(); }
+  /* داخل تطبيق الأندرويد نعرض تنزيل المحرك المحلي (الخفيف) حتى على الجهاز «الضعيف»، وإلا لن يعمل التسميع بلا إنترنت أبدًا.
+     وكذلك إن تعطّل التعرّف الأصلي في التطبيق (G.MNatBad). نعرضه فقط ونحن متصلون ليمكن تنزيله. */
+  function isApp() { try { return !!(G.Capacitor && G.Capacitor.isNativePlatform && G.Capacitor.isNativePlatform()); } catch (e) { return false; } }
+  function offerWeak() { return (isApp() || !!G.MNatBad) && navigator.onLine !== false; }
+  function needs() { return supported() && !installed() && !declined() && (!weak() || offerWeak()); }
   function emit() { try { document.dispatchEvent(new CustomEvent("mtilawa", { detail: { state: ST.state, pct: ST.pct, err: ST.err, installed: installed(), supported: supported() } })); } catch (e) {} }
   function mark(ok) {
     ls(FLAG, ok ? "1" : null); if (ok) ls(DECL, null);
@@ -246,7 +250,7 @@
   function ensure() {
     if (!supported()) return Promise.resolve("browser");
     if (installed()) return Promise.resolve("ready");
-    if (declined() || weak()) return Promise.resolve("browser");
+    if (declined() || (weak() && !offerWeak())) return Promise.resolve("browser");
     return ask();
   }
   function prefetch() { if (inst || loading || !usable()) return; var go = function () { if (!inst && !loading) load().catch(function () {}); }; setTimeout(go, 250); }   /* تسخين المحرك المُنزَّل عند دخول شاشة تسميع فيبدأ الإصغاء فور الضغط */   /* يُستدعى عند الحاجة فقط، ولا يُنزِّل شيئًا لم يوافق عليه المستخدم */
