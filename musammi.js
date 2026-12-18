@@ -821,7 +821,7 @@
         en.start(onSpeech, function (e2) {
           if (!st.on) return;
           if (e2 === "not-allowed" || e2 === "service-not-allowed") { toast("اسمح للموقع باستخدام الميكروفون.", "", 7000); return stop(true); }
-          if (e2 === "network" || e2 === "language-not-supported") { toast(NONET, "", 6000); return stop(true); }
+          if (e2 === "network" || e2 === "language-not-supported") { if (isApp()) G.MNatBad = true; toast(NONET, "", 6000); return stop(true); }
           if (e2 === "native-fail") {   /* التعرّف الأصلي لا يعمل: نبيّن السبب، وإن كان المحرك المحلي مُنزَّلًا استُعمل في الضغطة التالية، وإلا عُرض تنزيله */
             toast("تعذّر التعرّف الصوتي الأصلي (" + String(G.MNatErr || "").slice(0, 80) + "). تأكد من تطبيق Google والإنترنت، أو نزّل محرك التسميع المحلي ثم اضغط الزر مرة أخرى.", "", 9000);
             return stop(true);

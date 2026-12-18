@@ -38,7 +38,9 @@
   L.always = function () { return ls("mtl_wl") === "1"; };
   L.supported = function () { return !!(G.WebAssembly && G.AudioWorkletNode && G.caches); };
   /* G.MNatBad: تعطّل التعرّف الأصلي للأندرويد في هذه الجلسة، فنستعمل المحرك المحلي إن كان مُنزَّلًا */
-  L.wanted = function () { return L.supported() && (L.always() || L.offline() || !!G.MNatBad); };
+  /* داخل تطبيق الأندرويد: المحرك المحلي (متى كان مُنزَّلًا) هو الأساس، فلا يعتمد التسميع على خدمة Google الصوتية ولا على الإنترنت */
+  function isApp() { try { return !!(G.Capacitor && G.Capacitor.isNativePlatform && G.Capacitor.isNativePlatform()); } catch (e) { return false; } }
+  L.wanted = function () { return L.supported() && (L.always() || L.offline() || !!G.MNatBad || isApp()); };
 
   /* ----- إنشاء المحرك: النموذج الخفيف وخيط واحد ----- */
   function make(onP, proxy) {
