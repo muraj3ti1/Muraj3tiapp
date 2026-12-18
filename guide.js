@@ -221,6 +221,14 @@
       st("sett", "هذا كل شيء، بارك الله فيك وتقبّل منك تلاوتك!", "That's all. May Allah bless you and accept your recitation!", { last: true, lastLabel: H("تم", "Done") })
     ];
 
+    /* مازن يظهر عند تعذّر المسمّع الآلي ليوجّه المستخدم إلى الإعدادات المناسبة لهاتفه */
+    S.weakhelp = [
+      st("sett", "السلام عليكم، أنا مازن. يبدو أن المسمّع الآلي لم يعمل جيدًا على هاتفك، وسأدلّك على الإعدادات التي تناسبه.", "Assalamu alaikum, I'm Mazen. It looks like the Auto Reciter didn't work well on your phone. Let me show you the settings that suit it.", {}),
+      st("sett", "إن كان هاتفك ضعيفًا أو يعلق: اختر «مفعّل» في «وضع الجهاز الضعيف»، فيوقف التطبيق الحركات ويستعمل محركًا خفيفًا. وإن كان هاتفك قويًا فاختر «تلقائي».", "If your phone is weak or lags, choose “On” in Weak device mode: the app stops animations and uses a light engine. If your phone is strong, choose “Auto”.", { sel: "#tlWk", need: true, ctx: { stg: true, reader: false }, wait: 450 }),
+      st("sett", "ثم نزّل محرك التسميع الذكي مرة واحدة وأنت متصل بالإنترنت، ليعمل التسميع على جهازك حتى بلا إنترنت.", "Then download the smart engine once while online, so recitation works on your device even without internet.", { sel: "#tlBtn", need: true }),
+      st("sett", "بعد تغيير الوضع أغلق التطبيق وافتحه من جديد. وإن استمرت المشكلة فاكتب لنا من «تواصل معنا» واختر «مشكلة».", "After changing the mode, close and reopen the app. If the problem continues, write to us from “Contact us” and choose Problem.", { sel: contactRow, need: true, last: true, lastLabel: H("تم", "Done") })
+    ];
+
     S.auth = [
       st("sett", "هنا تسجّل دخولك. الأسهل أن تدخل بحساب Google بضغطة واحدة.", "This is where you sign in. The easiest way is one tap with your Google account.", { sel: "#authG", need: true }),
       st("sett", "أو أدخل بريدك الإلكتروني وكلمة المرور.", "Or enter your email and password.", { sel: "#authEm", need: true }),
@@ -474,7 +482,7 @@
   }
 
   /* ===== التشغيل ===== */
-  var LISTS = { full: ["greet", "today", "map", "mushaf", "test", "how", "settings", "harvest"], harvest: ["harvest"], news: ["news"] };
+  var LISTS = { full: ["greet", "today", "map", "mushaf", "test", "how", "settings", "harvest"], harvest: ["harvest"], news: ["news"], weak: ["weakhelp"] };
   function run(keys, md, isAuto) {
     if (ov && steps.length) return;
     if (isAuto) { try { localStorage.setItem("mflex_note_v1", "1"); } catch (e) {} var fn = $("flexNote"); if (fn) fn.classList.add("hide"); }
@@ -572,6 +580,12 @@
   G.MGuide = {
     show: function () { run(LISTS.harvest, "harvest", false); },
     news: function () { run(LISTS.news, "news", false); },
+    /* يُستدعى عند تعذّر المسمّع: مرة كل ٢٤ ساعة على الأكثر ما لم يُطلب بالقوة */
+    weak: function (force) {
+      if (ov) return;
+      try { var t = +localStorage.getItem("mweaktip") || 0; if (!force && Date.now() - t < 864e5) return; localStorage.setItem("mweaktip", String(Date.now())); } catch (e) {}
+      run(LISTS.weak, "weak", false);
+    },
     tour: function () { startFull(false); },
     page: page,
     seen: introSeen

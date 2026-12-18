@@ -713,6 +713,8 @@
   function tOK() { return !st.noT && !!G.MTilawa && !!G.MTilawa.track && (G.MTilawa.usable ? G.MTilawa.usable() : G.MTilawa.supported()); }
   /* المحرك مدعوم لكنه لم يُنزَّل بعد ولم يرفضه المستخدم: نسأله أولًا بدل تنزيله خفية */
   function tNeed() { return !st.noT && !!G.MTilawa && !!G.MTilawa.track && !!G.MTilawa.needs && G.MTilawa.needs(); }
+  /* مازن ينبّه المستخدم إلى الإعدادات المناسبة لهاتفه حين يتعذّر المسمّع (مرة كل ٢٤ ساعة على الأكثر) */
+  function weakTip() { try { if (G.MGuide && G.MGuide.weak) setTimeout(function () { try { G.MGuide.weak(); } catch (e) {} }, 1500); } catch (e) {} }
   function tClose() { if (st.mic) { try { st.mic.close(); } catch (e) {} st.mic = null; } }
   function tDrop() { clearTimeout(st.te); clearTimeout(st.tg); st.ending = false; if (st.tr) { var t = st.tr; st.tr = null; t.drop(); } }
   function tFail(e) {
@@ -811,7 +813,7 @@
         return;
       }
       st.useT = false;
-      var en = engine(); if (!en) { tClose(); return toast(isApp() ? NONATIVE : NOSR, "", 8000); }
+      var en = engine(); if (!en) { tClose(); toast(isApp() ? NONATIVE : NOSR, "", 8000); weakTip(); return; }
       toast("");
       st.tmo = 700; st.rec = en; st.on = true; setLive(true);
       resetPage(); lock();
@@ -821,10 +823,10 @@
         en.start(onSpeech, function (e2) {
           if (!st.on) return;
           if (e2 === "not-allowed" || e2 === "service-not-allowed") { toast("اسمح للموقع باستخدام الميكروفون.", "", 7000); return stop(true); }
-          if (e2 === "network" || e2 === "language-not-supported") { if (isApp()) G.MNatBad = true; toast(NONET, "", 6000); return stop(true); }
+          if (e2 === "network" || e2 === "language-not-supported") { if (isApp()) G.MNatBad = true; toast(NONET, "", 6000); stop(true); if (navigator.onLine) weakTip(); return; }
           if (e2 === "native-fail") {   /* التعرّف الأصلي لا يعمل: نبيّن السبب، وإن كان المحرك المحلي مُنزَّلًا استُعمل في الضغطة التالية، وإلا عُرض تنزيله */
             toast("تعذّر التعرّف الصوتي الأصلي (" + String(G.MNatErr || "").slice(0, 80) + "). تأكد من تطبيق Google والإنترنت، أو نزّل محرك التسميع المحلي ثم اضغط الزر مرة أخرى.", "", 9000);
-            return stop(true);
+            stop(true); weakTip(); return;
           }
           setTimeout(run, 30);   /* إعادة تشغيل فورية حتى لا تضيع كلمات بين الجلسات */
         });
@@ -863,6 +865,8 @@
     var f = $("msFab"), m = G.tjState && G.tjState.mode, q = $("t-qurani"), vis = q && !q.classList.contains("hide") && (m === "review" || m === "tasmee");
     if (f) f.classList.toggle("on", !!vis);
     if (vis) paintRobot();
+    /* تسخين المحرك المحلي مسبقًا بمجرد ظهور زر المسمّع، فيبدأ الإصغاء فور الضغط (خصوصًا بلا إنترنت) */
+    if (vis) { try { if (G.MTilawa && G.MTilawa.usable && G.MTilawa.usable()) G.MTilawa.prefetch(); } catch (e) {} }
     if (st.on && (!vis)) stop();
   }
   function init() {
