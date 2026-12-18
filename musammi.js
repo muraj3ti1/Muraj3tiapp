@@ -156,7 +156,7 @@
   }
   G.MusammiAC = function () { return ac(); };
   G.MusammiDbg = function () { return st; };
-  var TOL = .68, STOL = .4;   /* حدّ التشابه */
+  var TOL = .72, STOL = .4;   /* حدّ التشابه */
   function beep() {
     var n = Date.now(); if (n - st.beepT < 600) return; st.beepT = n;
     var r = $("msRobot"); if (r) { r.classList.remove("rb-err"); void r.offsetWidth; r.classList.add("rb-err"); }
@@ -534,7 +534,7 @@
       /* وقفة قصيرة وسط القراءة: آخر كلمة قد يكون التعرّف ناقصًا فيها، فننتظر النتيجة النهائية قبل الحكم */
       if (quiet && avail < 2) break;
       /* كلام لم يتأكد منه التعرّف (ثقة منخفضة) لا نحكم عليه بالخطأ، نتجاوزه بصمت */
-      if ((st.j < st.fin.length ? (st.fc[st.j] || 1) : 1) < .75) { st.j++; continue; }
+      if ((st.j < st.fin.length ? (st.fc[st.j] || 1) : 1) < .6) { st.j++; continue; }
       /* في النتائج المؤقتة: لا بد أن يثبت الاختلاف نفسه في تحديثين متتاليين، فقد يصحّح التعرّف نفسه */
       if (!final) { var key = st.pos + "|" + T[st.j]; if (st.sus !== key) { st.sus = key; break; } }
       var rs = resync(T, st.j, final);
@@ -611,7 +611,7 @@
 
   /* المحرك: تعرّف المتصفح الصوتي عبر الإنترنت فقط */
   var NOSR = "هذا المتصفح لا يدعم التعرّف الصوتي. استخدم Chrome أو Edge أو Safari.";
-  var NONET = "للتسميع بلا إنترنت نزّل محرك التسميع الذكي من «الإعدادات» وأنت متصل، أو اتصل بالإنترنت ثم أعد المحاولة.";
+  var NONET = "للتسميع بلا إنترنت نزّل محرك التسميع الذكي من «الإعدادات» وأنت متصل (مرة واحدة)، أو اتصل بالإنترنت ثم أعد المحاولة.";
   /* تطبيق الأندرويد (Capacitor): واجهة الويب للتعرّف الصوتي لا تعمل داخل WebView، فنستخدم مكوّن التعرّف الأصلي */
   function nativeSR() {
     try {
@@ -716,8 +716,6 @@
   function tErr(tr, ix) {
     if (st.tr !== tr || !st.on || st.pos < 0 || st.terr[ix] || ix < Math.max(0, st.s0)) return;
     st.terr[ix] = 1; st.errs++; markErr(ix, ix + 1); beep();
-    /* خطأ في آخر كلمة من الصفحة: لا نبقى عندها، ننتقل للصفحة التالية */
-    if (ix >= W.length - 1 && st.pos < W.length) { st.pos = W.length; tEnd(tr, true); }
   }
   /* بلغ القارئ آخر الصفحة: مهلة قصيرة لتأكيد خطأ في آخر الكلمات ثم نحسم الجلسات وننتقل */
   function tEnd(tr, now) {

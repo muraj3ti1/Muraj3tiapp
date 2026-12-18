@@ -18,7 +18,7 @@
       auto: "تلقائي", frame: "لون الإطار", size: "حجم الخط", lsp: "تباعد الأسطر", big: "كبير", mid: "متوسط", sml: "صغير", tight: "متقارب", norm: "عادي", loose: "متباعد", none: "بدون",
       green: "أخضر", gold: "ذهبي", blue: "أزرق", brown: "بني", cream: "ورقي", sand: "بيج", mint: "أخضر فاتح", gray: "رمادي",
       noteQ: "قرآني: للمراجعة والحفظ والتسميع، بألوان التجويد ومهامك اليومية.", noteM: "مصحفي: للقراءة فقط، صفحة كاملة على الشاشة مع بحث وإعدادات.",
-      autoTurn: "قلب الصفحة تلقائيًا عند إنهاء القراءة", turning: "ننتقل إلى الصفحة التالية…", tilReady: "المحرك جاهز. اضغط الميكروفون للبدء.", mRead: "قراءة", mStudy: "حفظ", mReview: "مراجعة", mTasmee: "تسميع", today: "مهام اليوم", guide: "دليل التجويد", goto: "الانتقال إلى", hifzPos: "موضع حفظي", rvPos: "موضع مراجعتي", lastRead: "آخر قراءة", go: "اذهب", pageNo: "رقم الصفحة", rep: "التكرار", repAdd: "+١ تكرار", repHint: "كرّر الصفحة ٩ مرات للحفظ", repDone: "اكتملت ٩ تكرارات", ayah: "آية", robotDef: "المسمّع الآلي", micHintF: "اضغطي الميكروفون وسمّعي من حفظك",  showAll: "أظهر الكل", hideAll: "أخفِ الكل", nextAya: "الآية التالية", revealPage: "اكشف", okBtn: "بلا خطأ", badBtn: "أخطأت", lastTas: "آخر تسميع", tasOk: "بلا خطأ", tasBad: "بأخطاء", mic: "ابدأ", micStop: "إيقاف", from: "ابدأ من", anyPos: "اقرأ من أي موضع في الصفحة وسأتابعك من حيث تبدأ…", micHint: "اضغط الميكروفون وسمّع من حفظك", listening: "أسمعك… ", words: "كلمة", errs: "أخطاء", stopped: "تم الإيقاف", doneOk: "أحسنت! أتممت الصفحة بلا أخطاء ✓", doneErr: "أتممت الصفحة، وعدد الأخطاء: %n", noSR: "متصفحك لا يدعم التعرّف على الصوت. جرّب Chrome، أو استخدم التسميع اليدوي.", micDenied: "لم يُسمح باستخدام الميكروفون. فعّله من إعدادات المتصفح.", srErr: "تعذّر التعرّف على الصوت. تحقق من الإنترنت.", prepText: "جارٍ تجهيز النص…", textFail: "تعذّر تحميل نص القرآن اللازم للتسميع الآلي.", finStudy: "أنهيت حفظي", finReview: "أنهيت مراجعتي", finTasmee: "أنهيت تسميعي", wPart: "كم أنهيت؟", wRead: "قراءة", wAuto: "مع المسمّع الآلي", wTitle: "ورد اليوم", wFin: "أنهيت وردي", wUndo: "إلغاء", wDone: "سُجّل وردك اليوم", wLast: "أتممت صفحات وردك — اضغط «أنهيت وردي»", wHint: "اقرأ بصوتك وسأتابعك كلمةً كلمة", wGo: "اذهب إلى وردي", wPg: "صفحة", wOf: "من", wMap: "خريطة الحصاد", wMore: "متابعة القراءة", wSec: "وردك الموسمي", finUndo: "إلغاء", yourSec: "هذا قسمك الحالي", optional: "اختياري", recorded: "سُجّل", dayDone: "وأنهيت يومك كاملًا 🎉", noPlan: "لم تضبط موضع حفظك بعد، فلا توجد مهام لليوم.", taskRead: "اقرأ", taskReview: "راجع", taskTasmee: "سمّع", taskAuto: "آلي", kahfSet: "تذكير سورة الكهف كل جمعة", kahfT: "جمعة مباركة", kahfH: "قال ﷺ: «مَنْ قَرَأَ سُورَةَ الْكَهْفِ يَوْمَ الْجُمُعَةِ أَضَاءَ لَهُ مِنَ النُّورِ مَا بَيْنَ الْجُمُعَتَيْنِ»", kahfSrc: "رواه الحاكم والبيهقي وصححه الألباني", kahfGo: "اقرأها الآن", kahfLater: "لاحقًا" },
+      autoTurn: "قلب الصفحة تلقائيًا عند إنهاء القراءة", turning: "ننتقل إلى الصفحة التالية…", tilReady: "المحرك جاهز. اضغط الميكروفون للبدء.", mRead: "قراءة", mStudy: "حفظ", mReview: "مراجعة", mTasmee: "تسميع", today: "مهام اليوم", guide: "دليل التجويد", goto: "الانتقال إلى", hifzPos: "موضع حفظي", rvPos: "موضع مراجعتي", lastRead: "آخر قراءة", go: "اذهب", pageNo: "رقم الصفحة", rep: "التكرار", repAdd: "+١ تكرار", repHint: "كرّر الصفحة ٩ مرات للحفظ", repDone: "اكتملت ٩ تكرارات", ayah: "آية", robotDef: "المسمّع الآلي", micHintF: "اضغطي الميكروفون وسمّعي من حفظك",  showAll: "أظهر الكل", hideAll: "أخفِ الكل", nextAya: "الآية التالية", revealPage: "اكشف", okBtn: "بلا خطأ", badBtn: "أخطأت", lastTas: "آخر تسميع", tasOk: "بلا خطأ", tasBad: "بأخطاء", mic: "ابدأ", micStop: "إيقاف", from: "ابدأ من", anyPos: "اقرأ من أي موضع في الصفحة وسأتابعك من حيث تبدأ…", micHint: "اضغط الميكروفون وسمّع من حفظك", listening: "أسمعك… ", words: "كلمة", errs: "أخطاء", stopped: "تم الإيقاف", doneOk: "أحسنت! أتممت الصفحة بلا أخطاء ✓", doneErr: "أتممت الصفحة، وعدد الأخطاء: %n", noSR: "متصفحك لا يدعم التعرّف على الصوت. جرّب Chrome، أو استخدم التسميع اليدوي.", micDenied: "لم يُسمح باستخدام الميكروفون. فعّله من إعدادات المتصفح.", srErr: "تعذّر التعرّف على الصوت. تحقق من الإنترنت، أو نزّل محرك التسميع الذكي من «الإعدادات» ليعمل بلا إنترنت.", prepText: "جارٍ تجهيز النص…", textFail: "تعذّر تحميل نص القرآن اللازم للتسميع الآلي.", finStudy: "أنهيت حفظي", finReview: "أنهيت مراجعتي", finTasmee: "أنهيت تسميعي", wPart: "كم أنهيت؟", wRead: "قراءة", wAuto: "مع المسمّع الآلي", wTitle: "ورد اليوم", wFin: "أنهيت وردي", wUndo: "إلغاء", wDone: "سُجّل وردك اليوم", wLast: "أتممت صفحات وردك — اضغط «أنهيت وردي»", wHint: "اقرأ بصوتك وسأتابعك كلمةً كلمة", wGo: "اذهب إلى وردي", wPg: "صفحة", wOf: "من", wMap: "خريطة الحصاد", wMore: "متابعة القراءة", wSec: "وردك الموسمي", finUndo: "إلغاء", yourSec: "هذا قسمك الحالي", optional: "اختياري", recorded: "سُجّل", dayDone: "وأنهيت يومك كاملًا 🎉", noPlan: "لم تضبط موضع حفظك بعد، فلا توجد مهام لليوم.", taskRead: "اقرأ", taskReview: "راجع", taskTasmee: "سمّع", taskAuto: "آلي", kahfSet: "تذكير سورة الكهف كل جمعة", kahfT: "جمعة مباركة", kahfH: "قال ﷺ: «مَنْ قَرَأَ سُورَةَ الْكَهْفِ يَوْمَ الْجُمُعَةِ أَضَاءَ لَهُ مِنَ النُّورِ مَا بَيْنَ الْجُمُعَتَيْنِ»", kahfSrc: "رواه الحاكم والبيهقي وصححه الألباني", kahfGo: "اقرأها الآن", kahfLater: "لاحقًا" },
     en: { seg1: "Quran", seg2: "My Mushaf", back: "Back", search: "Search", settings: "Settings", juz: "Juz", page: "Page", ayah: "Verse",
       title: "Mushaf", zin: "Zoom in", zout: "Zoom out", zreset: "Reset zoom", sTitle: "Mushaf settings", colors: "Tajweed colours", bg: "Page background", paper: "Paper", white: "White", night: "Night", black: "Black",
       view: "Page view", full: "Whole page", scroll: "Full width", info: "Show page header and footer", awake: "Keep screen on", reset: "Reset", done: "Done",
@@ -812,22 +812,10 @@
 
   /* ===== البحث ===== */
   var RECS = null, loading = false, lastRes = null, shown = 0, sTm = 0;
-  var WK = function () { try { return !!(G.MTilawa && G.MTilawa.weak && G.MTilawa.weak()); } catch (e) { return false; } };
-  /* الجهاز الضعيف فقط: بناء الفهرس على دفعات صغيرة فلا يتجمّد الهاتف */
-  function buildSearchAsync(raw, done) {
-    var keys = Object.keys(raw), i = 0, recs = [], t0;
-    (function step() {
-      var part = {}, n = 0; t0 = Date.now();
-      while (i < keys.length && Date.now() - t0 < 12) { part[keys[i]] = raw[keys[i]]; i++; n++; }
-      if (n) recs = recs.concat(buildSearch(part));
-      if (i < keys.length) return setTimeout(step, 0);
-      recs.sort(function (x, y) { return x.s - y.s || x.a - y.a; }); done(recs);
-    })();
-  }
   function loadText(cb) {
     if (RECS) return cb(true);
     (G.MQText ? G.MQText.get() : fetch("data/quran-text.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }))
-      .then(function (j) { if (WK()) buildSearchAsync(j, function (r) { RECS = r; cb(true); }); else { RECS = buildSearch(j); cb(true); } }).catch(function () { cb(false); });
+      .then(function (j) { RECS = buildSearch(j); cb(true); }).catch(function () { cb(false); });
   }
   function openSearch() {
     shEl.classList.remove("on"); seaEl.classList.add("on");
@@ -941,7 +929,7 @@
   }
   /* تحضير مسبق عند دخول وضع التسميع، حتى يبدأ الإصغاء فور الضغط: فهرس الكلمات + المحرك المُنزَّل */
   function autoWarm() {
-    if (WK()) { loadTextQ(function (ok) { if (ok) tokPre(); }); return; }   /* جهاز ضعيف: تحضير خفيف على دفعات */
+    if (G.MTilawa && G.MTilawa.weak && G.MTilawa.weak()) return;   /* جهاز ضعيف: لا تحضير مسبق ثقيل */
     loadTextQ(function (ok) { if (ok) { try { tokMap(); } catch (e) {} } });
     try { if (G.MTilawa && G.MTilawa.usable && G.MTilawa.usable()) G.MTilawa.prefetch(); } catch (e) {}
   }
@@ -1152,19 +1140,6 @@
     textQ.push(cb); if (textBusy) return; textBusy = true;
     loadText(function (ok) { textBusy = false; textQ.splice(0).forEach(function (f) { f(ok); }); });
   }
-  /* الجهاز الضعيف فقط: خريطة الكلمات في الخلفية على دفعات */
-  function tokPre() {
-    if (AU.tokOf || !RECS || AU.tokBusy) return; AU.tokBusy = true;
-    var m = {}, i = 0;
-    (function step() {
-      var t0 = Date.now();
-      if (AU.tokOf) { AU.tokBusy = false; return; }
-      while (i < RECS.length && Date.now() - t0 < 10) { var r = RECS[i++], a = []; r.tk.forEach(function (t) { var n = norm(t); if (n) a.push(n); }); m[r.s + ":" + r.a] = a; }
-      if (i < RECS.length) return setTimeout(step, 0);
-      AU.tokBusy = false; if (!AU.tokOf) AU.tokOf = m;
-    })();
-  }
-  setTimeout(function () { if (WK()) loadTextQ(function (ok) { if (ok) tokPre(); }); }, 2500);
   function tokMap() {
     if (AU.tokOf || !RECS) return AU.tokOf;
     var m = {}; RECS.forEach(function (r) { var a = []; r.tk.forEach(function (t) { var n = norm(t); if (n) a.push(n); }); m[r.s + ":" + r.a] = a; });
@@ -1190,7 +1165,7 @@
     AU.pg = cur; AU.E = buildE(QV, idx(), cur, tokMap());
     AU.W = [].slice.call(pageEl.querySelectorAll(".qw:not(.mq-n)"));
     n = Math.min(AU.W.length, AU.E.length); AU.E.length = n; AU.W.length = n;
-    AU.st = 0; AU.eng = new Engine(AU.E, { start: 0, tol: M === "wird" ? .64 : .70 }); AU.mark = [];
+    AU.st = 0; AU.eng = new Engine(AU.E, { start: 0, tol: M === "wird" ? .68 : .75 }); AU.mark = [];
     AU.lock = !!seq || n === 0; AU.fresh = false; AU.seq = !!seq;
     paintAuto();
   }
@@ -1356,8 +1331,6 @@
     if (AU.tr !== tr || !AU.active || !AU.lock || ix < AU.st || AU.mark[ix] === 2) return;
     if (AU.turnAt && Date.now() - AU.turnAt < 4000 && ix < 2 && AU.eng.p < 3) return;   /* صدى كلام الصفحة السابقة بعد الانتقال */
     AU.mark[ix] = 2; AU.eng.err++; beep(); rbShake(); paintAuto(); autoStatus(true);
-    /* خطأ في آخر كلمة من الصفحة: ننتقل للصفحة التالية ولا نتوقف عندها */
-    if (ix >= AU.E.length - 1 && AU.eng.p < AU.E.length) { AU.eng.p = AU.E.length; tilEnd(tr, true); }
   }
   /* بلغ القارئ آخر الصفحة: مهلة قصيرة لتأكيد خطأ في آخر الكلمات، ثم نحسم الجلسات ونُنهي */
   function tilEnd(tr, now) {

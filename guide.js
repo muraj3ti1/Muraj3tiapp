@@ -585,7 +585,7 @@
     G.render = function () { var r = _r.apply(this, arguments); try { mountHelp(); tryAuto(); } catch (e) {} return r; };
     /* زر المصحف يُبنى عند أول فتح، فنراقب ظهوره لنضيف إليه زر الدليل */
     try { new MutationObserver(function () { if ($("mqTop") && !$("mqHelp")) mountHelp(); }).observe(D.body, { childList: true }); } catch (e) {}
-    setInterval(function () { try { tryAuto(); } catch (e) {} }, 1500);
+    setInterval(function () { try { tryAuto(); } catch (e) {} }, (window.MDev && window.MDev.weak()) ? 4000 : 1500);
     try { tryAuto(); } catch (e) {}
     return true;
   }
