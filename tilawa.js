@@ -175,7 +175,7 @@
     return (G.caches ? G.caches.delete(CACHE) : Promise.resolve()).catch(function () {}).then(function () { ST.state = "idle"; ST.pct = 0; ST.err = ""; ls(FLAG, null); emit(); });
   }
   /* حساسية التدقيق: مدة انتظار تأكيد الخطأ بعد سماعه (تتيح للقارئ تصحيح نفسه). ١ متساهل، ٢ متوازن (الافتراضي)، ٣ صارم */
-  var LVMS = { 1: 1800, 2: 1100, 3: 650 };
+  var LVMS = { 1: 1200, 2: 700, 3: 450 };
   function level() { var v = +ls("mtl_lv"); return v >= 1 && v <= 3 ? v : 2; }
   /* في قراءة الورد (lenient): لا يُعلَّم خطأ إلا بثقة أعلى وبعد مهلة أطول تتيح للقارئ تصحيح نفسه، فتقلّ الأخطاء الكاذبة */
   function policy(len) { return len ? { confirm: { after: "delay", ms: Math.max(1500, LVMS[level()]) }, minConfidence: .78 } : { confirm: { after: "delay", ms: LVMS[level()] } }; }

@@ -1235,7 +1235,20 @@
   function paintAuto() {
     var np = (AU.active && AU.eng && AU.lock && !AU.eng.done) ? AU.eng.p : -1;
     AU.W.forEach(function (w, i) { var m = AU.mark[i]; w.classList.toggle("on", !!m); w.classList.toggle("x", m === 2); w.classList.toggle("nx", i === np); });
-    followSoon();
+    followSoon(); armAuEnd();
+  }
+  /* سكت القارئ قرب آخر الصفحة (آخر ٦ كلمات): نعدّها منتهية وننتقل للتالية، وما لم يُسمع منها يُعلَّم */
+  function armAuEnd() {
+    clearTimeout(AU.ft);
+    if (!AU.active || !AU.eng || !AU.lock || AU.eng.done || AU.ending || !AU.E) return;
+    var n = AU.E.length, p = AU.eng.p;
+    if (p >= n || p < n - 6) return;
+    AU.ft = setTimeout(function () {
+      if (!AU.active || !AU.eng || AU.eng.p !== p || AU.ending) return;
+      for (var i = p; i < n; i++) if (AU.mark[i] !== 2) { AU.mark[i] = 2; AU.eng.err++; if (AU.eng.bad) AU.eng.bad[i] = 1; }
+      AU.eng.p = n; paintAuto();
+      if (AU.tr) tilEnd(AU.tr, true); else { AU.eng.done = true; clearTimeout(AU.gt); autoDone(); }
+    }, 4000);
   }
   /* رُسمت الصفحة (من تقليب أو تغيير إعداد): أعد ربط الكلمات بالحالة الحالية */
   function autoOnRender() {
@@ -1330,13 +1343,17 @@
   function tilErr(tr, ix) {
     if (AU.tr !== tr || !AU.active || !AU.lock || ix < AU.st || AU.mark[ix] === 2) return;
     if (AU.turnAt && Date.now() - AU.turnAt < 4000 && ix < 2 && AU.eng.p < 3) return;   /* صدى كلام الصفحة السابقة بعد الانتقال */
-    AU.mark[ix] = 2; AU.eng.err++; beep(); rbShake(); paintAuto(); autoStatus(true);
+    AU.mark[ix] = 2; AU.eng.err++; beep(); rbShake();
+    /* لا ننتظر أن يصحّح القارئ: نتجاوز الكلمة المخطوءة فورًا ونتابع ما بعدها (وإن أعادها صحيحة زال خطؤها) */
+    if (AU.eng.p <= ix) { for (var i = AU.eng.p; i < ix; i++) if (!AU.mark[i]) AU.mark[i] = 1; AU.eng.p = ix + 1; }
+    paintAuto(); autoStatus(true);
+    if (AU.eng.p >= AU.E.length) tilEnd(tr);
   }
   /* بلغ القارئ آخر الصفحة: مهلة قصيرة لتأكيد خطأ في آخر الكلمات، ثم نحسم الجلسات ونُنهي */
   function tilEnd(tr, now) {
     if (AU.ending) return;
     if (AU.eng.err > 0 && !now) {   /* بقيت أخطاء: نمهل القارئ ليعيد القراءة ويصحّح، فإن زالت أو انتهت المهلة أنهينا */
-      clearTimeout(AU.gt); AU.gt = setTimeout(function () { if (AU.tr === tr && AU.active && AU.eng.p >= AU.E.length) tilEnd(tr, true); }, M === "wird" ? 1200 : 4000); return;
+      clearTimeout(AU.gt); AU.gt = setTimeout(function () { if (AU.tr === tr && AU.active && AU.eng.p >= AU.E.length) tilEnd(tr, true); }, 700); return;
     }
     clearTimeout(AU.gt); AU.ending = true;
     AU.te = setTimeout(function () {
@@ -1413,7 +1430,7 @@
       });
       paintAuto();
       if (AU.eng.done) {
-        if (AU.eng.err > 0 && T0.length - c - out.used < 3) { clearTimeout(AU.gt); AU.gt = setTimeout(function () { if (AU.active && AU.eng && AU.eng.done) autoDone(); }, M === "wird" ? 1200 : 4000); }   /* بقيت أخطاء: مهلة ليعيد القارئ ويصحّح */
+        if (AU.eng.err > 0 && T0.length - c - out.used < 3) { clearTimeout(AU.gt); AU.gt = setTimeout(function () { if (AU.active && AU.eng && AU.eng.done) autoDone(); }, 700); }   /* بقيت أخطاء: مهلة ليعيد القارئ ويصحّح */
         else { clearTimeout(AU.gt); autoDone(); return; }
       }
     }
