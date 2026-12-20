@@ -726,18 +726,43 @@
     tDrop(); st.terr = {};
     if (!W.length || !st.mic) return;
     items = W.map(function (w) { var q = w.k.split(":"), c = cnt[w.k] || 0; cnt[w.k] = c + 1; return { s: +q[0], a: +q[1], o: w.loose ? c : w.i }; });
-    st.rr0 = -1;
+    st.rr0 = -1; st.hold = null; st.ao = null;
     tr = st.tr = G.MTilawa.track(items, { pos: function (ix) { tPos(tr, ix); }, err: function (ix) { tErr(tr, ix); }, fix: function (ix) { tFix(tr, ix); } });
     if (!G.MTilawa.ready()) toast("جارٍ تجهيز محرك التسميع…", "", 20000);
     st.mic.ready.then(function () { return tr.begin(st.mic, seq ? 0 : -1); })
       .then(function () { if (st.tr === tr) toast(""); })
       .catch(function (e) { if (st.tr === tr) tFail(e); });
   }
+  /* بعد أن يبدأ القارئ: إن قفز أكثر من آية لا نُقدّم المؤشّر؛ يظهر الخطأ ويبقى الانتظار عند أول موضع لم يُقرأ، فيقرأ منه أو يكبس الآية لتظهر ثم يكمل */
+  function ayOrd() { var o = [], n = 0, k = "", i; for (i = 0; i < W.length; i++) { if (W[i].k !== k) { k = W[i].k; n++; } o.push(n); } return o; }
+  function mGap(ix) {
+    if (st.pos < 0 || st.pos >= W.length || ix <= st.pos) return false;
+    if (!st.ao || st.ao.length !== W.length) st.ao = ayOrd();
+    return st.ao[ix] - st.ao[st.pos] >= 2;
+  }
+  function mHold() {
+    var p = st.pos;
+    if (st.hold && st.hold.p === p) return;
+    st.hold = { p: p };
+    if (!st.terr[p]) { st.terr[p] = 1; st.errs++; markErr(p, p + 1); }
+    beep();
+  }
+  function mHoldReveal(key) {
+    if (!st.hold || !st.on || st.pos < 0 || st.pos >= W.length) return;
+    var p = st.pos, i, q = -1;
+    if (!st.ao || st.ao.length !== W.length) st.ao = ayOrd();
+    for (i = p; i < W.length; i++) if (W[i].k === key) q = i;
+    if (q < p) return;
+    for (i = p; i <= q; i++) if (W[i] && !st.terr[i]) reveal(i);
+    st.pos = q + 1; st.hold = null; st.rr0 = -1; adv();
+    if (st.pos >= W.length && st.tr) tEnd(st.tr);
+  }
   function tPos(tr, ix) {
     var i, p = ix + 1;
     if (st.tr !== tr || !st.on || st.ending) return;
+    if (mGap(ix)) { mHold(); return; }
     if (st.pos < 0) { st.s0 = ix <= 4 ? 0 : ix; for (i = 0; i < p; i++) if (!st.terr[i]) reveal(i); }   /* بداية حرّة: تظهر الكلمات التي قبل موضع القارئ بلا خطأ */
-    else if (p > st.pos) { for (i = st.pos; i < p; i++) if (!st.terr[i]) reveal(i); }
+    else if (p > st.pos) { if (st.hold && st.hold.p >= st.pos && st.hold.p < p) { var hp = st.hold.p; st.hold = null; tFix(tr, hp); } for (i = st.pos; i < p; i++) if (!st.terr[i]) reveal(i); }
     else if (ix < st.pos - 1) { st.rr0 = st.rr0 < 0 ? ix : Math.min(st.rr0, ix); }   /* أعاد القارئ من موضع أقدم */
     else if (st.rr0 < 0) return;
     if (st.rr0 >= 0) { for (i = st.rr0; i < p; i++) if (st.terr[i]) tFix(tr, i); if (p >= st.pos) st.rr0 = -1; }   /* ما أعاده صحيحًا يزول خطؤه */
@@ -751,6 +776,7 @@
   }
   function tErr(tr, ix) {
     if (st.tr !== tr || !st.on || st.pos < 0 || st.terr[ix] || ix < Math.max(0, st.s0)) return;
+    if (mGap(ix)) { mHold(); return; }
     st.terr[ix] = 1; st.errs++; markErr(ix, ix + 1); beep();
     /* لا ننتظر أن يصحّح القارئ: نتجاوز الكلمة المخطوءة فورًا ونتابع ما بعدها. وإن أعادها صحيحة زال خطؤها (tFix) */
     if (st.pos <= ix) {
@@ -774,7 +800,7 @@
   function resetPage() {
     var carry = st.wait, far = st.far; st.far = false;   /* انتقال تلقائي: لا نمسح الكلام المنطوق، فقد يكون القارئ بدأ الصفحة التالية */
     if (!carry) { st.fin = []; st.fc = []; st.itx = []; st.j = 0; }
-    st.sus = ""; st.we = {}; clearTimeout(st.gt); clearTimeout(st.ft); st.pos = -1; st.s0 = -1; st.errs = 0; st.erred = false; st.max = 0; st.rr = false; st.wait = false; st.peek = null;
+    st.sus = ""; st.we = {}; clearTimeout(st.gt); clearTimeout(st.ft); st.pos = -1; st.s0 = -1; st.errs = 0; st.erred = false; st.max = 0; st.rr = false; st.wait = false; st.peek = null; st.hold = null; st.ao = null;
     clearTimeout(st.tm); clearTimeout(st.wt);
     W = buildWords();
     if (st.on) lock();
@@ -875,6 +901,11 @@
     css(); fabInit();
     /* زر إخفاء/إظهار الآيات: الكلمات المكشوفة بالمسمّع تُمسح أولًا، وإلا بقيت ظاهرة رغم الإخفاء */
     var hb = $("tjHideAya"); if (hb) hb.addEventListener("click", function () { clearRev(); });
+    /* كبس رقم آية أثناء توقف «التخطّي»: تظهر الآية ثم يكمل القارئ بعدها */
+    var mtx = $("mushafText"); if (mtx) mtx.addEventListener("click", function (e) {
+      var n = e.target.closest && e.target.closest(".aya-num"); if (!n || !st.hold) return;
+      var k = n.dataset.a; setTimeout(function () { var t = mtx.querySelector('.aya-t[data-a="' + k + '"]'); if (t && t.classList.contains("rev")) mHoldReveal(k); }, 0);
+    });
     document.addEventListener("mrobot", function () { st.g = ""; paintRobot(); });
     $("tjModes").addEventListener("click", function () { setTimeout(syncBar, 0); });
     var fin = $("tjFin"); if (fin && G.ResizeObserver) new ResizeObserver(function () { document.documentElement.style.setProperty("--ms-fin", fin.offsetHeight + "px"); }).observe(fin);

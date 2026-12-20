@@ -62,7 +62,13 @@
     return { mode: m, weak: m === "1" ? true : m === "0" ? false : auto, auto: auto, score: sc, why: why, bench: BN ? BN.ms : 0, cores: SP.cores, mem: SP.mem };
   }
   function weak() { return info().weak; }
-  var CSS = "html.lite *,html.lite *::before,html.lite *::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important;scroll-behavior:auto!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:none!important}" +
+  var CSS = "html.lite *,html.lite *::before,html.lite *::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;animation-fill-mode:forwards!important;transition-duration:.001ms!important;transition-delay:0s!important;scroll-behavior:auto!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:none!important}" +
+    /* آيفون (WebKit): الحركات القصيرة جدًا مع fill-mode:both كانت تُبقي كلمات المصحف عند أول إطار (شفّافة/مصغّرة)، فيبدو المصحف مخرَّبًا.
+       لذلك في الوضع الضعيف تُلغى حركات المصحف وتأثيراته كليًا ويُثبَّت شكل الكلمة النهائي. */
+    "html.lite .mq-pg,html.lite .mq-pg *,html.lite .mq-pg *::before,html.lite .mq-pg *::after,html.lite .mushaf-text *,html.lite .mushaf-text *::before{animation:none!important;transition:none!important;filter:none!important}" +
+    "html.lite .mq-pg.ld{opacity:1!important}" +
+    "html.lite .mq-pg .qw,html.lite .mushaf-text .qw{opacity:1!important;transform:none!important}" +
+    "html.lite .mq-bar,html.lite .mq-sh,html.lite .mq-mnl{transition:none!important}" +
     "html.lite *:not(:focus-visible){box-shadow:none!important}" +
     "html.lite header,html.lite nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}";
   function apply() {

@@ -178,11 +178,41 @@
     inst = null; loading = null; dl = null;
     return (G.caches ? G.caches.delete(CACHE) : Promise.resolve()).catch(function () {}).then(function () { ST.state = "idle"; ST.pct = 0; ST.err = ""; ls(FLAG, null); emit(); });
   }
-  /* حساسية التدقيق: مدة انتظار تأكيد الخطأ بعد سماعه (تتيح للقارئ تصحيح نفسه). ١ متساهل، ٢ متوازن (الافتراضي)، ٣ صارم */
-  var LVMS = { 1: 1200, 2: 700, 3: 450 };
+  /* حساسية التدقيق (١ متساهل، ٢ متوازن وهو الافتراضي، ٣ صارم). تؤثّر في ثلاثة أمور معًا فيظهر الفرق فعلًا:
+       ١) مدة انتظار تأكيد الخطأ بعد سماعه (تتيح للقارئ تصحيح نفسه)،
+       ٢) حدّ ثقة المحرك الأدنى لاعتبار الكلمة خطأً،
+       ٣) مرشّح لأنواع الأخطاء (accept): الصارم لا يُمرّر شيئًا ولو حرفًا واحدًا؛ المتوازن يتجاوز عن انزلاق حرف واحد حين تكون ثقة المحرك منخفضة؛
+          المتساهل يتجاوز عن الفروق الصوتية الطفيفة داخل الكلمة وعن الكلمة الزائدة منخفضة الثقة، لكنه يعلّم تبديل الكلمة أو نسيانها أو القفز دائمًا. */
+  var LVMS = { 1: 1500, 2: 700, 3: 250 };
+  var LVCONF = { 1: .8, 2: .6, 3: .4 };
   function level() { var v = +ls("mtl_lv"); return v >= 1 && v <= 3 ? v : 2; }
   /* في قراءة الورد (lenient): لا يُعلَّم خطأ إلا بثقة أعلى وبعد مهلة أطول تتيح للقارئ تصحيح نفسه، فتقلّ الأخطاء الكاذبة */
-  function policy(len) { return len ? { confirm: { after: "delay", ms: Math.max(1500, LVMS[level()]) }, minConfidence: .78 } : { confirm: { after: "delay", ms: LVMS[level()] } }; }
+  function policy(len) {
+    var lv = level();
+    return len ? { confirm: { after: "delay", ms: Math.max(1500, LVMS[lv]) }, minConfidence: Math.max(.78, LVCONF[lv]) } : { confirm: { after: "delay", ms: LVMS[lv] }, minConfidence: LVCONF[lv] };
+  }
+  /* مسافة التحرير بين نصّين (للمقارنة بين المتوقَّع والمسموع) */
+  function lev(a, b) {
+    var m = a.length, n = b.length, p = [], i, j, c, t;
+    for (j = 0; j <= n; j++) p[j] = j;
+    for (i = 1; i <= m; i++) { t = p[0]; p[0] = i; for (j = 1; j <= n; j++) { c = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, t + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)); t = c; } }
+    return p[n];
+  }
+  function flat(x) { return Array.isArray(x) ? x.map(function (y) { return y && y.p != null ? y.p : y; }).join("") : String(x == null ? "" : x); }
+  /* هل يُعدّ حدث الخطأ (ev) خطأً بحسب مستوى التدقيق؟ lv اختياري للاختبار */
+  function accept(ev, lv) {
+    lv = lv || level();
+    if (lv >= 3) return true;                                  /* صارم: كل ما كشفه المحرك يُعلَّم */
+    var cls = ev && ev.errorClass, conf = ev && typeof ev.confidence === "number" ? ev.confidence : 1;
+    if (cls === "skipped_passage" || cls === "omitted_word") return true;   /* نسيان كلمة أو قفز: خطأ في كل المستويات */
+    var ex = flat(ev && ev.expected), ob = flat(ev && ev.observed), d = ex && ob ? lev(ex, ob) : 99, r = ex && ob ? d / Math.max(ex.length, ob.length) : 1;
+    if (cls === "added_word") return lv === 2 ? conf >= .7 : conf >= .9;    /* كلمة زائدة: لا تُعلَّم في المتساهل إلا بثقة عالية جدًا */
+    if (cls === "wrong_word") {
+      if (lv === 2) return !(d <= 1 && conf < .75);              /* متوازن: يتجاوز عن انزلاق حرف واحد إن كانت الثقة ضعيفة */
+      return !((d <= 1 || r <= .25) && conf < .95);              /* متساهل: يتجاوز عن فرق طفيف داخل الكلمة، ولا يتجاوز عن كلمة مبدَّلة */
+    }
+    return true;
+  }
   function AR(n) { return String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; }); }
   /* معلومات تشخيص قصيرة تُلحَق برسالة الخطأ: إصدار WebView، دعم SIMD، الخيوط الخلفية */
   function diag() {
@@ -351,7 +381,7 @@
         if (nx && ix >= o.sg.hi && !flushing && !sess.some(function (x) { return x.sg === nx; })) open(nx);   /* وصل لآخر السورة: نجهّز التالية */
       } else if (ev.type === "checker" && (ev.state === "confirmed" || ev.state === "resolved")) {
         ix = idxOf(o.sg, ev.location); if (ix < 0) return;
-        if (ev.state === "confirmed") cb.err(ix); else if (cb.fix) cb.fix(ix);   /* resolved: أعاد القارئ الكلمة فصحّحها */
+        if (ev.state === "confirmed") { if (accept(ev)) cb.err(ix); } else if (cb.fix) cb.fix(ix);   /* resolved: أعاد القارئ الكلمة فصحّحها */
       }
     }
     /* القارئ يقرأ من موضع آخر في المصحف: جلسة تلاوة حرة تكشف السورة والآية فننتقل إليها */
@@ -405,5 +435,5 @@
     };
     return tr;
   }
-  G.MTilawa = { weak: weak, policy: policy, level: level, supported: supported, installed: installed, usable: usable, needs: needs, declined: declined, ask: ask, ensure: ensure, download: download, remove: remove, check: check, state: function () { return { state: ST.state, pct: ST.pct, err: ST.err }; }, load: load, openMic: openMic, prefetch: prefetch, track: track, ready: function () { return !!inst; }, offlineReady: offlineReady, lite: lite };
+  G.MTilawa = { weak: weak, policy: policy, level: level, accept: accept, supported: supported, installed: installed, usable: usable, needs: needs, declined: declined, ask: ask, ensure: ensure, download: download, remove: remove, check: check, state: function () { return { state: ST.state, pct: ST.pct, err: ST.err }; }, load: load, openMic: openMic, prefetch: prefetch, track: track, ready: function () { return !!inst; }, offlineReady: offlineReady, lite: lite };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -970,6 +970,7 @@
           if (e.id) pend[e.id] = 1; checkEnd(); return;
         } else if (e.type === "checker" && e.state === "confirmed") {
           if (e.id) delete pend[e.id];
+          if (G.MTilawa && G.MTilawa.accept && !G.MTilawa.accept(e)) { checkEnd(); return; }   /* خطأ طفيف يتجاوز عنه مستوى التدقيق المختار */
           w = wordAt(e.location); if (!w || bad[w.a]) { checkEnd(); return; }
           bad[w.a] = 1; eng.err++; for (j = w.a; j < w.b; j++) mark[j] = 2; beep(); lastT = Date.now();
         } else if (e.type === "checker" && (e.state === "resolved" || e.state === "uncertain")) {   /* resolved: أعاد القارئ الكلمة فصحّحها */
