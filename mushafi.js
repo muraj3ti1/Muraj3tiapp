@@ -537,7 +537,7 @@
       '<button type="button" class="mq-ic" id="mqGd" aria-label="' + T.guide + '">' + ICON.guide + '</button>' +
       '<button type="button" class="mq-ic" id="mqSb" aria-label="' + T.search + '">' + ICON.search + '</button>' +
       '<button type="button" class="mq-ic" id="mqMn" aria-haspopup="true" aria-expanded="false" aria-controls="mqMnl" aria-label="' + T.menu + '">' + ICON.menu + '</button>' +
-      '<div class="mq-mnl" id="mqMnl" role="menu"><button type="button" class="mq-mi" id="mqGb" role="menuitem">' + ICON.set + '<span>' + T.sTitle + '</span></button></div></div>';
+      '<div class="mq-mnl" id="mqMnl" role="menu"><button type="button" class="mq-mi" id="mqGb" role="menuitem">' + ICON.set + '<span>' + T.sTitle + '</span></button><button type="button" class="mq-mi" id="mqMt" role="menuitem">' + ICON.guide + '<span>' + (T.menu === "Menu" ? "Method" : "الطريقة") + '</span></button></div></div>';
     h += '<div class="mq-bar mq-bot" id="mqBot"><div class="mq-modes" id="mqMd" role="group">' +
       [["read", T.mRead, ICON.read], ["study", T.mStudy, ICON.study], ["review", T.mReview, ICON.review], ["tasmee", T.mTasmee, ICON.tasmee] ].map(function (o) {
         return '<button type="button" class="mq-md" data-m="' + o[0] + '" aria-pressed="' + (o[0] === "read") + '">' + o[2] + '<span>' + o[1] + '</span></button>'; }).join("") + '</div>' +
@@ -546,7 +546,7 @@
       '<select id="mqSs" aria-label="' + T.surah + '"></select><select id="mqSj" aria-label="' + T.juzSel + '"></select>' +
       '<button type="button" class="mq-ic" id="mqNx" aria-label="' + T.next + '">' + ICON.next + '</button></div></div>';
     h += '<div class="mq-zc" id="mqZc"><button type="button" data-z="out" aria-label="' + T.zout + '">\u2212</button><button type="button" class="v" data-z="reset" id="mqZv" aria-label="' + T.zreset + '">1\u00D7</button><button type="button" data-z="in" aria-label="' + T.zin + '">+</button></div>';
-    h += '<div class="mq-sh" id="mqSh" role="dialog" aria-label="' + T.sTitle + '"></div><div class="mq-sh" id="mqSh2" role="dialog" aria-label="' + T.today + '"></div><div class="mq-sh" id="mqSh3" role="dialog" aria-label="' + T.goto + '"></div>';
+    h += '<div class="mq-sh" id="mqSh" role="dialog" aria-label="' + T.sTitle + '"></div><div class="mq-sh" id="mqSh2" role="dialog" aria-label="' + T.today + '"></div><div class="mq-sh" id="mqSh3" role="dialog" aria-label="' + T.goto + '"></div><div class="mq-sh" id="mqSh4" role="dialog" aria-label="' + (T.menu === "Menu" ? "Method" : "الطريقة") + '"></div>';
     h += '<div class="mq-sea" id="mqSea"><div class="mq-sh0"><button type="button" class="mq-ic" id="mqSx" aria-label="' + T.close + '">' + ICON.x + '</button>' +
       '<input type="search" id="mqSi" dir="rtl" placeholder="' + T.ph + '" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
       '<div class="mq-cnt" id="mqCn"></div><div class="mq-lst" id="mqLs"></div></div>';
@@ -555,7 +555,7 @@
     stage = g("mqSt"); bodyEl = g("mqBd"); pageEl = g("mqPg"); tTitle = g("mqTt"); tSub = g("mqTs"); mJuz = g("mqJuz"); mSur = g("mqSurH"); mNum = g("mqNum");
     selS = g("mqSs"); selJ = g("mqSj"); shEl = g("mqSh"); seaEl = g("mqSea"); seaIn = g("mqSi"); seaCnt = g("mqCn"); seaLst = g("mqLs");
     palEl = el("style"); palEl.id = "mqPal"; D.head.appendChild(palEl);
-    topEl = g("mqTop"); botEl = g("mqBot"); modeEl = g("mqMd"); MODES4 = modeEl.innerHTML; actEl = g("mqAc"); finEl = g("mqFn"); rbEl = g("mqRb"); try { G.MRobot && G.MRobot.css && G.MRobot.css(); } catch (e) {} sh2 = g("mqSh2"); sh3 = g("mqSh3");
+    topEl = g("mqTop"); botEl = g("mqBot"); modeEl = g("mqMd"); MODES4 = modeEl.innerHTML; actEl = g("mqAc"); finEl = g("mqFn"); rbEl = g("mqRb"); try { G.MRobot && G.MRobot.css && G.MRobot.css(); } catch (e) {} sh2 = g("mqSh2"); sh3 = g("mqSh3"); sh4 = g("mqSh4");
 
     var i, o;
     for (i = 1; i <= 114; i++) { o = el("option", "", num(i) + ". " + surahName(QV, i)); o.value = i; selS.appendChild(o); }
@@ -845,6 +845,7 @@
     g("mqMn").addEventListener("click", function (e) { e.stopPropagation(); menuToggle(); });
     g("mqMnl").addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("button"); if (b && b.id !== "mqGb") menuToggle(false); });
     g("mqGb").addEventListener("click", function () { menuToggle(false); showSheet(shEl); });
+    g("mqMt").addEventListener("click", function () { menuToggle(false); fillMethod(); showSheet(sh4); });
     g("mqSb").addEventListener("click", openSearch);
     g("mqSx").addEventListener("click", function () { seaEl.classList.remove("on"); try { seaIn.blur(); } catch (e) {} });
     D.addEventListener("keydown", function (e) {
@@ -1146,8 +1147,20 @@
   }
 
   /* ----- نافذتا «مهام اليوم» و«الانتقال» ----- */
+  var sh4;
+  function fillMethod() {
+    var t = D.getElementById("methodTpl"), h = "<h3>" + (T.menu === "Menu" ? "Method" : "الطريقة") + "</h3>";
+    if (t && t.content) {
+      [].forEach.call(t.content.querySelectorAll(".card"), function (c) {
+        var hd = c.querySelector("h2"); if (hd) h += "<h3>" + esc(hd.textContent) + "</h3>";
+        [].forEach.call(c.querySelectorAll("p,.warn"), function (p) { h += '<p class="mq-note">' + esc(p.textContent) + "</p>"; });
+      });
+    }
+    sh4.innerHTML = h + '<div class="mq-ft"><button type="button" class="p" id="mqMtX">' + T.done + "</button></div>";
+    g("mqMtX").addEventListener("click", function () { sh4.classList.remove("on"); });
+  }
   function showSheet(s) {
-    [shEl, sh2, sh3].forEach(function (x) { if (x !== s) x.classList.remove("on"); });
+    [shEl, sh2, sh3, sh4].forEach(function (x) { if (x !== s) x.classList.remove("on"); });
     seaEl.classList.remove("on"); s.classList.toggle("on"); if (s.classList.contains("on")) bars(true);
   }
   function fillTasks() {

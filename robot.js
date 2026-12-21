@@ -125,6 +125,7 @@
   }
   function ask(explicit) {
     if (!document.body) return;
+    if (G.MTourPending && G.MTourPending()) return;           /* يُسأل بعد انتهاء الشرح */
     var hasProf = false; try { hasProf = !!(G.MPROFILE && G.MPROFILE()); } catch (e) {}
     if (!explicit && !hasProf) return;                       /* لم يحدّد جنسه بعد */
     var w = who(), g = w.g, f = g === "f";
