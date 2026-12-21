@@ -348,10 +348,8 @@
       '.sf-ix .sf-ix-line{max-width:calc(var(--D)*.6)}',
       "@keyframes ixUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}",
       ".sf-ix-flash{position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(circle at 50% 55%,rgba(255,236,170,.55),transparent 60%);opacity:0;animation:ixFl .9s ease-out 3.25s both}@keyframes ixFl{0%{opacity:0}30%{opacity:1}100%{opacity:0}}",
-      '@keyframes ixAcaL{0%{opacity:0;transform:translateX(calc((var(--L) + var(--G))/-2)) scale(.55)}30%{opacity:1;transform:translateX(calc((var(--L) + var(--G))/-2)) scale(1.06)}55%{transform:translateX(calc((var(--L) + var(--G))/-2)) scale(1)}100%{opacity:1;transform:none}}',
-      '.sf-pl.sf-lite .sf-shk,.sf-pl.sf-lite .sf-sheikh,.sf-pl.sf-lite .sf-ec-i svg,.sf-pl.sf-lite .sf-ix-lg.bird,.sf-pl.sf-lite .sf-motif svg,.sf-pl.sf-lite .bx>svg{filter:none}',
+      '.sf-pl.sf-lite .sf-shk,.sf-pl.sf-lite .sf-sheikh,.sf-pl.sf-lite .sf-ec-i svg,.sf-pl.sf-lite .sf-motif svg,.sf-pl.sf-lite .bx>svg{filter:none}',
       '.sf-pl.sf-lite .sf-capwrap,.sf-pl.sf-lite .sf-ec{-webkit-backdrop-filter:none;backdrop-filter:none}',
-      '.sf-pl.sf-lite .sf-ix-lg.aca{animation-name:ixAcaL;box-shadow:0 0 0 3px rgba(233,201,119,.85)}',
       '@supports not (width:min(1px,2px)){.sf-ix .sf-ix-stack{--D:88vw}}'
     ].join("\n");
     D.head.appendChild(s);
@@ -502,6 +500,8 @@
         '<div class="sf-ix-row"><div class="sf-ix-lg bird"><img alt="مراجعتي" src="' + (o.logoApp || IMG.bird) + '"></div><div class="sf-ix-sep"><i></i></div><div class="sf-ix-lg aca"><img alt="أكاديمية الصفوة" src="' + (o.logoAca || IMG.aca) + '"><span class="sf-ix-sheen"></span></div></div>' +
         '<div class="sf-ix-names"><b>مراجعتي</b><b>أكاديمية الصفوة</b></div>' +
         '<div class="sf-ix-line"></div><div class="sf-ix-t1">الطريق إلى صفوة الحفاظ</div><div class="sf-ix-t2">' + esc(o.ep.title) + " · الحلقة " + num2(o.ep.no || 1) + '</div></div></div><div class="sf-ix-flash"></div>');
+      /* تُعلَّم كل عناصر المقدمة بالصنف sfx كي لا يلغي وضع الجهاز الضعيف حركتها (انظر device.js) */
+      [introEl].concat([].slice.call(introEl.querySelectorAll("*"))).forEach(function (n) { n.classList.add("sfx"); });
       node.appendChild(introEl);
       introStarted = true; later(function () { finishIntro(); }, 3500);
       introEl.addEventListener("click", function (ev) { ev.stopPropagation(); finishIntro(true); });
