@@ -1,7 +1,7 @@
 /* يبدّل الإيموجي في كل التطبيق بأيقونات متدرّجة بنمط الطائر */
 (function () {
   "use strict";
-  var S = window.SafwaStage, D = document; if (!S) return;
+  var S = window.MIcons, D = document; if (!S) return;
   function p(d, g) { return '<path d="' + d + '" fill="url(#' + g + ')"/>'; }
   function l(d, g, w) { return '<path d="' + d + '" fill="none" stroke="url(#' + g + ')" stroke-width="' + (w || 8) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
   var X = {
@@ -47,7 +47,7 @@
   }
   if (!D.getElementById("sfDefs")) { var h = D.createElement("div"); h.innerHTML = S._defs(); D.body.appendChild(h.firstChild); }
   var st = D.createElement("style");
-  st.textContent = ".bx{display:inline-block;vertical-align:-.28em;line-height:1}.bx>svg{width:1.35em;height:1.35em;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}.bx-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.sf-pp .bx>svg{width:28px;height:28px}.sf-top button{padding:0}.sf-top .bx{display:flex;justify-content:center}.sf-top .bx>svg{width:18px;height:18px}";
+  st.textContent = ".bx{display:inline-block;vertical-align:-.28em;line-height:1}.bx>svg{width:1.35em;height:1.35em;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}.bx-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}";
   D.head.appendChild(st);
   walk(D.body);
   new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === "characterData") swap(m.target); else [].forEach.call(m.addedNodes, walk); }); }).observe(D.body, { childList: true, subtree: true, characterData: true });

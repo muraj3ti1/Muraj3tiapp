@@ -7,7 +7,7 @@
    أعلام التخزين: mtour1 (الجولة الكاملة)، mintro1 (مقدّمة «الجديد» للمستخدمين القدامى)، mgender1 (سؤال الجنس). */
 (function (G) {
   "use strict";
-  var D = document, EN = G.LANG === "en", KEY = "mintro1", TKEY = "mtour1", NKEY = "mnews4", ZKEY = "mzad1";
+  var D = document, EN = G.LANG === "en", KEY = "mintro1", TKEY = "mtour1", NKEY = "mnews4";
   function H(a, e) { return EN ? e : a; }
   function $(i) { return D.getElementById(i); }
   function girl() { return !!(G.S && G.S.ch === "girl"); }
@@ -205,21 +205,6 @@
       st("main", "ثم اضغط «ابدأ الاختبار». وتذكّر أن الصوت يحتاج إلى الإنترنت.", "Then tap “Start the test”. Remember the audio needs an internet connection.", { sel: "#ikGo", need: true })
     ];
 
-    /* «زاد الحافظ» حلّ محل «الطريقة»: يشرحه ربيع للذكر وبيان للأنثى */
-    var ZAD = { tab: "how", stg: false, reader: false };
-    var zs = function (ar, en, sel) { return st("mush", ar, en, { sel: sel, ctx: ZAD }); };
-    var gn = function (m, f) { return girl() ? f : m; };
-    S.how = [
-      zs("«زاد الحافظ» خانة جديدة حلّت مكان «الطريقة» في الشريط، أما «الطريقة» فتجدها في قائمة «مصحفي». وهي زادك في طريق الحفظ: سلاسل تعينك على حمل القرآن وفهم طريقه.", "“Zad Al-Hafiz” replaces the “Method” tab (the method is now in the “My Mushaf” menu). It holds series that help you on your memorization journey.", nb("how")),
-      zs("أول سلسلة فيها «الطريق إلى صفوة الحفاظ» من أكاديمية الصفوة. وقد نضيف لاحقًا بإذن الله سلاسل أخرى غيرها.", "The first series is “The Road to Safwat al-Huffaz” from Safwa Academy. We may add other series later, God willing.", "#t-how .sf-hero"),
-      zs(gn("هذه خريطة الرحلة: عشر محطات لعشر محاضرات. شخصيتك تتقدم كلما أنهيت قسمًا، واضغط على المحطة لتفتح محاضرتها. وما لم يُضف بعد يأتي قريبًا بإذن الله.", "هذه خريطة الرحلة: عشر محطات لعشر محاضرات. شخصيتكِ تتقدم كلما أنهيتِ قسمًا، واضغطي على المحطة لتفتحي محاضرتها. وما لم يُضف بعد يأتي قريبًا بإذن الله."), "The journey map has ten stations for ten lectures. Your character advances with each section; tap a station to open it.", "#safwaRoot .sfm"),
-      zs("وتحت الخريطة قائمة المحاضرات المتاحة، وبجانب كل محاضرة عدد الأقسام المنجزة. ولكل محاضرة خريطة أقسامها الخاصة.", "Below the map are the available lectures with your progress. Each lecture has its own section map.", "#t-how .sf-ep"),
-      zs(gn("داخل المحاضرة أقسام قصيرة بنمط القصص، بالصوت والنص والمشاهد. تستطيع الإيقاف المؤقت، والتقديم أو الرجوع عشر ثوانٍ، والإغلاق من زر ✕.", "داخل المحاضرة أقسام قصيرة بنمط القصص، بالصوت والنص والمشاهد. تستطيعين الإيقاف المؤقت، والتقديم أو الرجوع عشر ثوانٍ، والإغلاق من زر ✕."), "Lectures are split into short story-style sections with audio, text and scenes. You can pause, skip ten seconds back or forward, and close with ✕.", "#t-how .sf-ep"),
-      zs(gn("وبعد كل قسم اختبار بسيط: يظهر لك الجواب الصحيح مع توضيحه، وتُحسب نجومك. أنهِ القسم لينفتح الذي بعده، ولك أن تعيده متى شئت.", "وبعد كل قسم اختبار بسيط: يظهر لكِ الجواب الصحيح مع توضيحه، وتُحسب نجومكِ. أنهي القسم لينفتح الذي بعده، ولكِ أن تعيديه متى شئتِ."), "Each section ends with a short quiz showing the correct answer and an explanation. Finish it to unlock the next; you can repeat it anytime.", "#t-how .sf-ep"),
-      zs("وفي صفحة المحاضرة زر «تنزيل» لتحضرها بلا إنترنت، وفي المشغّل زر ⛶ للتكبير.", "Each lecture page has a download button for offline use, and the player has a ⛶ enlarge button.", "#t-how .sf-ep"),
-      zs("وفي صفحة المحاضرة رابط لمشاهدتها كاملة على يوتيوب. جميع حقوق السلسلة محفوظة لأكاديمية الصفوة.", "Each lecture page links to the full video on YouTube. All series rights belong to Safwa Academy.", "#t-how .sf-rights"),
-      zs(gn("ومتى أردت إعادة هذا الشرح فاضغط زر ؟ هنا. نفعك الله بما تتعلم!", "ومتى أردتِ إعادة هذا الشرح فاضغطي زر ؟ هنا. نفعكِ الله بما تتعلمين!"), "Tap the ? button here to replay this guide anytime.", "#t-how .sf-help")
-    ];
 
     S.settings = [
       st("sett", "السلام عليكم، أنا مازن! سأشرح لك الإعدادات وتسجيل الدخول والتواصل.", "Assalamu alaikum, I'm Mazen! I'll show you the settings, signing in and contacting us.", { sel: "#stgT", ctx: { stg: true, reader: false }, wait: 450 }),
@@ -520,20 +505,19 @@
   }
 
   /* ===== التشغيل ===== */
-  var LISTS = { full: ["greet", "today", "map", "mushaf", "test", "how", "settings", "harvest"], harvest: ["harvest"], news: ["news"], weak: ["weakhelp"] };
+  var LISTS = { full: ["greet", "today", "map", "mushaf", "test", "settings", "harvest"], harvest: ["harvest"], news: ["news"], weak: ["weakhelp"] };
   function run(keys, md, isAuto) {
     if (ov && steps.length) return;
     if (isAuto) { try { localStorage.setItem("mflex_note_v1", "1"); } catch (e) {} var fn = $("flexNote"); if (fn) fn.classList.add("hide"); }
     var S = segs(), list = [];
     keys.forEach(function (k) { (S[k] || []).forEach(function (s) { if (md === "full" || !s.tourOnly) list.push(s); }); });
     if (!list.length) return;
-    if (keys.indexOf("how") >= 0 && G.SafwaHome) G.SafwaHome();   /* الشرح يبدأ من الصفحة الرئيسية للخانة */
     mode = md; auto = !!isAuto; steps = list; idx = 0; back = snap(); fin = false;
     mkOv(); mountGroup(); go(0, 1);
   }
   function startFull(isAuto) {
     if (ov && steps.length) return;
-    var begin = function () { if (isAuto) { try { localStorage.setItem(TKEY, "1"); } catch (e) {} zadMark(); } if (ov) { try { ov.remove(); } catch (e) {} ov = null; D.body.style.overflow = ""; } run(LISTS.full, "full", isAuto); };
+    var begin = function () { if (isAuto) { try { localStorage.setItem(TKEY, "1"); } catch (e) {} } if (ov) { try { ov.remove(); } catch (e) {} ov = null; D.body.style.overflow = ""; } run(LISTS.full, "full", isAuto); };
     if (isAuto && needGender()) askGender(begin); else begin();
   }
   /* دليل الصفحة الحالية: يُشرح تبويب الصفحة فقط */
@@ -553,21 +537,6 @@
     return { today: "today", qurani: "mushaf", test: "test", how: "how" }[t] || "today";
   }
 
-  /* ===== نافذة التحديث «زاد الحافظ»: مرة واحدة، ثم يشرحها ربيع أو بيان ===== */
-  function zadSeen() { try { return !!localStorage.getItem(ZKEY); } catch (e) { return true; } }
-  function zadMark() { try { localStorage.setItem(ZKEY, "1"); } catch (e) {} }
-  function zadPopup() {
-    zadMark(); steps = []; mkOv(); ov.classList.remove("hasT");
-    $("gtC").innerHTML = '<div class="gt-askw"><div class="gt-ask"><h2>' + H("✨ تحديث جديد", "✨ New update") + "</h2><p>" + H("أضفنا «زاد الحافظ»: الطريق إلى صفوة الحفاظ.", "We added “Zad Al-Hafiz”: the road to Safwat al-Huffaz.") +
-      '</p><button type="button" class="p" data-zad="1">' + H("تعرّف عليها", "Show me") + '</button> <button type="button" data-zad="0">' + H("لاحقًا", "Later") + "</button></div></div>";
-    $("gtC").querySelector(".gt-ask").addEventListener("click", function (e) {
-      var b = e.target.closest("button[data-zad]"); if (!b) return;
-      e.stopPropagation(); clearInterval(poll); D.removeEventListener("keydown", onKey, true);
-      ov.remove(); ov = null; D.body.style.overflow = "";
-      if (b.getAttribute("data-zad") === "1") run(["how"], "page", true); else askLater();
-    });
-  }
-
   /* ===== التشغيل التلقائي ===== */
   function tourSeen() { try { return !!localStorage.getItem(TKEY); } catch (e) { return true; } }
   function newsSeen() { try { return !!localStorage.getItem(NKEY); } catch (e) { return true; } }
@@ -575,7 +544,7 @@
   function busy() {
     if (ov) return true;
     if (D.querySelector(".tjg:not(.hide)") || readerOn() || D.querySelector(".mq.on") || D.querySelector(".dwd.on")) return true;
-    var ids = ["hvM", "offAsk", "flexNote", "onb"], i;
+    var ids = ["hvM", "offAsk", "flexNote", "onb", "zadN"], i;
     for (i = 0; i < ids.length; i++) { var e = $(ids[i]); if (e && !e.classList.contains("hide")) return true; }
     return false;
   }
@@ -594,8 +563,6 @@
     if (!tourSeen()) {
       if (existing) { try { localStorage.setItem(TKEY, "1"); } catch (e) {} return; }
       autoTm = setTimeout(function () { autoTm = 0; if (!ov && !tourSeen() && !busy()) startFull(true); }, 900);
-    } else if (!zadSeen()) {
-      autoTm = setTimeout(function () { autoTm = 0; if (!ov && !zadSeen() && !busy()) zadPopup(); }, 900);
     } else if (!introSeen() && hvActive()) {
       autoTm = setTimeout(function () { autoTm = 0; if (!ov && !introSeen() && !busy() && hvActive()) { try { localStorage.setItem(KEY, "1"); } catch (e) {} run(LISTS.harvest, "harvest", true); } }, 900);
     } else if (!newsSeen() && (introSeen() || !hvActive())) {
