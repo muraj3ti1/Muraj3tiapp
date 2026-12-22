@@ -214,6 +214,7 @@
     back.addEventListener("click", function () { view.ep = null; render(); });
     root.appendChild(back);
     if (window.ZadMap) root.appendChild(window.ZadMap(ep, state[ep.id]));
+    if (doneCount(ep) === ep.sections.length) { var sm = sumBox(ep); if (sm) { sm.className = "card"; root.appendChild(sm); } }
     root.appendChild(offButton(ep));
     ep.sections.forEach(function (s, i) {
       var ok = done(ep, i), open = unlocked(ep, i);
@@ -350,6 +351,12 @@
     }
   }
 
+  function sumBox(ep) {
+    var l = (window.ZAD_SUM || {})[ep.id]; if (!l) return null;
+    var d = el("div", "", "<b style=\"display:block;font-size:18px;margin-bottom:6px\">📝 زبدة الحلقة</b><ul style=\"margin:0;padding-inline-start:20px\">" + l.map(function (x) { return "<li style=\"margin:6px 0\">" + esc(x) + "</li>"; }).join("") + "</ul>");
+    d.style.cssText = "margin:12px 0;padding:14px;border-radius:14px;border:1.5px solid #e9c977;font-size:16px;line-height:1.9;text-align:start";
+    return d;
+  }
   var lastPos = -1;
   var STARD = "M12.00 2.10L14.70 9.18L22.27 9.56L16.37 14.32L18.35 21.64L12.00 17.50L5.65 21.64L7.63 14.32L1.73 9.56L9.30 9.18Z";
   function starsHtml(total, got, big) {
@@ -381,7 +388,7 @@
           if (answered) return; answered = true;
           var ok = oi === q.a; if (ok) { score++; var sv = srow.children[score - 1]; if (sv) sv.setAttribute("class", "on pop"); }
           [].forEach.call(box.querySelectorAll(".sf-o"), function (x) { var xi = +x.getAttribute("data-i"); x.disabled = true; if (xi === q.a) x.classList.add("good"); else if (xi === oi) x.classList.add("bad"); });
-          box.appendChild(el("div", "sf-ex", (ok ? '<b>أحسنت، نلت نجمة <span class="sf-sg">★</span></b> ' : "<b>الصواب ما تلوّن بالأخضر.</b> ") + verse(esc(q.e))));
+          box.appendChild(el("div", "sf-ex", (ok ? '<b>أحسنت، نلت نجمة <span class="sf-sg">★</span></b> ' : "<b>الصواب ما تلوّن بالأخضر.</b> ") + '<div style="margin-top:8px"><b>الإجابة: </b>' + verse(esc(q.o[q.a])) + '</div><div style="margin-top:6px"><b>التوضيح: </b>' + verse(esc((window.ZAD_WHY || {})[q.o[q.a]] && q.e.indexOf("الإجابة:") === 0 ? window.ZAD_WHY[q.o[q.a]] : q.e)) + "</div>"));
           var nx = el("button", "sf-nx", qi + 1 < N ? "السؤال التالي" : "إنهاء القسم"); nx.type = "button";
           nx.addEventListener("click", function () { qi++; if (qi < N) ask(); else result(); });
           box.appendChild(nx);
@@ -397,6 +404,7 @@
       var last = i + 1 >= ep.sections.length;
       var msg = score === N ? "ما شاء الله، نلت النجوم كلها وفهمت مضمون القسم." : score * 2 >= N ? "بارك الله فيك، أحسنت. أعد القسم متى شئت لتنال النجوم كاملة." : "بارك الله فيك. أعد القسم متى شئت لتثبيت الفهم وجمع النجوم.";
       box.innerHTML = "<h3>انتهى القسم</h3>" + starsHtml(N, score, true) + '<div class="sf-sc">' + num(score) + " / " + num(N) + '</div><h2 style="text-align:center">' + msg + "</h2>";
+      if (last && doneCount(ep) === ep.sections.length) { var sm = sumBox(ep); if (sm) box.appendChild(sm); }
       var nx = el("button", "sf-nx", last ? "إنهاء الحلقة" : "القسم التالي"); nx.type = "button";
       nx.addEventListener("click", function () { closePlayer(); if (!last) play(ep, i + 1); });
       box.appendChild(nx);
