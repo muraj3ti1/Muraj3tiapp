@@ -630,7 +630,7 @@
     loadTimings(R).then(apply, function () { if (box._pk === tk) renderSetup("جدول توقيت آيات «" + R.name + "» غير موجود بعد (" + R.tm + ")، فبقي القارئ السابق."); });
   }
   function carSetup(el) {
-    var box = el.querySelector("#ikR"); if (!box) return;
+    var box = el.querySelector("#ikR"); if (!box || CFG.na) return;   /* بدون قارئ: لا أسهم ولا نقاط */
     var cards = [].slice.call(box.querySelectorAll(".ik-rc")), dots = document.createElement("div"), nav = document.createElement("div"), tk = 0, cur = 0, i,
         pv = document.createElement("span"), nx = document.createElement("span");
     box.classList.add("ik-car");
@@ -1106,6 +1106,12 @@
     if (CFG.na) {
       var W = prep(keyOf(pr.k)).disp;
       $("ikQ").textContent = first ? W[0].raw + " …" : "﴿ " + W.map(function (w) { return w.raw; }).join(" ") + " ﴾";
+      if (first) {   /* نذكر السورة فقط دون رقم الآية */
+        var sn = D.s[pr.k], tag = document.createElement("span");
+        tag.textContent = "من سورة " + surahName(sn);
+        tag.style.cssText = "display:block;width:max-content;max-width:100%;margin:0 auto 8px;padding:4px 16px;border:1px solid var(--acc);border-radius:99px;color:var(--acc);font:700 15px Cairo,Tahoma,sans-serif";
+        $("ikQ").insertBefore(tag, $("ikQ").firstChild);
+      }
       if (box0) box0.style.visibility = "";
     } else heard = await play(pr.k); clearInterval(dw); dbg("play done heard=" + heard + " dead=" + dead(sid)); if (dead(sid)) return;
     if (!heard) {   /* تعذّر الصوت: نعرض نص الآية ليستمر الاختبار */

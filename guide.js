@@ -7,7 +7,7 @@
    أعلام التخزين: mtour1 (الجولة الكاملة)، mintro1 (مقدّمة «الجديد» للمستخدمين القدامى)، mgender1 (سؤال الجنس). */
 (function (G) {
   "use strict";
-  var D = document, EN = G.LANG === "en", KEY = "mintro1", TKEY = "mtour1", NKEY = "mnews6_taf", ZKEY = "mzad1";
+  var D = document, EN = G.LANG === "en", KEY = "mintro1", TKEY = "mtour1", NKEY = "mnews7", ZKEY = "mzad1";
   function H(a, e) { return EN ? e : a; }
   function $(i) { return D.getElementById(i); }
   function girl() { return !!(G.S && G.S.ch === "girl"); }
@@ -211,6 +211,7 @@
     S.test = [
       st("main", "«اختباري» يختبر حفظك: تُتلى عليك آية بصوت قارئ تختاره، ثم " + GN("تُكمل", "تُكملين", "you complete") + " ما بعدها من حفظك.", "“Test” tests your memorization: a verse is recited by a reciter you choose, then you continue it from memory.", { sel: "#t-test .card > p.sub", ctx: { tab: "test", stg: false, reader: false }, wait: 500, need: true }),
       st("main", "اختر القارئ من البطاقات: المنشاوي، وسلمان المطيري، ومحمد اللحيدان، وهيثم الدخين، ومحمود الحصري.", "Pick a reciter from the cards: Minshawi, Salman al-Mutairi, Muhammad al-Luhaidan, Haitham al-Dukhain and Mahmoud al-Husary.", { sel: "#ikR", need: true }),
+      st("main", "عند اختيار «بدون قارئ (مكتوبة)» ثم «الكلمة الأولى» تظهر لك الكلمة الأولى مع اسم السورة فقط دون رقم الآية، وعليك أن " + GN("تقرأ", "تقرئي") + " الآية من أولها وتكمل ما بعدها.", "In written mode with “first word”, you see the first word and the surah name only, not the verse number. Recite from the start of that verse."),
       st("main", "وحدّد ما تريد اختباره: كل محفوظك، أو سورًا، أو أجزاء، أو أحزابًا، أو صفحات، ويمكنك جمع أكثر من نطاق.", "Choose what to be tested on: everything you memorized, surahs, juz, hizb or pages. You can combine several ranges.", { sel: "#ikScBox", need: true }),
       st("main", "وهنا عدد الاختبارات في الجلسة الواحدة، أي كم آية تُسأل.", "Here is the number of questions in one session, i.e. how many verses you are asked.", { sel: "#ikN", need: true }),
       st("main", "وبعد الآية تُكمل عددًا من الآيات من ١ إلى ٥ دفعة واحدة، أو تُكمل إلى آخر الصفحة.", "After the verse you complete from 1 to 5 verses at once, or all the way to the end of the page.", { sel: "#ikM", need: true }),
@@ -245,8 +246,9 @@
     ];
 
     S.news = [
-      st("mush", "🔔 جديد في «مصحفي»! إليك أربع إضافات باختصار.", "🔔 New in “Mushaf”! Four additions, briefly.")
+      st("mush", "🔔 جديد في التطبيق! إليك الجديد باختصار.", "🔔 New in “Mushaf”! What’s new, briefly.")
     ].concat(fresh.map(function (x) { var y = Object.assign({}, x); delete y.sel; return y; }), [
+      st("mush", "جديد في «اختباري»: مع خيار «الكلمة الأولى» صار يظهر لك اسم السورة دون رقم الآية.", "New in “Test”: with “first word” you now see the surah name, without the verse number."),
       st("mush", "وتجد هذا الشرح دائمًا في «مصحفي» من القائمة ☰ ثم «؟». بارك الله فيك!", "You can always replay this in “Mushaf” from ☰ → “?”. May Allah bless you!")
     ]);
 
