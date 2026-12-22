@@ -358,7 +358,7 @@
   var SWATCH = { cream: "#f6edd6", white: "#ffffff", sand: "#f3e6c8", mint: "#e6f2e3", gray: "#e9edf2", night: "#0b1b3a", black: "#000000" };
   function isDark() { var r2 = D.documentElement, t = r2.getAttribute("data-theme"); return t === "dark" || (!t && G.matchMedia && matchMedia("(prefers-color-scheme:dark)").matches); }
   /* إعدادات الشكل المشتركة مع التطبيق (data-mp / data-mf / data-ms / data-ml) */
-  function pref() { var r = D.documentElement; return { p: r.getAttribute("data-mp") || "", f: r.getAttribute("data-mf") || "", s: r.getAttribute("data-ms") || "", l: r.getAttribute("data-ml") || "" }; }
+  function pref() { var r = D.documentElement; return { p: r.getAttribute("data-mp") || "", f: r.getAttribute("data-mf") || "", s: "", l: "" }; }
   function themeKey() { var p = pref().p; return THEMES[p] ? p : (isDark() ? "night" : "cream"); }
   function setPref(k, v) { if (G.MPREF) G.MPREF.set(k, v); }
   var TJL = { lazim: "#8f0d24", wajib: "#e0282d", jawaz: "#e56a00", madd2: "#a36b00", ghunna: "#1e8a3c", gray: "#8f8f8f", tafkhim: "#1e3a8a", qalqala: "#1f7fd0" };
@@ -389,6 +389,7 @@
     ".mq-bd.sc{overflow-y:auto;align-items:flex-start;-webkit-overflow-scrolling:touch}",
     ".mq-pg{flex:none;display:grid;direction:rtl;font-family:var(--qf),'Amiri Quran',serif;font-palette:--mshf;color:var(--mq-ink);transition:opacity .15s}",
     ".mq-pg.ld{opacity:.35}",
+    ".mq.blk .mq-pg{filter:url(#mqRim)!important}",
     ".mq{touch-action:pan-y}.mq-pg *{pointer-events:none}.mq-pg .mq-n,.mq-pg .mq-msg,.mq-pg .mq-msg *{pointer-events:auto}.mq .mq-cl,.mq .mq-cl *{pointer-events:none!important}",
     ".mq.sliding{background:#4a4a4a}.mq.sliding .mq-st{background:var(--mq-bg);will-change:transform}",
     ".mq #mqFw[aria-pressed=true]{background:var(--mq-line)}",
@@ -586,6 +587,10 @@
       '<div class="mq-row"><span class="mq-lb">' + T.kahfSet + '</span><button type="button" class="mq-sw" id="mqK" role="switch" aria-checked="true"></button></div>' +
       '<div class="mq-ft"><button type="button" id="mqRs">' + T.reset + '</button><button type="button" class="p" id="mqDn">' + T.done + '</button></div>';
     shEl.innerHTML = h;
+    /* إعدادات أُزيلت من القائمة وتبقى على وضعها الافتراضي */
+    ["mqSz", "mqLs2", "mqVw", "mqH", "mqW"].forEach(function (id) { g(id).closest(".mq-row").style.display = "none"; });
+    /* حافة بيضاء للحروف السوداء فقط، على الخلفية السوداء */
+    ov.insertAdjacentHTML("beforeend", '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="mqRim" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -4 -4 -4 4 0" result="d"/><feMorphology in="d" operator="dilate" radius="1" result="r"/><feMerge><feMergeNode in="r"/><feMergeNode in="SourceGraphic"/></feMerge></filter></svg>');
     var ths = g("mqTh"), frs = g("mqFr");
     [""].concat(Object.keys(THEMES)).forEach(function (k) {
       var b = el("button", "mq-th"); b.type = "button"; b.dataset.v = k; b.setAttribute("aria-pressed", "false");
@@ -619,6 +624,8 @@
     go(pageOfWord(idx(), w), hlKey);
   }
   function applySet() {
+    S.m = "full"; S.h = 1; S.w = 0;
+    ov.classList.toggle("blk", themeKey() === "black");
     var th = THEMES[themeKey()], pf = pref();
     ov.style.setProperty("--mq-bg", th.bg); ov.style.setProperty("--mq-ink", th.ink); ov.style.setProperty("--mq-bar", th.bar);
     ov.style.setProperty("--mq-line", th.line); ov.style.setProperty("--mq-acc", th.acc); ov.style.setProperty("--mq-hl", th.hl);
