@@ -113,7 +113,9 @@ ol,ul{padding-inline-start:22px}
 .dots button{width:11px;height:11px;min-width:0;padding:0;border:0;border-radius:50%;background:var(--line)}
 .dots button[aria-current=true]{background:var(--acc);width:26px;border-radius:8px}
 .cta{font-family:Amiri,'Noto Naskh Arabic',serif;font-size:26px;padding:10px 64px;border-radius:99px;margin-top:10px}
-@media(prefers-reduced-motion:reduce){#slide.in{animation:none}}
+/* انتقال شرائح المقدمة يعمل دائمًا: على الأجهزة الضعيفة والكمبيوتر */
+#slide.in,html.lite #slide.in{animation:sIn .6s ease both!important;animation-duration:.6s!important}
+#slide.out,html.lite #slide.out{transition:opacity .25s ease,transform .25s ease!important}
 
 /* ===== قرآني: المصحف الملون ===== */
 :root{--tj-lazim:#8f0d24;--tj-wajib:#e0282d;--tj-jawaz:#e56a00;--tj-madd2:#a36b00;--tj-ghunna:#1e8a3c;--tj-gray:#8f8f8f;--tj-tafkhim:#1e3a8a;--tj-qalqala:#1f7fd0;--pg:#f6edd6;--pgline:#2f7d4a;--gold:#b8923a;--mk-fill:#fffdf3;--mk-ink:#14451f}
@@ -968,7 +970,7 @@ function introSched(){clearTimeout(iTm);
 function introGo(i,d,now){iSi=(i+INTRO_SL.length)%INTRO_SL.length;var el=$('slide');clearTimeout(iFx);
  function swap(){el.classList.remove('in','out');void el.offsetWidth;
   el.innerHTML=introHTML(LANG==="en"?INTRO_EN[iSi]:INTRO_SL[iSi]);el.style.setProperty('--dx',(-24*(d||1))+'px');el.classList.add('in');introSched()}
- if(now||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches))return swap();
+ if(now)return swap();
  clearTimeout(iTm);el.style.setProperty('--dx',(-24*(d||1))+'px');el.classList.remove('in');el.classList.add('out');iFx=setTimeout(swap,250)}
 $('themeBtn2').onclick=function(){$('themeBtn').onclick()};
 $('goBtn').onclick=function(){$('intro').classList.add('hide');$('mainWrap').classList.remove('hide');clearTimeout(iTm);scrollTo(0,0)};
