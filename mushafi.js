@@ -84,7 +84,7 @@
     L.forEach(function (v) {
       li++;
       if (v === 0) { h += '<div class="mq-e"></div>'; return; }
-      if (v === -1) { h += '<div class="mq-ban"><b>' + QV.NM[X.s[id] - 1] + '</b></div>'; return; }
+      if (v === -1) { h += '<div class="mq-ban"><b role="img" aria-label="' + QV.NM[X.s[id] - 1] + '">' + String.fromCharCode(0xE000 + X.s[id]) + '</b></div>'; return; }
       if (v === -2) { h += '<div class="mq-bsm">\u0628\u0650\u0633\u06E1\u0645\u0650 \u0671\u0644\u0644\u0651\u064E\u0647\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u06E1\u0645\u064E\u0670\u0646\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650</div>'; return; }
       var end = id + v, cur = "", row = "", last = end - 1,
         center = (pg < 3) || (X.m[last] && X.a[last] === QV.SU[X.s[last] - 1] && v <= mxw * 0.6);
@@ -397,7 +397,7 @@
     ".mq-pg .aya-t{display:contents}.mq-pg .qw{display:block}",
     ".mq-pg .mq-hlw{background:var(--mq-hl);box-shadow:0 0 0 .11em var(--mq-hl);border-radius:.15em}",
     ".mq-ban{display:flex;align-items:center;justify-content:center;align-self:center;height:80%;border:2px solid var(--mq-fr,var(--mq-acc));border-radius:.3em;background:linear-gradient(90deg,transparent,var(--mq-hl) 50%,transparent);font-family:'Amiri Quran','Amiri',serif;font-size:.62em;line-height:1}",
-    ".mq-ban b{font-weight:700;font-family:'Amiri','Amiri Quran',serif;font-size:1.3em;line-height:1.3;white-space:nowrap}",
+    ".mq-ban b{font-weight:400;font-family:SurahNames;font-size:3em;line-height:.62;white-space:nowrap}",
     ".mq-bsm{display:flex;align-items:center;justify-content:center;font-family:'Amiri Quran','Amiri',serif;font-size:.62em;line-height:1}",
     ".mq-bar{position:absolute;left:0;right:0;z-index:3;background:var(--mq-bar);border:solid var(--mq-line);transition:transform .22s ease,opacity .22s ease}",
     ".mq-top{top:0;border-width:0 0 1px;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px;display:flex;align-items:center;gap:4px;transform:translateY(-105%);opacity:0}",
