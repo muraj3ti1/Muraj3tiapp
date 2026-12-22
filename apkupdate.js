@@ -2,7 +2,7 @@
    يقرأ apk-version.json من الموقع ويقارن رقم البناء بالمثبّت على الهاتف.
    تظهر الرسالة في كل مرة يُفتح فيها التطبيق ما دام الإصدار المثبّت أقدم من المنشور.
    المستخدم يختار: تنزيل التحديث (بعد تأكيد أنه سجّل الدخول لحفظ بياناته) أو المتابعة بدون المسمّع (تُغلق الرسالة حتى فتح التطبيق مرة أخرى).
-   لا يكتب أي مفتاح في التخزين ولا يمس أي بيانات للمستخدم. */
+   لا يمس بيانات المستخدم؛ يحفظ فقط رقم الإصدار الذي أُخفيت رسالته (mua_hide). */
 (function (G) {
   "use strict";
   var VER_URL = "https://muraj3ti1.github.io/Muraj3tiapp/apk-version.json";
@@ -48,6 +48,9 @@
     go.onclick = function () { if (cb.checked) download(r.url); };
     no.onclick = hide;
     row.appendChild(go); row.appendChild(no); bar.appendChild(row);
+var hd = el("button", "إخفاء هذه الرسالة"); hd.type = "button"; hd.style.cssText = "display:block;margin:8px auto 0;background:none;border:0;color:inherit;font:inherit;font-size:13px;text-decoration:underline;opacity:.8;cursor:pointer";
+hd.onclick = function () { try { G.localStorage.setItem("mua_hide", String(parseInt(r.build, 10))); } catch (e) {} hide(); };
+bar.appendChild(hd);
     document.body.appendChild(bar);
   }
   function check() {
@@ -57,7 +60,7 @@
       G.fetch(VER_URL + "?t=" + Date.now(), { cache: "no-store" }).then(function (x) { return x.ok ? x.json() : null; })
     ]).then(function (a) {
       var cur = parseInt(a[0] && a[0].build, 10), r = a[1], nb = r ? parseInt(r.build, 10) : 0;
-      if (!(cur > 0) || !(nb > cur) || !r.url || String(r.url).indexOf("https://") !== 0) return;
+      if (!(cur > 0) || !(nb > cur) || nb <= parseInt(ls("mua_hide"), 10) || !r.url || String(r.url).indexOf("https://") !== 0) return;
       show(r);
     }).catch(function () {});
   }

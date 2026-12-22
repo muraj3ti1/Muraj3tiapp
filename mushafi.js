@@ -84,7 +84,7 @@
     L.forEach(function (v) {
       li++;
       if (v === 0) { h += '<div class="mq-e"></div>'; return; }
-      if (v === -1) { h += '<div class="mq-ban"><b class="snf" role="img" aria-label="' + QV.NM[X.s[id] - 1] + '"><i>\uE000</i><i>' + String.fromCharCode(0xE000 + X.s[id]) + "</i></b></div>"; return; }
+      if (v === -1) { h += '<div class="mq-ban"><b>' + QV.NM[X.s[id] - 1] + '</b></div>'; return; }
       if (v === -2) { h += '<div class="mq-bsm">\u0628\u0650\u0633\u06E1\u0645\u0650 \u0671\u0644\u0644\u0651\u064E\u0647\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u06E1\u0645\u064E\u0670\u0646\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650</div>'; return; }
       var end = id + v, cur = "", row = "", last = end - 1,
         center = (pg < 3) || (X.m[last] && X.a[last] === QV.SU[X.s[last] - 1] && v <= mxw * 0.6);
@@ -397,7 +397,7 @@
     ".mq-pg .aya-t{display:contents}.mq-pg .qw{display:block}",
     ".mq-pg .mq-hlw{background:var(--mq-hl);box-shadow:0 0 0 .11em var(--mq-hl);border-radius:.15em}",
     ".mq-ban{display:flex;align-items:center;justify-content:center;align-self:center;height:80%;border:2px solid var(--mq-fr,var(--mq-acc));border-radius:.3em;background:linear-gradient(90deg,transparent,var(--mq-hl) 50%,transparent);font-family:'Amiri Quran','Amiri',serif;font-size:.62em;line-height:1}",
-    ".mq-ban b{font-weight:700;font-family:inherit}",
+    ".mq-ban b{font-weight:700;font-family:'Amiri','Amiri Quran',serif;font-size:1.3em;line-height:1.3;white-space:nowrap}",
     ".mq-bsm{display:flex;align-items:center;justify-content:center;font-family:'Amiri Quran','Amiri',serif;font-size:.62em;line-height:1}",
     ".mq-bar{position:absolute;left:0;right:0;z-index:3;background:var(--mq-bar);border:solid var(--mq-line);transition:transform .22s ease,opacity .22s ease}",
     ".mq-top{top:0;border-width:0 0 1px;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px;display:flex;align-items:center;gap:4px;transform:translateY(-105%);opacity:0}",
@@ -428,6 +428,7 @@
     ".mq-ft button.p{background:var(--mq-acc);border-color:var(--mq-acc);color:#fff}",
     ".mq-sea{inset:0;display:none;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}.mq-sea.on{display:flex}",
     ".mq{overflow:clip}.mq .mq-st{will-change:transform}.mq-pg .mq-n{font-palette:--mshfn}",
+    ".mq-ask{position:absolute;z-index:8;display:flex;flex-direction:column;gap:6px;align-items:center;padding:8px;border-radius:14px;background:var(--mq-bar);border:1px solid var(--mq-acc);box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:13px;white-space:nowrap}.mq .mq-ask button{padding:9px 16px;font-size:15px;font-weight:700;background:var(--mq-acc);color:var(--mq-bg)}.mq .mq-ask button:disabled{opacity:.75}",
     ".mq .mq-st{-webkit-touch-callout:none}.mq-gl{font-style:normal;width:22px;text-align:center}",
     ".mq-hint{margin:-6px 0 12px;font-size:13px;line-height:1.7;opacity:.75}",
     ".mq-fav{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:10px 12px;border:1px solid var(--mq-line);border-radius:14px;background:var(--mq-bar)}.mq .mq-go{flex:1;min-width:0;text-align:right}.mq-ft{display:block;font-family:'Amiri Quran','Amiri',serif;font-size:19px;line-height:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mq .mq-del{font-size:13px;padding:8px;color:#e5484d}",
@@ -983,16 +984,28 @@
   function saveAt(x, y) {
     var hit = [].filter.call(pageEl.querySelectorAll(".qw"), function (w) { var b = w.getBoundingClientRect(); return x >= b.left - 3 && x <= b.right + 3 && y >= b.top && y <= b.bottom; })[0];
     var h = hit && hit.closest("[data-a]"); if (!h) return false;
-    var k = h.dataset.a, l = favs(), label = surahName(QV, +k.split(":")[0]) + " · " + T.ayah + " " + num(+k.split(":")[1]);
-    if (l.indexOf(k) >= 0) toast("الآية في محفوظاتك: " + label);
-    else { l.unshift(k); toast(setFavs(l) ? "حُفظت في محفوظاتي: " + label : "تعذّر الحفظ على هذا الجهاز"); }
+    askSave(h.dataset.a, x, y);
     try { navigator.vibrate(30); } catch (e) {}
     return true;
+  }
+  function closeAsk() { var p = g("mqAsk"); if (p) { p.remove(); hlClear(); hlApply(); } }
+  function askSave(k, x, y) {
+    closeAsk(); hlClear();
+    [].forEach.call(pageEl.querySelectorAll('[data-a="' + k + '"] .qw, .qw[data-a="' + k + '"]'), function (w) { w.classList.add("mq-hlw"); });
+    var label = surahName(QV, +k.split(":")[0]) + " · " + T.ayah + " " + num(+k.split(":")[1]), has = favs().indexOf(k) >= 0;
+    var p = el("div", "mq-ask"), b = el("button", "", has ? "★ محفوظة في محفوظاتي" : "☆ أضف إلى محفوظاتي"); p.id = "mqAsk"; p.dir = "rtl"; b.type = "button"; b.disabled = has;
+    p.appendChild(el("span", "", label)); p.appendChild(b); ov.appendChild(p);
+    p.style.left = Math.max(8, Math.min(ov.clientWidth - p.offsetWidth - 8, x - p.offsetWidth / 2)) + "px";
+    p.style.top = (y - p.offsetHeight - 36 > 8 ? y - p.offsetHeight - 36 : y + 36) + "px";
+    b.onclick = function () {
+      var l = favs(); if (l.indexOf(k) < 0) l.unshift(k);
+      var ok = setFavs(l); closeAsk(); toast(ok ? "أُضيفت إلى محفوظاتي: " + label : "تعذّر الحفظ على هذا الجهاز");
+    };
   }
   function sheetHead(sh, title, note) { sh.innerHTML = ""; sh.appendChild(el("h3", "", title)); sh.appendChild(el("p", "mq-hint", note)); }
   function fillFavs(sh) {
     var l = favs();
-    sheetHead(sh, "محفوظاتي", l.length ? "اضغط على الآية لفتح صفحتها" : "اضغط مطولًا على أي آية في المصحف لحفظها هنا");
+    sheetHead(sh, "محفوظاتي", l.length ? "اضغط على الآية لفتح صفحتها" : "اضغط مطولًا على أي آية، ثم اضغط «أضف إلى محفوظاتي»");
     l.forEach(function (k) {
       var s1 = +k.split(":")[0], a = +k.split(":")[1], row = el("div", "mq-fav"), b = el("button", "mq-go"), x = el("button", "mq-del", "حذف"), t = el("span", "mq-ft");
       b.type = x.type = "button";
@@ -1030,7 +1043,9 @@
     var tm = 0, sx = 0, sy = 0;
     function stop() { clearTimeout(tm); }
     ov.addEventListener("pointerdown", function (e) {
-      stop(); if (e.isPrimary === false || e.button > 0 || !pageEl.contains(e.target) && !(e.target.closest && e.target.closest(".mq-bd")) || panelOpen()) return;
+      stop();
+      if (g("mqAsk")) { if (e.target.closest("#mqAsk")) return; closeAsk(); if (pageEl.contains(e.target) || e.target.closest(".mq-bd")) { cancelTap(); return; } }
+      if (e.isPrimary === false || e.button > 0 || !pageEl.contains(e.target) && !(e.target.closest && e.target.closest(".mq-bd")) || panelOpen()) return;
       sx = e.clientX; sy = e.clientY;
       tm = setTimeout(function () { if (!DR && saveAt(sx, sy)) cancelTap(); }, 550);
     });

@@ -7,7 +7,7 @@
    أعلام التخزين: mtour1 (الجولة الكاملة)، mintro1 (مقدّمة «الجديد» للمستخدمين القدامى)، mgender1 (سؤال الجنس). */
 (function (G) {
   "use strict";
-  var D = document, EN = G.LANG === "en", KEY = "mintro1", TKEY = "mtour1", NKEY = "mnews4", ZKEY = "mzad1";
+  var D = document, EN = G.LANG === "en", KEY = "mintro1", TKEY = "mtour1", NKEY = "mnews6", ZKEY = "mzad1";
   function H(a, e) { return EN ? e : a; }
   function $(i) { return D.getElementById(i); }
   function girl() { return !!(G.S && G.S.ch === "girl"); }
@@ -182,6 +182,12 @@
       st("main", "وفي أسفل الصفحة شرح مفصل لـ«اقرأ» و«راجع» و«سمّع»، فارجع إليه إن نسيت.", "At the bottom there is a detailed explanation of Read, Review and Recite. Come back to it any time.", { sel: "#t-map .exs", need: true })
     ];
 
+    var fresh = [
+      st("mush", "محفوظاتي: " + GN("اضغط", "اضغطي") + " مطولًا على أي آية فيظهر زر «أضف إلى محفوظاتي»، " + GN("اضغطه", "اضغطيه") + " لحفظها. وتجد آياتك من القائمة ☰ ثم «محفوظاتي»، تفتح صفحتها بضغطة أو تحذفها متى شئت.", "Saved verses: press and hold any verse, then tap “أضف إلى محفوظاتي”. Find it under ☰ → “محفوظاتي”, where you can open its page or delete it.", { sel: "#mqMn" }),
+      st("mush", "أحكام التجويد: من القائمة ☰ ثم «أحكام التجويد» " + GN("اختر", "اختاري") + " حكمًا ليبقى وحده ملوَّنًا في الصفحة، وللرجوع إلى كل الألوان " + GN("اضغط", "اضغطي") + " الشريط الظاهر أسفلها.", "Tajweed rules: open ☰ → “أحكام التجويد” and pick a rule so only it stays coloured. Tap the bar at the bottom to bring all colours back.", { sel: "#mqMn" }),
+      st("mush", "البحث صار أرتب: ابحث في القرآن كله أو في السورة الحالية، وتجد عمليات بحثك الأخيرة محفوظة.", "Search is tidier: search the whole Quran or only the current surah, and your recent searches are kept.", { sel: "#mqSb" })
+    ];
+
     S.mushaf = [
       st("mush", mush === "rabee" ? "السلام عليكم، أنا ربيع! سأشرح لك «مصحفي»، المصحف الكامل على الشاشة." : "والآن إلى «مصحفي»، المصحف الكامل على الشاشة.",
         mush === "rabee" ? "Assalamu alaikum, I'm Rabee'! I'll show you “Mushaf”, the whole Mushaf on screen." : "Now on to “Mushaf”, the whole Mushaf on screen.", { ctx: { reader: true, stg: false }, wait: 700 }),
@@ -198,6 +204,8 @@
       st("mush", "وبزري + و− تكبّر الصفحة وتصغّرها.", "Use + and − to zoom the page in and out.", { sel: "#mqZc", need: true }),
       st("mush", "هذا كل ما في «مصحفي». أعيدك الآن إلى " + nm + ".", "That's everything in “Mushaf”. I'll hand you back to " + nm + ".", { ctx: { reader: false }, tourOnly: true, skip: function () { return who("mush") === who("main"); } })
     ];
+
+    S.mushaf.splice.apply(S.mushaf, [S.mushaf.length - 1, 0].concat(fresh.map(function (x) { return Object.assign({}, x); })));
 
     S.test = [
       st("main", "«اختباري» يختبر حفظك: تُتلى عليك آية بصوت قارئ تختاره، ثم " + GN("تُكمل", "تُكملين", "you complete") + " ما بعدها من حفظك.", "“Test” tests your memorization: a verse is recited by a reciter you choose, then you continue it from memory.", { sel: "#t-test .card > p.sub", ctx: { tab: "test", stg: false, reader: false }, wait: 500, need: true }),
@@ -236,13 +244,10 @@
     ];
 
     S.news = [
-      st("mush", mush === "rabee" ? "🔔 تنبيه! السلام عليكم، أنا ربيع، وعندي لك جديد في «مصحفي»." : "🔔 تنبيه! السلام عليكم، أنا بيان، وعندي لك جديد في «مصحفي».",
-        mush === "rabee" ? "🔔 Heads up! Assalamu alaikum, I'm Rabee', and I have news about “Mushaf”." : "🔔 Heads up! Assalamu alaikum, I'm Bayan, and I have news about “Mushaf”.", { ctx: { reader: true, stg: false }, wait: 700 }),
-      st("mush", "صار في أعلى الصفحة زر قائمة (ثلاث شحطات) يجمع «إعدادات المصحف» وزر «؟» للمساعدة.", "At the top there is now a menu button (three stacked lines) that gathers “Mushaf settings” and the “?” help button.", { sel: "#mqMn" }),
-      st("mush", "وفي الإعدادات ستجد «تخطيط المصحف وترتيب الصفحات»: بدّل بين «الأساسي» و«مصحف المدينة ١٤٠٥هـ (١٥ سطرًا)» متى شئت.", "In the settings you'll find “Mushaf layout and page order”: switch between “Default” and “Madinah Mushaf 1405 AH (15 lines)” any time.", { sel: "#mqMn" }),
-      st("sett", "🔔 وأنا مازن، ولي تنبيه أخير: إن شعرتَ ببطء في المسمّع الآلي أو في التطبيق، فننصحك بتفعيل «وضع الجهاز الضعيف» ليعمل التطبيق عندك بسرعة بإذن الله.", "🔔 And I'm Mazen, with one last tip: if the Auto Reciter or the app feels slow, we recommend turning on “Weak device mode” so the app runs fast on your phone, God willing.", { sel: "#tlWk", need: true, ctx: { stg: true, reader: false }, wait: 450 }),
-      st("sett", "وتجد هذا الشرح دائمًا في الإعدادات ← ❓ دليل الاستخدام. بارك الله فيك!", "You can always find this explanation again in Settings → ❓ User guide. May Allah bless you!", { last: true, lastLabel: H("تم", "Done") })
-    ];
+      st("mush", "🔔 جديد في «مصحفي»! إليك ثلاث إضافات باختصار.", "🔔 New in “Mushaf”! Three additions, briefly.")
+    ].concat(fresh.map(function (x) { var y = Object.assign({}, x); delete y.sel; return y; }), [
+      st("mush", "وتجد هذا الشرح دائمًا في «مصحفي» من القائمة ☰ ثم «؟». بارك الله فيك!", "You can always replay this in “Mushaf” from ☰ → “?”. May Allah bless you!")
+    ]);
 
     /* مازن يظهر عند تعذّر المسمّع الآلي ليوجّه المستخدم إلى الإعدادات المناسبة لهاتفه */
     S.weakhelp = [
