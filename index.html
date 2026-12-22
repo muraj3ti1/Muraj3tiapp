@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8">
-<script src="device.js?v=4"></script>
+<script src="device.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
@@ -86,7 +86,7 @@ ol,ul{padding-inline-start:22px}
 .dots{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;flex:1}
 .dots button{width:9px;height:9px;min-width:0;padding:0;border-radius:9px;border:0;background:rgba(255,255,255,.3);transition:width .3s}
 .dots button[aria-current=true]{background:#7fb0ff;width:22px}
-@media(prefers-reduced-motion:reduce){*:not(:where(#intro,#intro *,.sf-ix,.sf-ix *)){transition:none!important}}
+@media(prefers-reduced-motion:reduce){*:not(:where(#intro,#intro *,.sf-intro,.sf-intro *)){transition:none!important}}
 #intro{min-height:92dvh;display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 16px 40px;background:radial-gradient(120% 70% at 50% 0,var(--acc2),var(--bg) 70%)}
 #intro.hide{display:none}
 .bism{font-family:Amiri,'Noto Naskh Arabic',serif;font-size:clamp(22px,5vw,30px);color:var(--acc);margin:0;text-align:center}
@@ -1916,23 +1916,13 @@ window.MPROF={
 (function(){
 if(!("serviceWorker" in navigator)||location.protocol==="file:")return;
 var had=!!navigator.serviceWorker.controller,rl=false,g=function(i){return document.getElementById(i)};
-var seenW=null;
-function show(w){
- if(seenW===w)return;seenW=w;
- var bar=g("updBar"),go=g("updGo"),want=false;bar.classList.remove("hide");go.disabled=false;go.textContent="تحديث الآن";
- var apply=function(){w.postMessage({type:"SKIP_WAITING"})};
- go.onclick=function(){if(w.state==="installed")apply();else{want=true;go.disabled=true;go.textContent="جارِ التنزيل…"}};
- w.addEventListener("statechange",function(){if(want&&w.state==="installed")apply();if(w.state==="redundant")bar.classList.add("hide")});
- g("updX").onclick=function(){want=false;bar.classList.add("hide")};
-}
+function show(w){var b=g("updBar");b.classList.remove("hide");setTimeout(function(){b.classList.add("hide")},5000);g("updGo").onclick=function(){w.postMessage({type:"SKIP_WAITING"})};g("updX").onclick=function(){b.classList.add("hide")}}
 navigator.serviceWorker.addEventListener("controllerchange",function(){if(!had||rl)return;rl=true;location.reload()});
 navigator.serviceWorker.register("sw.js").then(function(reg){
- /* تظهر الرسالة فور اكتشاف النسخة الجديدة، دون انتظار اكتمال تنزيلها */
- var seeW=function(w){if(w&&navigator.serviceWorker.controller)show(w)};
- seeW(reg.waiting||reg.installing);
- reg.addEventListener("updatefound",function(){seeW(reg.installing)});
+ if(reg.waiting&&navigator.serviceWorker.controller)show(reg.waiting);
+ reg.addEventListener("updatefound",function(){var w=reg.installing;if(!w)return;w.addEventListener("statechange",function(){if(w.state==="installed"&&navigator.serviceWorker.controller)show(w)})});
  var chk=function(){reg.update().catch(function(){})};
- chk();setInterval(chk,30*60*1000);
+ setInterval(chk,30*60*1000);
  document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});
 }).catch(function(){});
 })();
@@ -2030,10 +2020,10 @@ var iv=setInterval(function(){
 <script src="musammi.js?v=37"></script>
 <script src="tilawa.js?v=21"></script><script src="tilawa-lite.js?v=3"></script>
 <script src="ikhtibar.js?v=37"></script>
-<script src="mushafi.js?v=31"></script>
+<script src="mushafi.js?v=30"></script>
 <script src="harvest.js?v=9"></script>
 <script src="zad-stage.js?v=6"></script><script src="data/zad/series.js?v=7"></script><script src="zad-player.js?v=8"></script><script src="zad-map.js?v=4"></script><script src="icons.js?v=1"></script><script src="emoji.js?v=3"></script>
-<script src="data/zad/extra.js?v=1"></script><script src="guide.js?v=20"></script><script src="zad-new.js?v=1"></script>
+<script src="data/zad/extra.js?v=1"></script><script src="guide.js?v=19"></script><script src="zad-new.js?v=1"></script>
 <script src="dawud.js?v=2"></script>
 <script src="backup.js?v=2"></script>
 </body></html>
