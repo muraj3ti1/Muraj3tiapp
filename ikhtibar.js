@@ -24,7 +24,8 @@
   function nz(s) { var c = C(); return c ? c.norm(s) : ""; }
 
   var CFG = { n: 5, c: 3, m: "count", r: "minshawi" };   /* عدد الاختبارات (٥–١٠)، وعدد الآيات المطلوب إكمالها في كل اختبار (١–٥)، ونطاق الإكمال: count = عدد آيات، page = إلى آخر الصفحة */
-  try { var sv = JSON.parse(localStorage.getItem("ikCfg") || "null"); if (sv && sv.n >= 5 && sv.n <= 10 && sv.c >= 1 && sv.c <= 5) CFG = { n: sv.n, c: sv.c, m: sv.m === "page" ? "page" : "count", r: recOf(sv.r).id }; loadScope(sv); CFG.e = sv.e === "browser" ? "browser" : "tilawa"; } catch (e) {}
+  try { var sv = JSON.parse(localStorage.getItem("ikCfg") || "null"); if (sv && sv.n >= 5 && sv.n <= 10 && sv.c >= 1 && sv.c <= 5) CFG = { n: sv.n, c: sv.c, m: sv.m === "page" ? "page" : "count", r: recOf(sv.r).id };
+    CFG.na = !!(sv && sv.na); CFG.sh = sv && sv.sh === "first" ? "first" : "full"; loadScope(sv); CFG.e = sv.e === "browser" ? "browser" : "tilawa"; } catch (e) {}
   /* نطاق الاختبار: sc = mine (كل المحفوظ) أو s سور / j أجزاء / h أحزاب / p صفحات. rg: آخر «من–إلى» لكل نوع، ex: نطاقات مضافة [النوع، من، إلى] */
   function maxOf(t) { return { s: 114, j: 30, h: 60, p: 604 }[t] || 0; }
   function okRg(t, a, b) { return a === (a | 0) && b === (b | 0) && a >= 1 && a <= b && b <= maxOf(t); }
@@ -703,7 +704,9 @@
     el.innerHTML = '<div class="card"><h2>اختباري</h2>' +
       '<p class="sub">تُتلى عليك آية بصوت الشيخ <span id="ikRN">' + esc(rec().name) + '</span>، ثم ' + gn("أكمل", "أكملي") + ' ما بعدها من حفظك، الآيات التالية كلها دفعة واحدة، فإن أصبتَ ظهرت كلها، ثم تأتي آية جديدة.</p>' +
       (msg ? '<p class="warn" role="alert">' + esc(msg) + "</p>" : "") +
-      '<label>القارئ</label><div class="ik-rcs" id="ikR">' + RECS.map(function (r) {
+      '<label>طريقة السؤال</label><div class="seg"><button data-na="0" aria-pressed="' + !CFG.na + '">بصوت القارئ</button><button data-na="1" aria-pressed="' + !!CFG.na + '">بدون قارئ (مكتوبة)</button></div>' +
+      (CFG.na ? '<label>ماذا يظهر لك؟</label><div class="seg"><button data-sh="full" aria-pressed="' + (CFG.sh !== "first") + '">الآية كاملة</button><button data-sh="first" aria-pressed="' + (CFG.sh === "first") + '">الكلمة الأولى</button></div>' : "") +
+      '<label' + (CFG.na ? ' style="display:none"' : "") + '>القارئ</label><div class="ik-rcs" id="ikR"' + (CFG.na ? ' style="display:none"' : "") + '>' + RECS.map(function (r) {
         var g = giftOn(r);
         return '<button type="button" class="ik-rc' + (g ? " ik-gifted" + (r.id === "haitham" ? " ik-g2" : r.id === "husary" ? " ik-g3" : "") : "") + '" data-r="' + r.id + '" aria-pressed="' + (CFG.r === r.id) + '"' + (g ? ' aria-label="هدية: اضغط مرتين لفتح بطاقة ' + esc(r.name) + '"' : "") + '><span class="ik-ph"><b>' + r.ini + '</b>' + (r.img ? '<img src="' + r.img + '" alt="" decoding="async" draggable="false">' : "") + '</span><span class="ik-rn">' + esc(r.name) + "<i>" + esc(r.sub) + "</i></span>" + (g ? giftHTML(r) : "") + "</button>";
       }).join("") + "</div>" +
@@ -733,6 +736,7 @@
     root().innerHTML = '<div class="card"><div class="ik-top"><b id="ikNo"></b><span class="sub" id="ikSc"></span></div>' +
       '<div class="bar"><i id="ikPg" style="width:0"></i></div>' +
       '<p class="ik-st" id="ikSt" role="status" aria-live="polite"></p>' +
+      '<div id="ikQ" dir="rtl" style="font-family:\'Amiri Quran\',serif;font-size:26px;line-height:2.2;text-align:center;margin:8px 0"></div>' +
       '<div class="ik-ay" id="ikAy" dir="rtl"></div>' +
       '<div class="bar ik-tm"><i id="ikTm" style="width:0"></i></div>' +
       '<div class="row"><button id="ikSk">لا أعرف</button><button id="ikQt">إنهاء الاختبار</button></div></div>';
@@ -1088,15 +1092,22 @@
     $("ikSc").textContent = "الصحيح: " + AR(T.score) + " من " + AR(i);
     setBar("ikPg", i / T.prompts.length * 100); setBar("ikTm", 0);
     $("ikAy").className = "ik-ay"; $("ikAy").innerHTML = "";
-    setSt("🎧 " + gn("استمع", "استمعي") + " إلى الآية…");
-    for (d = 1; d <= pr.len; d++) keys.push(keyOf(pr.k + d));
-    fonts(pagesFor(pr.k + 1, pr.len)).catch(function () {});
+    if (!CFG.na) setSt("🎧 " + gn("استمع", "استمعي") + " إلى الآية…");
+    var first = CFG.na && CFG.sh === "first", from = first ? pr.k : pr.k + 1;   /* مع الكلمة الأولى يقرأ الآية نفسها من أولها */
+    $("ikQ").textContent = "";
+    for (d = first ? 0 : 1; d <= pr.len; d++) keys.push(keyOf(pr.k + d));
+    fonts(pagesFor(from, keys.length)).catch(function () {});
     if (T.til) G.MTilawa.load().catch(function () {});   /* تجهيز خطوط الصفحات أثناء تلاوة الآية، فتظهر الخانات المخفية فور انتهاء الشيخ */
     dbg("play start " + keyOf(pr.k) + " reciter=" + CFG.r + " engine=" + CFG.e);
     var dw = setInterval(function () { if (dead(sid)) return clearInterval(dw); if (AU) dbg("audio t=" + AU.currentTime.toFixed(1) + "/" + (+AU.duration || 0).toFixed(1) + " paused=" + AU.paused + " ready=" + AU.readyState + " err=" + (AU.error && AU.error.code)); }, 3000);
     var P0 = prepMulti(keys), items0 = [], box0 = $("ikAy"), v0 = null;
-    if (box0) { box0.style.visibility = "hidden"; try { v0 = showView(P0, pr.k + 1, keys.length, items0); } catch (e) { v0 = null; } }   /* تجهيز الخانات أثناء التلاوة فتظهر فور انتهاء الشيخ */
-    var heard = await play(pr.k); clearInterval(dw); dbg("play done heard=" + heard + " dead=" + dead(sid)); if (dead(sid)) return;
+    if (box0) { box0.style.visibility = "hidden"; try { v0 = showView(P0, from, keys.length, items0); } catch (e) { v0 = null; } }   /* تجهيز الخانات أثناء التلاوة فتظهر فور انتهاء الشيخ */
+    var heard = true;
+    if (CFG.na) {
+      var W = prep(keyOf(pr.k)).disp;
+      $("ikQ").textContent = first ? W[0].raw + " …" : "﴿ " + W.map(function (w) { return w.raw; }).join(" ") + " ﴾";
+      if (box0) box0.style.visibility = "";
+    } else heard = await play(pr.k); clearInterval(dw); dbg("play done heard=" + heard + " dead=" + dead(sid)); if (dead(sid)) return;
     if (!heard) {   /* تعذّر الصوت: نعرض نص الآية ليستمر الاختبار */
       v0 = null; if (box0) box0.style.visibility = "";
       setSt("تعذّر تشغيل الصوت، هذه هي الآية:");
@@ -1105,15 +1116,15 @@
       await wait(4500); if (dead(sid)) return;
     }
     /* الآيات التالية كلها دفعة واحدة، لا آية آية */
-    res = await chance(sid, keys, pr.len > 1 ? gn("أكمل", "أكملي") + " الآيات التي بعدها كلها (" + (pr.len === 2 ? "آيتان" : AR(pr.len) + (pr.len > 10 ? " آية" : " آيات")) + ") دفعة واحدة" : gn("أكمل", "أكملي") + " الآية التي بعدها", pr.k + 1, v0 ? { P: P0, items: items0, v: v0 } : null);
+    res = await chance(sid, keys, first ? gn("أكمل", "أكملي") + " القراءة من أول هذه الآية" : pr.len > 1 ? gn("أكمل", "أكملي") + " الآيات التي بعدها كلها (" + (pr.len === 2 ? "آيتان" : AR(pr.len) + (pr.len > 10 ? " آية" : " آيات")) + ") دفعة واحدة" : gn("أكمل", "أكملي") + " الآية التي بعدها", pr.k + 1, v0 ? { P: P0, items: items0, v: v0 } : null);
     if (dead(sid) || T.fatal) return;
     done = res.done; pass = res.ok;
     T.res.push({ k: pr.k, len: pr.len, done: done, ok: pass });
     if (pass) { T.score++; setSt("✓ " + gn("أحسنتَ", "أحسنتِ") + "! " + gn("أتممتَ", "أتممتِ") + " الاختبار"); }
     else {
       setSt("✗ هذه هي الآية الصحيحة، " + gn("استمع", "استمعي") + " إليها");
-      failK = pr.k + 1 + Math.min(done, pr.len - 1);
-      await play(failK); if (dead(sid)) return;
+      failK = from + Math.min(done, keys.length - 1);
+      if (CFG.na) { setSt("✗ هذه هي الآية الصحيحة"); await wait(4000); } else await play(failK); if (dead(sid)) return;
     }
     $("ikSc").textContent = "الصحيح: " + AR(T.score) + " من " + AR(i + 1);
     await wait(pass ? 1500 : 500);   /* بعد الإجابة الصحيحة تبقى الآيات ظاهرة لحظة قبل الاختبار التالي */
@@ -1171,6 +1182,8 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("#t-test button"); if (!b) return;
     if (b.dataset.e) { CFG.e = b.dataset.e; saveCfg(); [].forEach.call($("ikE").children, function (x) { x.setAttribute("aria-pressed", x === b); }); engHint(); return; }
+    if (b.dataset.na) { CFG.na = b.dataset.na === "1"; saveCfg(); return renderSetup(); }
+    if (b.dataset.sh) { CFG.sh = b.dataset.sh; saveCfg(); return renderSetup(); }
     if (b.dataset.n) { CFG.n = +b.dataset.n; saveCfg(); [].forEach.call($("ikN").children, function (x) { x.setAttribute("aria-pressed", x === b); }); return; }
     if (b.dataset.m) { CFG.m = b.dataset.m === "page" ? "page" : "count"; saveCfg(); [].forEach.call($("ikM").children, function (x) { x.setAttribute("aria-pressed", x === b); }); $("ikCBox").classList.toggle("hide", CFG.m === "page"); return; }
     if (b.dataset.c) { CFG.c = +b.dataset.c; saveCfg(); [].forEach.call($("ikC").children, function (x) { x.setAttribute("aria-pressed", x === b); }); return; }

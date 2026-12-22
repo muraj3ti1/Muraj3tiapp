@@ -61,6 +61,6 @@
       show(r);
     }).catch(function () {});
   }
-  function init() { setTimeout(check, 4000); }
+  function init() { setTimeout(check, 300); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })(typeof window !== "undefined" ? window : globalThis);

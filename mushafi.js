@@ -84,7 +84,7 @@
     L.forEach(function (v) {
       li++;
       if (v === 0) { h += '<div class="mq-e"></div>'; return; }
-      if (v === -1) { h += '<div class="mq-ban"><b>' + QV.NM[X.s[id] - 1] + "</b></div>"; return; }
+      if (v === -1) { h += '<div class="mq-ban"><b class="snf" role="img" aria-label="' + QV.NM[X.s[id] - 1] + '"><i>\uE000</i><i>' + String.fromCharCode(0xE000 + X.s[id]) + "</i></b></div>"; return; }
       if (v === -2) { h += '<div class="mq-bsm">\u0628\u0650\u0633\u06E1\u0645\u0650 \u0671\u0644\u0644\u0651\u064E\u0647\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u06E1\u0645\u064E\u0670\u0646\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650</div>'; return; }
       var end = id + v, cur = "", row = "", last = end - 1,
         center = (pg < 3) || (X.m[last] && X.a[last] === QV.SU[X.s[last] - 1] && v <= mxw * 0.6);
@@ -624,7 +624,7 @@
     go(pageOfWord(idx(), w), hlKey);
   }
   function applySet() {
-    S.m = "full"; S.h = 1; S.w = 0;
+    S.m = "full"; S.h = 0; S.w = 0;
     ov.classList.toggle("blk", themeKey() === "black");
     var th = THEMES[themeKey()], pf = pref();
     ov.style.setProperty("--mq-bg", th.bg); ov.style.setProperty("--mq-ink", th.ink); ov.style.setProperty("--mq-bar", th.bar);
