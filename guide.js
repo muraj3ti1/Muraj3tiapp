@@ -7,7 +7,7 @@
    أعلام التخزين: mtour1 (الجولة الكاملة)، mintro1 (مقدّمة «الجديد» للمستخدمين القدامى)، mgender1 (سؤال الجنس). */
 (function (G) {
   "use strict";
-  var D = document, EN = G.LANG === "en", KEY = "mintro1", TKEY = "mtour1", NKEY = "mnews6", ZKEY = "mzad1";
+  var D = document, EN = G.LANG === "en", KEY = "mintro1", TKEY = "mtour1", NKEY = "mnews6_taf", ZKEY = "mzad1";
   function H(a, e) { return EN ? e : a; }
   function $(i) { return D.getElementById(i); }
   function girl() { return !!(G.S && G.S.ch === "girl"); }
@@ -184,6 +184,7 @@
 
     var fresh = [
       st("mush", "محفوظاتي: " + GN("اضغط", "اضغطي") + " مطولًا على أي آية فيظهر زر «أضف إلى محفوظاتي»، " + GN("اضغطه", "اضغطيه") + " لحفظها. وتجد آياتك من القائمة ☰ ثم «محفوظاتي»، تفتح صفحتها بضغطة أو تحذفها متى شئت.", "Saved verses: press and hold any verse, then tap “أضف إلى محفوظاتي”. Find it under ☰ → “محفوظاتي”, where you can open its page or delete it.", { sel: "#mqMn" }),
+      st("mush", "تفسير الآية: " + GN("اضغط", "اضغطي") + " مطولًا على أي آية، ثم " + GN("اختر", "اختاري") + " «📖 تفسير الآية» لتظهر معاني كلماتها من «الميسر في غريب القرآن»، وتنقّل بين الآيات بزرّي السابقة والتالية.", "Verse meanings: press and hold any verse, then tap “📖 تفسير الآية” to see its word meanings (in Arabic)."),
       st("mush", "أحكام التجويد: من القائمة ☰ ثم «أحكام التجويد» " + GN("اختر", "اختاري") + " حكمًا ليبقى وحده ملوَّنًا في الصفحة، وللرجوع إلى كل الألوان " + GN("اضغط", "اضغطي") + " الشريط الظاهر أسفلها.", "Tajweed rules: open ☰ → “أحكام التجويد” and pick a rule so only it stays coloured. Tap the bar at the bottom to bring all colours back.", { sel: "#mqMn" }),
       st("mush", "البحث صار أرتب: ابحث في القرآن كله أو في السورة الحالية، وتجد عمليات بحثك الأخيرة محفوظة.", "Search is tidier: search the whole Quran or only the current surah, and your recent searches are kept.", { sel: "#mqSb" })
     ];
@@ -244,7 +245,7 @@
     ];
 
     S.news = [
-      st("mush", "🔔 جديد في «مصحفي»! إليك ثلاث إضافات باختصار.", "🔔 New in “Mushaf”! Three additions, briefly.")
+      st("mush", "🔔 جديد في «مصحفي»! إليك أربع إضافات باختصار.", "🔔 New in “Mushaf”! Four additions, briefly.")
     ].concat(fresh.map(function (x) { var y = Object.assign({}, x); delete y.sel; return y; }), [
       st("mush", "وتجد هذا الشرح دائمًا في «مصحفي» من القائمة ☰ ثم «؟». بارك الله فيك!", "You can always replay this in “Mushaf” from ☰ → “?”. May Allah bless you!")
     ]);
