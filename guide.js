@@ -7,7 +7,7 @@
    أعلام التخزين: mtour1 (الجولة الكاملة)، mintro1 (مقدّمة «الجديد» للمستخدمين القدامى)، mgender1 (سؤال الجنس). */
 (function (G) {
   "use strict";
-  var D = document, EN = G.LANG === "en", KEY = "mintro1", TKEY = "mtour1", NKEY = "mnews4";
+  var D = document, EN = G.LANG === "en", KEY = "mintro1", TKEY = "mtour1", NKEY = "mnews4", ZKEY = "mzad1";
   function H(a, e) { return EN ? e : a; }
   function $(i) { return D.getElementById(i); }
   function girl() { return !!(G.S && G.S.ch === "girl"); }
@@ -121,6 +121,11 @@
         else if (c.tab === "map" && c.hv !== undefined && HT()) { G.renderMap(); }
       } else if (c.hv !== undefined && HT()) { HT().view(c.hv ? "hv" : "wk"); }
       if (c.stg === true && hid("stg")) $("setBtn").click();
+      if (c.zad) {
+        var card = D.querySelector('#zadRoot img[src*="series-card"]');
+        if (c.zad === "list" && card) card.parentNode.click();
+        else if (c.zad === "home" && !card && G.ZadHome) G.ZadHome();
+      }
       if (c.reader === true && !readerOn()) { var q = navBtn("qurani"); if (q) q.click(); }
     } catch (e) {}
   }
@@ -218,6 +223,17 @@
       st("sett", "وهنا «عائلة مراجعتي» لتتعرف علينا، و«إعادة الجولة» لتسمع هذا الشرح من جديد.", "“Murajaati Family” lets you meet us, and “Replay the tour” plays this whole tour again.", { sel: "#famSec", need: true }),
       st("sett", "و«تواصل معنا»: اختر «مشكلة» أو «اقتراح» واكتب رسالتك فتُرسل إلينا عبر واتساب، وزر إنستغرام بجواره يفتح حسابنا.", "“Contact us”: choose Problem or Suggestion and write your message, which is sent to us on WhatsApp. The Instagram button beside it opens our page.", { sel: contactRow, need: true }),
       st("sett", "شكرًا لك! أعيدك الآن إلى " + nm + " ليخبرك عن الجديد.", "Thank you! I'll hand you back to " + nm + " to tell you what's new.", { tourOnly: true })
+    ];
+
+    /* «زاد الحافظ»: الخطوة الأولى تنبيه بالعودة (مرة واحدة)، والباقي شرح يُعاد بزر «؟» وضمن الجولة */
+    var ZH = { tab: "how", stg: false, reader: false, zad: "home" }, ZL = { tab: "how", stg: false, reader: false, zad: "list" };
+    S.how = [
+      st("main", "🔔 تنبيه! خانة «زاد الحافظ» عادت من جديد، " + GN("تعالَ", "تعالَي") + " أعرّفك عليها.", "🔔 Heads up! “Zad Al-Hafiz” is back. Let me show you around.", { ctx: ZH, zadOnly: true }),
+      st("main", "في «زاد الحافظ» سلسلة «لذّة القرآن»: حلقات صوتية قصيرة بنمط القصص. " + GN("اضغط", "اضغطي") + " البطاقة لتدخل السلسلة.", "Zad Al-Hafiz holds the series “The Sweetness of the Quran”: short, story-style audio episodes. Tap the card to open it.", { sel: '#zadRoot img[src*="series-card"]', ctx: ZH }),
+      st("main", "كل حلقة مقسّمة إلى أقسام، وبعد كل قسم اختبار بسيط، ولكل إجابة صحيحة نجمة ⭐.", "Each episode is split into parts, each followed by a short quiz. Every correct answer earns a star ⭐.", { sel: "#zadRoot .sf-ep", ctx: ZL }),
+      st("main", "القسم التالي يُفتح بعد إنهاء السابق، والحلقة التالية تُفتح بعد إتمام أقسام التي قبلها.", "The next part unlocks when you finish the previous one, and the next episode unlocks when all parts before it are done.", { sel: "#zadRoot .sf-ep", ctx: ZL }),
+      st("main", "وداخل الحلقة زر «تنزيل للحضور بلا إنترنت»، لتسمعها متى شئت دون اتصال.", "Inside an episode there is a download button, so you can listen offline.", { ctx: ZL }),
+      st("main", "ولإعادة هذا الشرح " + GN("اضغط", "اضغطي") + " زر «؟» أعلى هذه الخانة.", "To see this again, tap the “?” button at the top of this section.", { sel: "#zadHelp", ctx: ZH })
     ];
 
     S.news = [
@@ -481,6 +497,7 @@
     D.body.style.overflow = "";
     if (back) { applyCtx(mode === "full" ? { tab: "today", stg: false, reader: false, hv: false } : back); }
     if (mode === "full" || mode === "harvest") { try { localStorage.setItem(TKEY, "1"); localStorage.setItem(KEY, "1"); } catch (e) {} }
+    if (mode === "full" || mode === "zad") { try { localStorage.setItem(ZKEY, "1"); } catch (e) {} }
     if (mode === "full" || mode === "news") { try { localStorage.setItem(NKEY, "1"); } catch (e) {} }
     if (plan) { setTimeout(function () { try { G.MHarvest.open(); } catch (e) {} }, 380); }
     fin = false; steps = []; curEl = null; auto = false;
@@ -505,12 +522,12 @@
   }
 
   /* ===== التشغيل ===== */
-  var LISTS = { full: ["greet", "today", "map", "mushaf", "test", "settings", "harvest"], harvest: ["harvest"], news: ["news"], weak: ["weakhelp"] };
+  var LISTS = { full: ["greet", "today", "map", "mushaf", "test", "how", "settings", "harvest"], harvest: ["harvest"], news: ["news"], weak: ["weakhelp"], zad: ["how"] };
   function run(keys, md, isAuto) {
     if (ov && steps.length) return;
     if (isAuto) { try { localStorage.setItem("mflex_note_v1", "1"); } catch (e) {} var fn = $("flexNote"); if (fn) fn.classList.add("hide"); }
     var S = segs(), list = [];
-    keys.forEach(function (k) { (S[k] || []).forEach(function (s) { if (md === "full" || !s.tourOnly) list.push(s); }); });
+    keys.forEach(function (k) { (S[k] || []).forEach(function (s) { if ((md === "full" || !s.tourOnly) && (md === "zad" || !s.zadOnly)) list.push(s); }); });
     if (!list.length) return;
     mode = md; auto = !!isAuto; steps = list; idx = 0; back = snap(); fin = false;
     mkOv(); mountGroup(); go(0, 1);
@@ -541,8 +558,10 @@
   function tourSeen() { try { return !!localStorage.getItem(TKEY); } catch (e) { return true; } }
   function newsSeen() { try { return !!localStorage.getItem(NKEY); } catch (e) { return true; } }
   function introSeen() { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }
+  function zadSeen() { try { return !!localStorage.getItem(ZKEY); } catch (e) { return true; } }
   function busy() {
     if (ov) return true;
+    if (D.querySelector(".sf-pl")) return true;
     if (D.querySelector(".tjg:not(.hide)") || readerOn() || D.querySelector(".mq.on") || D.querySelector(".dwd.on")) return true;
     var ids = ["hvM", "offAsk", "flexNote", "onb"], i;
     for (i = 0; i < ids.length; i++) { var e = $(ids[i]); if (e && !e.classList.contains("hide")) return true; }
@@ -568,6 +587,9 @@
     } else if (!newsSeen() && (introSeen() || !hvActive())) {
       /* مازن ينبّه المستخدم القديم إلى الجديد في المسمّع الآلي مرة واحدة */
       autoTm = setTimeout(function () { autoTm = 0; if (!ov && !newsSeen() && !busy()) { try { localStorage.setItem(NKEY, "1"); } catch (e) {} run(LISTS.news, "news", true); } }, 900);
+    } else if (!zadSeen() && $("zadRoot")) {
+      /* تنبيه عودة «زاد الحافظ» مع شرحه: مرة واحدة */
+      autoTm = setTimeout(function () { autoTm = 0; if (!ov && !zadSeen() && !busy()) { try { localStorage.setItem(ZKEY, "1"); } catch (e) {} run(LISTS.zad, "zad", false); } }, 900);
     }
   }
 
@@ -580,6 +602,13 @@
     var lab = H("دليل الاستخدام", "User guide"), b, p;
     if (!$("guideBtn") && $("homeBtn")) { b = mk("", "❓", lab); b.id = "guideBtn"; p = $("homeBtn").parentNode; p.insertBefore(b, p.firstChild); }
     if (!$("guideBtn2") && $("setBtn2")) { b = mk("", "❓", lab, "home"); b.id = "guideBtn2"; p = $("setBtn2").parentNode; p.insertBefore(b, p.firstChild); }
+    /* زر «؟» أعلى خانة «زاد الحافظ»: خارج zadRoot كي لا يُمحى عند إعادة رسمها */
+    var zr = $("zadRoot");
+    if (zr && !$("zadHelp")) {
+      b = mk("", EN ? "?" : "؟", lab, "how"); b.id = "zadHelp";
+      b.style.cssText = "display:block;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0 0 8px;margin-inline-start:auto;border-radius:50%;font-size:22px;font-weight:800";
+      zr.parentNode.insertBefore(b, zr);
+    }
     var su = $("setup");
     if (su && !su.querySelector(".gd-lb")) { var h = su.querySelector("h2"); if (h) h.insertAdjacentElement("afterend", mk("gd-lb", "❓ " + lab, lab, "setup")); }
     [["stg", "settings"], ["auth", "auth"], ["acct", "acct"]].forEach(function (a) {
