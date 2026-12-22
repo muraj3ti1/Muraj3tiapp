@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8">
-<script src="device.js?v=2"></script>
+<script src="device.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
@@ -86,7 +86,7 @@ ol,ul{padding-inline-start:22px}
 .dots{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;flex:1}
 .dots button{width:9px;height:9px;min-width:0;padding:0;border-radius:9px;border:0;background:rgba(255,255,255,.3);transition:width .3s}
 .dots button[aria-current=true]{background:#7fb0ff;width:22px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*:not(:where(#intro,#intro *,.sf-intro,.sf-intro *)){transition:none!important}}
 #intro{min-height:92dvh;display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 16px 40px;background:radial-gradient(120% 70% at 50% 0,var(--acc2),var(--bg) 70%)}
 #intro.hide{display:none}
 .bism{font-family:Amiri,'Noto Naskh Arabic',serif;font-size:clamp(22px,5vw,30px);color:var(--acc);margin:0;text-align:center}
