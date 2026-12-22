@@ -389,7 +389,6 @@
     ".mq-bd.sc{overflow-y:auto;align-items:flex-start;-webkit-overflow-scrolling:touch}",
     ".mq-pg{flex:none;display:grid;direction:rtl;font-family:var(--qf),'Amiri Quran',serif;font-palette:--mshf;color:var(--mq-ink);transition:opacity .15s}",
     ".mq-pg.ld{opacity:.35}",
-    ".mq.blk .mq-pg{filter:url(#mqRim)!important}",
     ".mq{touch-action:pan-y}.mq-pg *{pointer-events:none}.mq-pg .mq-n,.mq-pg .mq-msg,.mq-pg .mq-msg *{pointer-events:auto}.mq .mq-cl,.mq .mq-cl *{pointer-events:none!important}",
     ".mq.sliding{background:#4a4a4a}.mq.sliding .mq-st{background:var(--mq-bg);will-change:transform}",
     ".mq #mqFw[aria-pressed=true]{background:var(--mq-line)}",
@@ -429,6 +428,11 @@
     ".mq-ft button.p{background:var(--mq-acc);border-color:var(--mq-acc);color:#fff}",
     ".mq-sea{inset:0;display:none;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}.mq-sea.on{display:flex}",
     ".mq{overflow:clip}.mq .mq-st{will-change:transform}.mq-pg .mq-n{font-palette:--mshfn}",
+    ".mq .mq-st{-webkit-touch-callout:none}.mq-gl{font-style:normal;width:22px;text-align:center}",
+    ".mq-hint{margin:-6px 0 12px;font-size:13px;line-height:1.7;opacity:.75}",
+    ".mq-fav{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:10px 12px;border:1px solid var(--mq-line);border-radius:14px;background:var(--mq-bar)}.mq .mq-go{flex:1;min-width:0;text-align:right}.mq-ft{display:block;font-family:'Amiri Quran','Amiri',serif;font-size:19px;line-height:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mq .mq-del{font-size:13px;padding:8px;color:#e5484d}",
+    ".mq .mq-rule{display:flex;align-items:center;gap:12px;width:100%;text-align:right;padding:9px 12px;margin-bottom:6px;border:1.5px solid var(--mq-line)}.mq .mq-rule[aria-pressed=true]{border-color:var(--mq-acc);background:var(--mq-bar)}.mq-rule i{width:22px;height:22px;flex:none;border-radius:50%}.mq-rule b,.mq-rule small{display:block}.mq-rule small{font-size:12px;opacity:.72}",
+    ".mq .mq-solo,.mq-toast{position:absolute;left:50%;transform:translateX(-50%);z-index:4;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;padding:8px 16px;border-radius:99px;background:var(--mq-bar);border:1px solid var(--mq-acc);font-size:14px}.mq .mq-solo{bottom:calc(env(safe-area-inset-bottom,0px) + 30px)}.mq .mq-solo[hidden]{display:none}.mq-toast{top:calc(env(safe-area-inset-top,0px) + 70px);z-index:9}",
     ".mq-sh0{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px 4px}.mq-stt{font-size:18px}",
     ".mq-box{flex:none;display:flex;align-items:center;gap:8px;margin:6px 14px;padding:0 14px;border:1.5px solid var(--mq-line);border-radius:16px;background:var(--mq-bar)}.mq-box:focus-within{border-color:var(--mq-acc)}",
     ".mq-box svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--mq-acc);stroke-width:2}.mq .mq-box input{flex:1;border:0;background:transparent;outline:0;font-size:17px;padding:13px 0}",
@@ -597,7 +601,6 @@
     /* إعدادات أُزيلت من القائمة وتبقى على وضعها الافتراضي */
     ["mqSz", "mqLs2", "mqVw", "mqH", "mqW"].forEach(function (id) { g(id).closest(".mq-row").style.display = "none"; });
     /* حافة بيضاء للحروف السوداء فقط، على الخلفية السوداء */
-    ov.insertAdjacentHTML("beforeend", '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="mqRim" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -4 -4 -4 4 0" result="d"/><feMorphology in="d" operator="dilate" radius="1" result="r"/><feMerge><feMergeNode in="r"/><feMergeNode in="SourceGraphic"/></feMerge></filter></svg>');
     var ths = g("mqTh"), frs = g("mqFr");
     [""].concat(Object.keys(THEMES)).forEach(function (k) {
       var b = el("button", "mq-th"); b.type = "button"; b.dataset.v = k; b.setAttribute("aria-pressed", "false");
@@ -654,17 +657,17 @@
     bodyEl.classList.toggle("sc", S.m === "scroll");
   }
 
-  var palSig = "", PALD = {};
+  var palSig = "", PALD = {}, SOLO = null;
   function palette(pg) {
     var th = THEMES[themeKey()], cols = th.dark ? TJD : TJL, map = { 0: th.ink }, r, oc = [], i;
-    for (r in PALIDX) PALIDX[r].forEach(function (ix) { map[ix] = S.c ? cols[r] : th.ink; });
+    for (r in PALIDX) PALIDX[r].forEach(function (ix) { map[ix] = (SOLO ? r === SOLO : S.c) ? cols[r] : th.ink; });
     for (i in map) oc.push(i + " " + map[i]);
-    var sig = oc.join(",");
+    var sig = oc.join(","), dk = th.dark ? ",13 " + th.ink + ",14 " + th.ink : "";   /* طبقات النص السوداء تظهر بلون الحبر */
     if (sig !== palSig) { palSig = sig; PALD = {}; palEl.textContent = ""; }
     var css = "";
     [pg, pg - 1, pg + 1].filter(function (p) { return p >= 1 && p <= 604; }).concat(foreignPages(pg)).forEach(function (f) {
       if (PALD[f]) return; PALD[f] = 1;
-      css += "@font-palette-values --mshf{font-family:QPC" + f + ";base-palette:0;override-colors:" + sig + "}" +
+      css += "@font-palette-values --mshf{font-family:QPC" + f + ";base-palette:0;override-colors:" + sig + dk + "}" +
         "@font-palette-values --mshfn{font-family:QPC" + f + ";base-palette:0;override-colors:" + sig.replace("0 " + th.ink, "0 #000000") + "}";
     });
     if (css) palEl.appendChild(D.createTextNode(css));
@@ -936,6 +939,7 @@
     g("mqNx").addEventListener("click", function () { flip(1); });
     selS.addEventListener("change", function () { go(idx().spage[+selS.value]); });
     selJ.addEventListener("change", function () { go(juzStart(+selJ.value)); });
+    extras(function () { down = null; });
     g("mqMn").addEventListener("click", function (e) { e.stopPropagation(); menuToggle(); });
     g("mqMnl").addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("button"); if (b && b.id !== "mqGb") menuToggle(false); });
     g("mqGb").addEventListener("click", function () { menuToggle(false); showSheet(shEl); });
@@ -967,6 +971,72 @@
       if (v && navigator.wakeLock) navigator.wakeLock.request("screen").then(function (l) { wl = l; }).catch(function () {});
       else if (wl) { wl.release(); wl = null; }
     } catch (e) {}
+  }
+
+  /* ===== محفوظاتي وأحكام التجويد ===== */
+  var RULES = [["lazim", "المد اللازم", "يُمدّ ست حركات"], ["wajib", "المد الواجب", "أربع أو خمس حركات"], ["jawaz", "المد الجائز", "حركتان أو أربع أو ست"], ["madd2", "المد الطبيعي", "حركتان"], ["ghunna", "الغنّة", "صوت من الأنف بقدر حركتين"], ["tafkhim", "التفخيم", "نطق الحرف غليظًا"], ["qalqala", "القلقلة", "اهتزاز الصوت في: ق ط ب ج د"], ["gray", "ما لا يُلفظ", "حرف يُكتب ولا يُنطق أو يُدغم"]];
+  function favs() { try { return JSON.parse(localStorage.getItem("mshf_fav") || "[]"); } catch (e) { return []; } }
+  function setFavs(l) { try { localStorage.setItem("mshf_fav", JSON.stringify(l)); return true; } catch (e) { return false; } }
+  function toast(msg) {
+    var t = el("div", "mq-toast", msg); t.setAttribute("role", "status"); ov.appendChild(t); setTimeout(function () { t.remove(); }, 1800);
+  }
+  function saveAt(x, y) {
+    var hit = [].filter.call(pageEl.querySelectorAll(".qw"), function (w) { var b = w.getBoundingClientRect(); return x >= b.left - 3 && x <= b.right + 3 && y >= b.top && y <= b.bottom; })[0];
+    var h = hit && hit.closest("[data-a]"); if (!h) return false;
+    var k = h.dataset.a, l = favs(), label = surahName(QV, +k.split(":")[0]) + " · " + T.ayah + " " + num(+k.split(":")[1]);
+    if (l.indexOf(k) >= 0) toast("الآية في محفوظاتك: " + label);
+    else { l.unshift(k); toast(setFavs(l) ? "حُفظت في محفوظاتي: " + label : "تعذّر الحفظ على هذا الجهاز"); }
+    try { navigator.vibrate(30); } catch (e) {}
+    return true;
+  }
+  function sheetHead(sh, title, note) { sh.innerHTML = ""; sh.appendChild(el("h3", "", title)); sh.appendChild(el("p", "mq-hint", note)); }
+  function fillFavs(sh) {
+    var l = favs();
+    sheetHead(sh, "محفوظاتي", l.length ? "اضغط على الآية لفتح صفحتها" : "اضغط مطولًا على أي آية في المصحف لحفظها هنا");
+    l.forEach(function (k) {
+      var s1 = +k.split(":")[0], a = +k.split(":")[1], row = el("div", "mq-fav"), b = el("button", "mq-go"), x = el("button", "mq-del", "حذف"), t = el("span", "mq-ft");
+      b.type = x.type = "button";
+      b.appendChild(el("b", "", "سورة " + surahName(QV, s1) + " · " + T.ayah + " " + num(a))); b.appendChild(t);
+      b.onclick = function () { sh.classList.remove("on"); jump(s1, a); };
+      x.onclick = function () { setFavs(favs().filter(function (v) { return v !== k; })); fillFavs(sh); };
+      loadText(function (ok) { if (!ok) return; var r = RECS.filter(function (v) { return v.s === s1 && v.a === a; })[0]; if (r) t.textContent = r.tk.join(" "); });
+      row.appendChild(b); row.appendChild(x); sh.appendChild(row);
+    });
+  }
+  function solo(k) {
+    SOLO = k; palette(cur);
+    var c = g("mqSolo"), r = RULES.filter(function (v) { return v[0] === k; })[0];
+    c.hidden = !r; if (r) c.textContent = "الملوَّن الآن: " + r[1] + "  ✕";
+  }
+  function fillRules(sh) {
+    var cols = THEMES[themeKey()].dark ? TJD : TJL;
+    sheetHead(sh, "أحكام التجويد", "اختر حكمًا ليبقى وحده ملوَّنًا في الصفحة، فتعرف موضعه دون التباس");
+    [[null, "كل الأحكام", ""]].concat(RULES).forEach(function (r) {
+      var b = el("button", "mq-rule"), i = el("i", ""), t = el("span", ""); b.type = "button"; b.setAttribute("aria-pressed", SOLO === r[0] ? "true" : "false");
+      if (r[0]) i.style.background = cols[r[0]];
+      t.appendChild(el("b", "", r[1])); if (r[2]) t.appendChild(el("small", "", r[2]));
+      b.appendChild(i); b.appendChild(t); b.onclick = function () { solo(r[0]); sh.classList.remove("on"); bars(false); };
+      sh.appendChild(b);
+    });
+  }
+  function extras(cancelTap) {
+    var menu = g("mqMnl");
+    [["mqFav", "محفوظاتي", "★", fillFavs], ["mqRul", "أحكام التجويد", "◉", fillRules]].forEach(function (d) {
+      var sh = el("div", "mq-sh"); sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", d[1]); sh.dir = "rtl"; ov.appendChild(sh);
+      var b = el("button", "mq-mi"); b.type = "button"; b.id = d[0]; b.appendChild(el("i", "mq-gl", d[2])); b.appendChild(el("span", "", d[1]));
+      b.onclick = function () { menuToggle(false); d[3](sh); showSheet(sh); }; menu.appendChild(b);
+    });
+    var chip = el("button", "mq-solo"); chip.type = "button"; chip.id = "mqSolo"; chip.hidden = true; chip.onclick = function () { solo(null); }; ov.appendChild(chip);
+    var tm = 0, sx = 0, sy = 0;
+    function stop() { clearTimeout(tm); }
+    ov.addEventListener("pointerdown", function (e) {
+      stop(); if (e.isPrimary === false || e.button > 0 || !pageEl.contains(e.target) && !(e.target.closest && e.target.closest(".mq-bd")) || panelOpen()) return;
+      sx = e.clientX; sy = e.clientY;
+      tm = setTimeout(function () { if (!DR && saveAt(sx, sy)) cancelTap(); }, 550);
+    });
+    ov.addEventListener("pointermove", function (e) { if (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10) stop(); });
+    ov.addEventListener("pointerup", stop); ov.addEventListener("pointercancel", stop);
+    ov.addEventListener("contextmenu", function (e) { if (e.target.closest(".mq-st")) e.preventDefault(); });
   }
 
   /* ===== البحث ===== */
@@ -1283,7 +1353,7 @@
     g("mqMtX").addEventListener("click", function () { sh4.classList.remove("on"); });
   }
   function showSheet(s) {
-    [shEl, sh2, sh3, sh4].forEach(function (x) { if (x !== s) x.classList.remove("on"); });
+    [].slice.call(ov.querySelectorAll(".mq-sh")).forEach(function (x) { if (x !== s) x.classList.remove("on"); });
     seaEl.classList.remove("on"); s.classList.toggle("on"); if (s.classList.contains("on")) bars(true);
   }
   function fillTasks() {
