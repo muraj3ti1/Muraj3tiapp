@@ -412,6 +412,15 @@
     ".mq-sh,.mq-sea{position:absolute;z-index:5;background:var(--mq-bg);color:var(--mq-ink)}",
     ".mq-sh{left:0;right:0;bottom:0;border-top:1px solid var(--mq-line);border-radius:18px 18px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 16px);box-shadow:0 -10px 30px rgba(0,0,0,.25);max-height:80%;overflow-y:auto;display:none}",
     ".mq-sh.on{display:block}",
+    ".mq-sh.mq-way{top:0;max-height:none;border-radius:0;border:0;z-index:8;padding:calc(env(safe-area-inset-top,0px) + 22px) 20px calc(env(safe-area-inset-bottom,0px) + 20px);line-height:1.9;text-align:start}",
+    ".mq-way>*{max-width:560px;margin-inline:auto}",
+    ".mq-sh.mq-way h3{font-size:28px;margin-bottom:0}",
+    ".mq-way .way-lead{font-size:18px;margin:18px auto;padding:14px 16px;border:1px solid var(--mq-line);border-radius:14px}",
+    ".mq-way h4{font-size:17px;margin:26px auto 6px}",
+    ".mq-way p{margin-block:6px}",
+    ".mq-way ul{padding:0;list-style:none;margin-block:4px 18px}",
+    ".mq-way li{padding:12px 0;border-bottom:1px solid var(--mq-line)}",
+    ".mq-way li b{display:block}",
     ".mq-sh h3{margin:0 0 12px;font-size:17px}",
     ".mq-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--mq-line)}",
     ".mq-row:last-of-type{border-bottom:0}.mq-lb{font-size:15px}",
@@ -549,10 +558,9 @@
       '<div class="mq-tt" id="mqTtl" role="button" tabindex="0" aria-label="' + T.goto + '"><b id="mqTt"></b><small id="mqTs"></small></div>' +
       '<button type="button" class="mq-ic" id="mqFw" aria-pressed="false" aria-label="' + (EN ? "Full width" : "عرض بكامل الشاشة") + '" title="' + (EN ? "Full width" : "عرض بكامل الشاشة") + '"><svg viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg></button>' +
       '<button type="button" class="mq-ic" id="mqTk" aria-label="' + T.today + '">' + ICON.list + '</button>' +
-      '<button type="button" class="mq-ic" id="mqGd" aria-label="' + T.guide + '">' + ICON.guide + '</button>' +
       '<button type="button" class="mq-ic" id="mqSb" aria-label="' + T.search + '">' + ICON.search + '</button>' +
       '<button type="button" class="mq-ic" id="mqMn" aria-haspopup="true" aria-expanded="false" aria-controls="mqMnl" aria-label="' + T.menu + '">' + ICON.menu + '</button>' +
-      '<div class="mq-mnl" id="mqMnl" role="menu"><button type="button" class="mq-mi" id="mqGb" role="menuitem">' + ICON.set + '<span>' + T.sTitle + '</span></button><button type="button" class="mq-mi" id="mqMt" role="menuitem">' + ICON.guide + '<span>' + (T.menu === "Menu" ? "Method" : "الطريقة") + '</span></button></div></div>';
+      '<div class="mq-mnl" id="mqMnl" role="menu"><button type="button" class="mq-mi" id="mqGb" role="menuitem">' + ICON.set + '<span>' + T.sTitle + '</span></button></div></div>';
     h += '<div class="mq-bar mq-bot" id="mqBot"><div class="mq-modes" id="mqMd" role="group">' +
       [["read", T.mRead, ICON.read], ["study", T.mStudy, ICON.study], ["review", T.mReview, ICON.review], ["tasmee", T.mTasmee, ICON.tasmee] ].map(function (o) {
         return '<button type="button" class="mq-md" data-m="' + o[0] + '" aria-pressed="' + (o[0] === "read") + '">' + o[2] + '<span>' + o[1] + '</span></button>'; }).join("") + '</div>' +
@@ -561,7 +569,7 @@
       '<select id="mqSs" aria-label="' + T.surah + '"></select><select id="mqSj" aria-label="' + T.juzSel + '"></select>' +
       '<button type="button" class="mq-ic" id="mqNx" aria-label="' + T.next + '">' + ICON.next + '</button></div></div>';
     h += '<div class="mq-zc" id="mqZc"><button type="button" data-z="out" aria-label="' + T.zout + '">\u2212</button><button type="button" class="v" data-z="reset" id="mqZv" aria-label="' + T.zreset + '">1\u00D7</button><button type="button" data-z="in" aria-label="' + T.zin + '">+</button></div>';
-    h += '<div class="mq-sh" id="mqSh" role="dialog" aria-label="' + T.sTitle + '"></div><div class="mq-sh" id="mqSh2" role="dialog" aria-label="' + T.today + '"></div><div class="mq-sh" id="mqSh3" role="dialog" aria-label="' + T.goto + '"></div><div class="mq-sh" id="mqSh4" role="dialog" aria-label="' + (T.menu === "Menu" ? "Method" : "الطريقة") + '"></div>';
+    h += '<div class="mq-sh" id="mqSh" role="dialog" aria-label="' + T.sTitle + '"></div><div class="mq-sh" id="mqSh2" role="dialog" aria-label="' + T.today + '"></div><div class="mq-sh" id="mqSh3" role="dialog" aria-label="' + T.goto + '"></div>';
     h += '<div class="mq-sea" id="mqSea"><div class="mq-sh0"><button type="button" class="mq-ic" id="mqSx" aria-label="' + T.close + '">' + ICON.x + '</button>' +
       '<b class="mq-stt">' + (EN ? "Search the Mushaf" : "البحث في المصحف") + '</b></div>' +
       '<div class="mq-box">' + ICON.search + '<input type="search" id="mqSi" dir="rtl" placeholder="' + T.ph + '" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
@@ -572,7 +580,7 @@
     stage = g("mqSt"); bodyEl = g("mqBd"); pageEl = g("mqPg"); tTitle = g("mqTt"); tSub = g("mqTs"); mJuz = g("mqJuz"); mSur = g("mqSurH"); mNum = g("mqNum");
     selS = g("mqSs"); selJ = g("mqSj"); shEl = g("mqSh"); seaEl = g("mqSea"); seaIn = g("mqSi"); seaCnt = g("mqCn"); seaLst = g("mqLs");
     palEl = el("style"); palEl.id = "mqPal"; D.head.appendChild(palEl);
-    topEl = g("mqTop"); botEl = g("mqBot"); modeEl = g("mqMd"); MODES4 = modeEl.innerHTML; actEl = g("mqAc"); finEl = g("mqFn"); rbEl = g("mqRb"); try { G.MRobot && G.MRobot.css && G.MRobot.css(); } catch (e) {} sh2 = g("mqSh2"); sh3 = g("mqSh3"); sh4 = g("mqSh4");
+    topEl = g("mqTop"); botEl = g("mqBot"); modeEl = g("mqMd"); MODES4 = modeEl.innerHTML; actEl = g("mqAc"); finEl = g("mqFn"); rbEl = g("mqRb"); try { G.MRobot && G.MRobot.css && G.MRobot.css(); } catch (e) {} sh2 = g("mqSh2"); sh3 = g("mqSh3");
 
     var i, o;
     for (i = 1; i <= 114; i++) { o = el("option", "", num(i) + ". " + surahName(QV, i)); o.value = i; selS.appendChild(o); }
@@ -944,7 +952,6 @@
     g("mqMn").addEventListener("click", function (e) { e.stopPropagation(); menuToggle(); });
     g("mqMnl").addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("button"); if (b && b.id !== "mqGb") menuToggle(false); });
     g("mqGb").addEventListener("click", function () { menuToggle(false); showSheet(shEl); });
-    g("mqMt").addEventListener("click", function () { menuToggle(false); fillMethod(); showSheet(sh4); });
     g("mqSb").addEventListener("click", openSearch);
     g("mqSc").addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return; SCOPE = +b.dataset.v;
@@ -1040,7 +1047,10 @@
   }
   function fillWay(sh) {
     sheetHead(sh, "الطريقة", "كيف تحفظ وتراجع");
-    var t = document.getElementById("methodTpl"); if (t) sh.appendChild(t.content.cloneNode(true));
+    sh.classList.add("mq-way"); sh.scrollTop = 0;
+    var t = D.getElementById("methodTpl"); if (t) sh.appendChild(t.content.cloneNode(true));
+    var f = el("div", "mq-ft"), x = el("button", "p", T.done); x.type = "button";
+    x.onclick = function () { sh.classList.remove("on"); }; f.appendChild(x); sh.appendChild(f);
   }
   function extras(cancelTap) {
     var menu = g("mqMnl");
@@ -1365,18 +1375,6 @@
   }
 
   /* ----- نافذتا «مهام اليوم» و«الانتقال» ----- */
-  var sh4;
-  function fillMethod() {
-    var t = D.getElementById("methodTpl"), h = "<h3>" + (T.menu === "Menu" ? "Method" : "الطريقة") + "</h3>";
-    if (t && t.content) {
-      [].forEach.call(t.content.querySelectorAll(".card"), function (c) {
-        var hd = c.querySelector("h2"); if (hd) h += "<h3>" + esc(hd.textContent) + "</h3>";
-        [].forEach.call(c.querySelectorAll("p,.warn"), function (p) { h += '<p class="mq-note">' + esc(p.textContent) + "</p>"; });
-      });
-    }
-    sh4.innerHTML = h + '<div class="mq-ft"><button type="button" class="p" id="mqMtX">' + T.done + "</button></div>";
-    g("mqMtX").addEventListener("click", function () { sh4.classList.remove("on"); });
-  }
   function showSheet(s) {
     [].slice.call(ov.querySelectorAll(".mq-sh")).forEach(function (x) { if (x !== s) x.classList.remove("on"); });
     seaEl.classList.remove("on"); s.classList.toggle("on"); if (s.classList.contains("on")) bars(true);
@@ -1405,7 +1403,6 @@
     actEl.addEventListener("click", onAct); finEl.addEventListener("click", onAct); rbEl.addEventListener("click", onAct);
     modeEl.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.dataset.m === "wr0" || b.dataset.m === "wr1") { wirdAuto(b.dataset.m === "wr1"); return; } if (b.dataset.m !== M) setMode(b.dataset.m); });
     g("mqTk").addEventListener("click", function () { fillTasks(); showSheet(sh2); });
-    g("mqGd").addEventListener("click", function () { if (typeof G.tjgOpen === "function") G.tjgOpen(); });
     g("mqTtl").addEventListener("click", function () { fillGoto(); showSheet(sh3); });
     function sheetNav(e) {
       var b = e.target.closest("button"); if (!b) return;
