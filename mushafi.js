@@ -68,7 +68,8 @@
   }
   function pageOfAyah(X, s, a) { var k = X.keys[s + ":" + a]; return k === undefined ? 1 : pageOfWord(X, X.first[k]); }
   function surahOfPage(X, pg) { for (var i = 114; i >= 1; i--) if (X.spage[i] <= pg) return i; return 1; }
-  function surahName(QV, s) { return QV.NM[s - 1].replace(/^\u0633\u064F\u0648\u0631\u064E\u0629\u064F\s*/, ""); }
+  /* اسم السورة بخط عادي: رموز الرسم العثماني في QV.NM لا تدعمها خطوط الواجهة فتتقطّع الحروف (خط اللوحة في أول السورة منفصل ولا يتأثر) */
+  function surahName(QV, s) { return (G.SN && G.SN[s - 1]) || QV.NM[s - 1].replace(/^\u0633\u064F\u0648\u0631\u064E\u0629\u064F\s*/, "").replace(/\u0671/g, "\u0627").replace(/\u06E1/g, "\u0652").replace(/[\u0640\u0670]/g, ""); }
 
   /* الفاتحة وأول صفحة من البقرة: تُحذف الأسطر الفارغة حول المحتوى ليقع في منتصف الشاشة تمامًا */
   function rowsOf(QV, pg) {
@@ -1447,7 +1448,7 @@
   /* seq = true: الصفحة تالية لصفحة أتمّها القارئ، فالبداية من أول كلمة.
      وإلا فالبداية حرّة: أول موضع يقرؤه القارئ في الصفحة هو موضع البداية، وكل ما قبله يظهر تلقائيًا. */
   /* حساسية التدقيق في المحرك الاحتياطي (تعرّف المتصفح): صارم يرفع عتبة التشابه فلا يُمرَّر حرف، ومتساهل يخفضها قليلًا (دون قبول كلمة أخرى) */
-  function tolFor(b) { var v = G.MTilawa && G.MTilawa.level ? G.MTilawa.level() : 2; return v === 3 ? Math.min(.92, b + .12) : v === 1 ? b - .05 : b; }
+  function tolFor(b) { var v = G.MTilawa && G.MTilawa.level ? G.MTilawa.level() : 2; return v === 3 ? b + .05 : v === 1 ? b - .07 : b; }
   /* ترتيب الآية داخل الصفحة لكل كلمة (يزداد عند كل آية جديدة): به نعرف كم آية تخطّاها القارئ */
   function ayOrd() { var o = [], n = 0, k = "", i; for (i = 0; i < AU.E.length; i++) { if (AU.E[i].key !== k) { k = AU.E[i].key; n++; } o.push(n); } AU.ao = o; }
   /* في «المراجعة» و«التسميع» فقط: بعد أن يبدأ القارئ، إن قفز أكثر من آية لا نُقدّم المؤشّر؛ يظهر الخطأ ويبقى الانتظار عند أول موضع لم يُقرأ */
