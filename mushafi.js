@@ -1026,6 +1026,10 @@
   function fillRules(sh) {
     var cols = THEMES[themeKey()].dark ? TJD : TJL;
     sheetHead(sh, "أحكام التجويد", "اختر حكمًا ليبقى وحده ملوَّنًا في الصفحة، فتعرف موضعه دون التباس");
+    var gd = el("button", "mq-rule"), gt = el("span", ""); gd.type = "button"; gd.id = "mqTjg";
+    gt.appendChild(el("b", "", "📖 دليل التجويد")); gt.appendChild(el("small", "", "معاني الألوان وشرح الأحكام")); gd.appendChild(gt);
+    gd.onclick = function () { sh.classList.remove("on"); bars(false); var b = document.getElementById("tjGuideBtn"); if (b) b.click(); };
+    sh.appendChild(gd);
     [[null, "كل الأحكام", ""]].concat(RULES).forEach(function (r) {
       var b = el("button", "mq-rule"), i = el("i", ""), t = el("span", ""); b.type = "button"; b.setAttribute("aria-pressed", SOLO === r[0] ? "true" : "false");
       if (r[0]) i.style.background = cols[r[0]];
@@ -1034,9 +1038,13 @@
       sh.appendChild(b);
     });
   }
+  function fillWay(sh) {
+    sheetHead(sh, "الطريقة", "كيف تحفظ وتراجع");
+    var t = document.getElementById("methodTpl"); if (t) sh.appendChild(t.content.cloneNode(true));
+  }
   function extras(cancelTap) {
     var menu = g("mqMnl");
-    [["mqFav", "محفوظاتي", "★", fillFavs], ["mqRul", "أحكام التجويد", "◉", fillRules]].forEach(function (d) {
+    [["mqWay", "الطريقة", "❂", fillWay], ["mqFav", "محفوظاتي", "★", fillFavs], ["mqRul", "أحكام التجويد", "◉", fillRules]].forEach(function (d) {
       var sh = el("div", "mq-sh"); sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", d[1]); sh.dir = "rtl"; ov.appendChild(sh);
       var b = el("button", "mq-mi"); b.type = "button"; b.id = d[0]; b.appendChild(el("i", "mq-gl", d[2])); b.appendChild(el("span", "", d[1]));
       b.onclick = function () { menuToggle(false); d[3](sh); showSheet(sh); }; menu.appendChild(b);
