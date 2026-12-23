@@ -321,7 +321,6 @@
   var SID = 0, T = null, CUR = null;
   var dead = function (sid) { return sid !== SID || !T; };
 
-  var GAPEM = .36;   /* المسافة الثابتة بين الكلمات في كل الأسطر (بالـ em) */
   var CSS = "#t-test .ik-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}" +
     "#t-test .ik-st{font-weight:700;margin:12px 0 4px;min-height:1.8em}" +
     "#t-test .ik-ay{font-family:'Amiri Quran','Amiri','Noto Naskh Arabic',serif;font-size:clamp(28px,7.5vw,40px);line-height:2.4;text-align:center;min-height:3em;padding:6px 4px}" +
@@ -435,13 +434,16 @@
     "@media(prefers-reduced-motion:reduce){#t-test .ik-gifted,#t-test .ik-gb,#t-test .ik-gp::after,#t-test .ik-gst,#t-test .ik-gt i,#t-test .ik-g2p::after,#t-test .ik-g2h,#t-test .ik-g2s,#t-test .ik-g2o{animation:none!important}#t-test .ik-opening .ik-gw{opacity:0;transition:opacity .3s}#t-test .ik-opening .ik-ph,#t-test .ik-opening .ik-rn{animation:none!important;clip-path:none!important}}" +
     "#t-test .ik-ay.mq{font-size:inherit;line-height:normal;text-align:initial;max-height:none;overflow:visible;min-height:0;padding:0}" +
     "#t-test .ik-ay.mq.ok .mushaf-frame{border-color:var(--ok)}#t-test .ik-ay.mq.bad .mushaf-frame{border-color:#d93025}" +
-    "#t-test .ikq .qline{justify-content:center!important;column-gap:" + GAPEM + "em!important}" +
-    "#t-test .ikq .ikg{display:block;line-height:1.6;padding:.05em .12em;border-radius:.22em;transition:background .1s,box-shadow .1s}" +
-    "#t-test .ikq .ikg.off{display:none}" +
-    "#t-test .ikq.rf{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;direction:rtl;column-gap:" + GAPEM + "em;row-gap:.35em}" +
-    "#t-test .ikq.rf .qline{display:contents!important}" +
+    "#t-test .ik-ay.mq{padding-inline:0}#t-test .ik-ay.mq .mushaf-sheet{border:0;border-radius:14px;padding:0}#t-test .ik-ay.mq .mushaf-frame{border:1.5px solid var(--pgline);border-radius:12px;box-shadow:none;padding:6px 3px 8px}" +
+    "#t-test .ikq .mq-l{display:flex;justify-content:space-between;align-items:center;column-gap:.22em;white-space:nowrap;direction:rtl;height:1.95em;line-height:1;font-family:var(--qf),'Amiri Quran',serif}" +
+    "#t-test .ikq .mq-l.c{justify-content:center;column-gap:.3em}#t-test .ikq .aya-t{display:contents}" +
+    "#t-test .ikq .mq-ban{display:flex;align-items:center;justify-content:center;height:2.2em;margin:.15em 0;border:2px solid var(--pgline);border-radius:.3em;font-size:.62em;line-height:1}" +
+    "#t-test .ikq .mq-ban b{font-weight:400;font-family:SurahNames;font-size:3em;line-height:.62;white-space:nowrap}" +
+    "#t-test .ikq .mq-bsm{display:flex;align-items:center;justify-content:center;height:2.1em;font-family:'Amiri Quran','Amiri',serif;font-size:.62em;line-height:1}" +
+    "#t-test .ikq .ikg{display:block;flex:none;border-radius:.22em;transition:background .1s,box-shadow .1s}" +
+    "#t-test .ikq .ikg.off{visibility:hidden}" +
     "#t-test .ikq .ikg i{display:block;font-style:normal}" +
-    "#t-test .ikq .ikg:not(.on):not(.off){min-width:.55em;min-height:1.2em;background:var(--acc2,#e3edff);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 38%,transparent)}#t-test .ikq .ikg:not(.on) i{opacity:0}" +
+    "#t-test .ikq .ikg:not(.on):not(.off){background:var(--acc2,#e3edff);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 38%,transparent)}#t-test .ikq .ikg:not(.on) i{opacity:0}" +
     "#t-test .ikq .ikg:not(.on).nx{animation:ikNx 1.4s ease-in-out infinite}" +
     "#t-test .ikq .ikg.on i{animation:ikIn .15s ease-out both}" +
     "#t-test .ikq .ikg.on.x{background:rgba(217,48,37,.16);box-shadow:0 0 0 1.5px rgba(217,48,37,.65)}" +
@@ -758,9 +760,21 @@
       return a.every(Boolean);
     });
   }
+  function LY() { var c = C(); return c && c.layout ? c.layout() : null; }
+  /* صفحات «مصحفي» (بتخطيطه المختار) التي تقع فيها الآيات المطلوبة */
   function pagesFor(k1, cnt) {
-    var out = [], p; if (!D) return out;
-    for (p = D.pw[D.as[k1]]; p <= D.pw[D.ae[k1 + cnt - 1] - 1]; p++) out.push(p);
+    var out = [], p, Y = D && LY(); if (!Y) return out;
+    for (p = Y.pageOfWord(D.as[k1]); p <= Y.pageOfWord(D.ae[k1 + cnt - 1] - 1); p++) out.push(p);
+    return out;
+  }
+  /* خطوط الكلمات في تلك الصفحات */
+  function fontPages(pgs) {
+    var out = [], Y = LY(), seen = {};
+    function add(p) { if (p && !seen[p]) { seen[p] = 1; out.push(p); } }
+    pgs.forEach(function (pg) {
+      var w, end = pg < 604 ? Y.X.ps[pg] : D.V.W.length;
+      add(pg); for (w = Y.X.ps[pg - 1]; w < end; w++) add(D.pw[w]);
+    });
     return out;
   }
   function wordAy() {   /* رقم الآية لكل كلمة في المصحف */
@@ -771,38 +785,29 @@
   }
   function palette(pgs, ref) {
     var rs = getComputedStyle(ref), ink = rs.getPropertyValue("--ink").trim() || "#111", map = { 0: ink }, oc = [], css = "", r, i, col, st = $("ikPal"),
-      plain = !!(G.tjState && G.tjState.hideColors);
+      plain = !!(LY() || {}).plain;
     for (r in PALI) { col = plain ? ink : (rs.getPropertyValue("--tj-" + r).trim() || ink); PALI[r].forEach(function (ix) { map[ix] = col; }); }
     for (i in map) oc.push(i + " " + map[i]);
     pgs.forEach(function (p) { css += "@font-palette-values --ikq" + p + "{font-family:QPC" + p + ";base-palette:0;override-colors:" + oc.join(",") + "}"; });
     if (!st) { st = document.createElement("style"); st.id = "ikPal"; document.head.appendChild(st); }
     st.textContent = css;
   }
-  /* ملاءمة عرض أطول سطر لعرض الصفحة (كما في المصحف) ثم إخفاء الأسطر التي لا تخص الأسئلة */
+  /* مقاس «مصحفي» نفسه: يُضبط الخط على أطول سطر في الصفحة كلها، ثم تُخفى الأسطر التي لا تخص الأسئلة */
   function fit(tx) {
     if (!tx || !tx.isConnected) return;
-    var cs = getComputedStyle(tx), W = tx.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), mx = 0, lines = tx.querySelectorAll(".qline");
+    var cs = getComputedStyle(tx), W = tx.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     if (W <= 0) return;
-    tx.classList.remove("rf");
-    [].forEach.call(lines, function (l) { l.style.display = ""; });
-    tx.style.fontSize = "40px";
-    [].forEach.call(lines, function (l) {
-      var w = 0, n = 0; [].forEach.call(l.querySelectorAll(".qw:not(.off)"), function (x) { w += x.getBoundingClientRect().width; n++; });
-      if (n) { w += (n - 1) * GAPEM * 40; if (w > mx) mx = w; }
+    [].forEach.call(tx.querySelectorAll(".ik-pg"), function (page) {
+      var mx = 0, rows = page.children;
+      [].forEach.call(rows, function (l) { l.style.display = ""; });
+      page.style.fontSize = "40px";
+      [].forEach.call(page.querySelectorAll(".mq-l"), function (l) {
+        var w = 0, n = 0; [].forEach.call(l.querySelectorAll(".qw"), function (x) { w += x.getBoundingClientRect().width; n++; });
+        if (n) { w += (n - 1) * .22 * 40; if (w > mx) mx = w; }
+      });
+      if (mx) page.style.fontSize = Math.min(40 * W / mx, 64).toFixed(2) + "px";
+      [].forEach.call(rows, function (l) { if (l.getAttribute("data-r") !== "1") l.style.display = "none"; });
     });
-    var fs = mx ? Math.min(40 * W / mx, 84) : 40;
-    tx.style.fontSize = fs.toFixed(2) + "px";
-    /* حارس: إن بقي سطر أعرض من الصفحة (قياس بخط غير فعّال بعد) صغّر الخط حتى يتسع */
-    var t = 0, over;
-    while (t++ < 4) {
-      over = 0; [].forEach.call(lines, function (l) { var r = l.scrollWidth / Math.max(1, l.clientWidth); if (r > over) over = r; });
-      if (over <= 1.005) break;
-      fs = fs / over * .99; tx.style.fontSize = fs.toFixed(2) + "px";
-    }
-    /* المقطع الطويل (أسطر كثيرة) يصغّر خط الأسطر المصحفية: نكتفي بحجم مقروء ونُسيل الكلمات على أسطر جديدة بدل التصغير */
-    var target = Math.max(30, Math.min(44, W / 9.5));
-    if (fs < target) { tx.classList.add("rf"); tx.style.fontSize = target.toFixed(2) + "px"; }
-    [].forEach.call(lines, function (l) { if (l.getAttribute("data-r") !== "1") l.style.display = "none"; });
   }
   /* لا يُقاس الخط إلا بعد أن يصبح خط الصفحة فعّالًا، وإلا يُقاس بخط بديل أضيق فيخرج النص كبيرًا ومتداخلًا */
   function fitSoon(tx, pgs) {
@@ -816,39 +821,47 @@
   }
   /* العرض المصحفي: كل كلمة تقابلها كلمة من خط الصفحة، وتنكشف بحسب تقدّم القارئ */
   function mushView(P, k1, cnt, box, pgs) {
-    var V = D.V, wa = wordAy(), items = [], h = "", dsp = [], tx;
+    var wa = wordAy(), Y = LY(), items = [], dsp = [], tx, all = document.createElement("div"), fp = fontPages(pgs);
     P.ends.forEach(function (e, ix) {
       var off = ix ? P.ends[ix - 1] : 0;
       dsp.push(P.disp.filter(function (x) { return !x.mark && x.a >= off && x.b <= e; }));
     });
     pgs.forEach(function (pg) {
-      var L = V.L[pg - 1], id = D.pst[pg - 1], mxw = Math.max.apply(null, L);
-      L.forEach(function (v) {
-        if (v <= 0) return;
-        var end = id + v, last = end - 1, kl = wa[last], inr = false, row = "", w, k, g, j, ix, d, m, isM, on, center;
-        for (w = id; w < end; w++) {
-          k = wa[w]; isM = w === D.ae[k] - 1; on = k >= k1 && k < k1 + cnt;
-          if (!on) { row += '<span class="qw ikg off"><i>' + V.W[w] + "</i></span>"; continue; }
-          inr = true; ix = k - k1; d = dsp[ix];
-          if (isM) items.push({ thr: P.ends[ix], a: 0, b: 0, mark: true });
+      var page = document.createElement("div"), w = Y.X.ps[pg - 1], head = [];
+      page.className = "ik-pg"; page.style.setProperty("--qf", "QPC" + pg);
+      page.innerHTML = Y.html(pg);
+      [].forEach.call(page.children, function (line) {
+        if (!/\bmq-l\b/.test(line.className)) { if (!/\bmq-e\b/.test(line.className)) head.push(line); return; }
+        /* لوحة السورة والبسملة تظهران حين تبدأ الأسئلة من أول السورة */
+        if (w === D.as[k1] && D.a[k1] === 1) head.forEach(function (h) { h.setAttribute("data-r", "1"); });
+        head = [];
+        [].forEach.call(line.querySelectorAll(".qw"), function (el) {
+          var k = wa[w], isM = w === D.ae[k] - 1, ix = k - k1, d, g, j, m, i = document.createElement("i");
+          while (el.firstChild) i.appendChild(el.firstChild);
+          el.appendChild(i);
+          el.classList.add("ikg"); el.style.fontPalette = "--ikq" + D.pw[w];
+          if (!el.style.fontFamily && D.pw[w] !== pg) el.style.fontFamily = "QPC" + D.pw[w];
+          if (k < k1 || k >= k1 + cnt) el.classList.add("off");
           else {
-            if (!d.length) throw new Error("no words");
-            g = D.ae[k] - D.as[k] - 1; j = w - D.as[k];
-            m = d.length === g ? j : Math.min(d.length - 1, Math.floor((j + .5) * d.length / g));
-            items.push({ thr: d[m].b, a: d[m].a, b: d[m].b, mark: false });
+            line.setAttribute("data-r", "1");
+            if (isM) { el.classList.add("aya-num"); items.push({ thr: P.ends[ix], a: 0, b: 0, mark: true, el: el }); }
+            else {
+              d = dsp[ix]; if (!d.length) throw new Error("no words");
+              g = D.ae[k] - D.as[k] - 1; j = w - D.as[k];
+              m = d.length === g ? j : Math.min(d.length - 1, Math.floor((j + .5) * d.length / g));
+              items.push({ thr: d[m].b, a: d[m].a, b: d[m].b, mark: false, el: el });
+            }
           }
-          row += '<span class="qw ikg' + (isM ? " aya-num" : "") + '" data-q="' + (items.length - 1) + '"><i>' + V.W[w] + "</i></span>";
-        }
-        center = pg < 3 || (D.ae[kl] - 1 === last && D.a[kl] === V.SU[D.s[kl] - 1] && v <= mxw * .6);
-        h += '<div class="qline' + (center ? " c" : "") + '" data-r="' + (inr ? 1 : 0) + '" style="font-family:QPC' + pg + ",'Amiri Quran',serif;font-palette:--ikq" + pg + '">' + row + "</div>";
-        id = end;
+          w++;
+        });
       });
+      all.appendChild(page);
     });
     box.className = "ik-ay mq";
-    box.innerHTML = '<div class="mushaf-sheet"><div class="mushaf-frame"><div class="mushaf-text ikq">' + h + "</div></div></div>";
+    box.innerHTML = '<div class="mushaf-sheet"><div class="mushaf-frame"><div class="mushaf-text ikq"></div></div></div>';
     tx = box.querySelector(".ikq");
-    [].forEach.call(tx.querySelectorAll("[data-q]"), function (e) { items[+e.getAttribute("data-q")].el = e; });
-    palette(pgs, tx); fitSoon(tx, pgs);
+    while (all.firstChild) tx.appendChild(all.firstChild);
+    palette(fp, tx); fitSoon(tx, fp);
     return items;
   }
   /* الاحتياط إن تعذّر خط الصفحة: النص العادي */
@@ -864,7 +877,7 @@
   var VT = 0;
   function showView(P, k1, cnt, items0) {
     var box = $("ikAy"); if (!box) return Promise.resolve(items0 || []);
-    var pgs = pagesFor(k1, cnt), items = items0 || [], ready = fonts(pgs), tok = ++VT;
+    var pgs = pagesFor(k1, cnt), fp = pgs.length ? fontPages(pgs) : [], items = items0 || [], ready = fonts(fp), tok = ++VT;
     function put(arr) { items.length = 0; Array.prototype.push.apply(items, arr); }
     function swap() {
       var b = $("ikAy"); if (tok !== VT || !b || !D || b.classList.contains("ok") || b.classList.contains("bad")) return;
@@ -878,7 +891,7 @@
       put(textView(P, box));
       if (r === "late" && D) ready.then(function (ok) {
         if (ok) return swap();
-        wait(1500).then(function () { return fonts(pgs); }).then(function (ok2) { if (ok2) swap(); });   /* إعادة محاولة تحميل الخط مرة */
+        wait(1500).then(function () { return fonts(fp); }).then(function (ok2) { if (ok2) swap(); });   /* إعادة محاولة تحميل الخط مرة */
       });
       return items;
     });
@@ -1096,7 +1109,7 @@
     var first = CFG.na && CFG.sh === "first", from = first ? pr.k : pr.k + 1;   /* مع الكلمة الأولى يقرأ الآية نفسها من أولها */
     $("ikQ").textContent = "";
     for (d = first ? 0 : 1; d <= pr.len; d++) keys.push(keyOf(pr.k + d));
-    fonts(pagesFor(from, keys.length)).catch(function () {});
+    fonts(fontPages(pagesFor(from, keys.length))).catch(function () {});
     if (T.til) G.MTilawa.load().catch(function () {});   /* تجهيز خطوط الصفحات أثناء تلاوة الآية، فتظهر الخانات المخفية فور انتهاء الشيخ */
     dbg("play start " + keyOf(pr.k) + " reciter=" + CFG.r + " engine=" + CFG.e);
     var dw = setInterval(function () { if (dead(sid)) return clearInterval(dw); if (AU) dbg("audio t=" + AU.currentTime.toFixed(1) + "/" + (+AU.duration || 0).toFixed(1) + " paused=" + AU.paused + " ready=" + AU.readyState + " err=" + (AU.error && AU.error.code)); }, 3000);

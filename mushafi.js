@@ -9,7 +9,7 @@
   function num(n) { n = String(n); return EN ? n : n.replace(/\d/g, function (d) { return AD.charAt(+d); }); }
 
   var TX = {
-    ar: { menu: "القائمة", fill: "ملء الشاشة بلا فراغات", lay: "تخطيط المصحف وترتيب الصفحات", layA: "الأساسي", layB: "مصحف المدينة ١٤٠٥هـ (١٥ سطرًا)", layNote: "يغيّر توزيع الكلمات على الأسطر وحدود بعض الصفحات. نص الآيات واحد في الاثنين.", seg1: "قرآني", seg2: "مصحفي", back: "رجوع", search: "بحث", settings: "الإعدادات", juz: "الجزء", page: "صفحة", ayah: "آية",
+    ar: { menu: "القائمة", fill: "ملء الشاشة بلا فراغات", lay: "تخطيط المصحف وترتيب الصفحات", layA: "الأساسي", layB: "مصحف المدينة ١٤٠٥هـ (١٥ سطرًا)", layC: "مصحف الأحكام (أسماء التجويد فوق الكلمات)", layNote: "يغيّر توزيع الكلمات على الأسطر وحدود بعض الصفحات. نص الآيات واحد في الاثنين.", seg1: "قرآني", seg2: "مصحفي", back: "رجوع", search: "بحث", settings: "الإعدادات", juz: "الجزء", page: "صفحة", ayah: "آية",
       title: "المصحف", zin: "تكبير", zout: "تصغير", zreset: "إعادة الحجم الأصلي", sTitle: "إعدادات المصحف", colors: "ألوان التجويد", bg: "خلفية الصفحة", paper: "ورقي", white: "أبيض", night: "ليلي", black: "أسود",
       view: "عرض الصفحة", full: "كاملة على الشاشة", scroll: "ملء العرض", info: "إظهار رأس الصفحة وتذييلها", awake: "إبقاء الشاشة مضيئة", reset: "إعادة الضبط", done: "تم",
       ph: "ابحث عن كلمة في القرآن…", res: "نتيجة", more: "عرض المزيد", none: "لا توجد نتائج", min: "اكتب حرفين على الأقل", prep: "جارٍ تجهيز البحث…",
@@ -19,7 +19,7 @@
       green: "أخضر", gold: "ذهبي", blue: "أزرق", brown: "بني", cream: "ورقي", sand: "بيج", mint: "أخضر فاتح", gray: "رمادي",
       noteQ: "قرآني: للمراجعة والحفظ والتسميع، بألوان التجويد ومهامك اليومية.", noteM: "مصحفي: للقراءة فقط، صفحة كاملة على الشاشة مع بحث وإعدادات.",
       autoTurn: "قلب الصفحة تلقائيًا عند إنهاء القراءة", turning: "ننتقل إلى الصفحة التالية…", tilReady: "المحرك جاهز. اضغط الميكروفون للبدء.", mRead: "قراءة", mStudy: "حفظ", mReview: "مراجعة", mTasmee: "تسميع", today: "مهام اليوم", guide: "دليل التجويد", goto: "الانتقال إلى", hifzPos: "موضع حفظي", rvPos: "موضع مراجعتي", lastRead: "آخر قراءة", go: "اذهب", pageNo: "رقم الصفحة", rep: "التكرار", repAdd: "+١ تكرار", repHint: "كرّر الصفحة ٩ مرات للحفظ", repDone: "اكتملت ٩ تكرارات", ayah: "آية", robotDef: "المسمّع الآلي", micHintF: "اضغطي الميكروفون وسمّعي من حفظك",  showAll: "أظهر الكل", hideAll: "أخفِ الكل", nextAya: "الآية التالية", revealPage: "اكشف", okBtn: "بلا خطأ", badBtn: "أخطأت", lastTas: "آخر تسميع", tasOk: "بلا خطأ", tasBad: "بأخطاء", mic: "ابدأ", micStop: "إيقاف", from: "ابدأ من", anyPos: "اقرأ من أي موضع في الصفحة وسأتابعك من حيث تبدأ…", micHint: "اضغط الميكروفون وسمّع من حفظك", listening: "أسمعك… ", words: "كلمة", errs: "أخطاء", stopped: "تم الإيقاف", doneOk: "أحسنت! أتممت الصفحة بلا أخطاء ✓", doneErr: "أتممت الصفحة، وعدد الأخطاء: %n", noSR: "متصفحك لا يدعم التعرّف على الصوت. جرّب Chrome، أو استخدم التسميع اليدوي.", micDenied: "لم يُسمح باستخدام الميكروفون. فعّله من إعدادات المتصفح.", srErr: "تعذّر التعرّف على الصوت. تحقق من الإنترنت، أو نزّل محرك التسميع الذكي من «الإعدادات» ليعمل بلا إنترنت.", prepText: "جارٍ تجهيز النص…", textFail: "تعذّر تحميل نص القرآن اللازم للتسميع الآلي.", finStudy: "أنهيت حفظي", finReview: "أنهيت مراجعتي", finTasmee: "أنهيت تسميعي", wPart: "كم أنهيت؟", wRead: "قراءة", wAuto: "مع المسمّع الآلي", wTitle: "ورد اليوم", wFin: "أنهيت وردي", wUndo: "إلغاء", wDone: "سُجّل وردك اليوم", wLast: "أتممت صفحات وردك — اضغط «أنهيت وردي»", wHint: "اقرأ بصوتك وسأتابعك كلمةً كلمة", wGo: "اذهب إلى وردي", wPg: "صفحة", wOf: "من", wMap: "خريطة الحصاد", wMore: "متابعة القراءة", wSec: "وردك الموسمي", finUndo: "إلغاء", yourSec: "هذا قسمك الحالي", optional: "اختياري", recorded: "سُجّل", dayDone: "وأنهيت يومك كاملًا 🎉", noPlan: "لم تضبط موضع حفظك بعد، فلا توجد مهام لليوم.", taskRead: "اقرأ", taskReview: "راجع", taskTasmee: "سمّع", taskAuto: "آلي", kahfSet: "تذكير سورة الكهف كل جمعة", kahfT: "جمعة مباركة", kahfH: "قال ﷺ: «مَنْ قَرَأَ سُورَةَ الْكَهْفِ يَوْمَ الْجُمُعَةِ أَضَاءَ لَهُ مِنَ النُّورِ مَا بَيْنَ الْجُمُعَتَيْنِ»", kahfSrc: "رواه الحاكم والبيهقي وصححه الألباني", kahfGo: "اقرأها الآن", kahfLater: "لاحقًا" },
-    en: { menu: "Menu", fill: "Fill the screen (no gaps)", lay: "Mushaf layout and page order", layA: "Default", layB: "Madinah Mushaf (1405 AH), 15 lines", layNote: "Changes how words are split into lines and where some pages begin. The verse text is the same in both.", seg1: "Quran", seg2: "My Mushaf", back: "Back", search: "Search", settings: "Settings", juz: "Juz", page: "Page", ayah: "Verse",
+    en: { menu: "Menu", fill: "Fill the screen (no gaps)", lay: "Mushaf layout and page order", layA: "Default", layB: "Madinah Mushaf (1405 AH), 15 lines", layC: "Tajweed rule names above words", layNote: "Changes how words are split into lines and where some pages begin. The verse text is the same in both.", seg1: "Quran", seg2: "My Mushaf", back: "Back", search: "Search", settings: "Settings", juz: "Juz", page: "Page", ayah: "Verse",
       title: "Mushaf", zin: "Zoom in", zout: "Zoom out", zreset: "Reset zoom", sTitle: "Mushaf settings", colors: "Tajweed colours", bg: "Page background", paper: "Paper", white: "White", night: "Night", black: "Black",
       view: "Page view", full: "Whole page", scroll: "Full width", info: "Show page header and footer", awake: "Keep screen on", reset: "Reset", done: "Done",
       ph: "Search a word in the Quran…", res: "results", more: "Show more", none: "No results", min: "Type at least two letters", prep: "Preparing search…",
@@ -315,8 +315,91 @@
     return { used: j - from, ev: ev };
   };
 
-  if (!NODE) G.MushafiCore = { Engine: Engine, wsim: wsim, wsimP: wsimP, tokenize: tokenize, norm: norm };   /* المحرّك نفسه يستعمله «اختباري» فيتساوى الإصغاء في الاثنين */
-  if (NODE) { module.exports = { Engine: Engine, buildE: buildE, wsim: wsim, wsimP: wsimP, tokenize: tokenize, norm: norm, makeIndex: makeIndex, pageOfAyah: pageOfAyah, surahOfPage: surahOfPage, surahName: surahName, pageHTML: pageHTML, rowsOf: rowsOf, buildSearch: buildSearch, search: search, hitTokens: hitTokens, juzOf: juzOf, juzStart: juzStart }; return; }
+  /* ===== أسماء أحكام التجويد («مصحف الأحكام») — رواية حفص، تُستخرج بقواعد من ضبط النص العثماني ===== */
+/* آيات يختلف فيها عدد كلمات النص عن كلمات الخط: s = كلمة في النص يقابلها رسمان، m = كلمتان في النص يقابلهما رسم واحد */
+var TJFIX = { "2:72": ["m", 3], "15:7": ["s", 0], "27:20": ["s", 3], "36:22": ["s", 0], "37:130": ["m", 2], "37:164": ["s", 0], "41:47": ["s", 24] };
+var TJ_MARK = /[\u064B-\u065F\u0670\u06D6-\u06ED]/, TJ_HAMZA = /[\u0621-\u0626\u0654\u0655]/;
+function tjLetters(w) {   /* الحروف مع علاماتها؛ الهمزة المحمولة على التطويل حرف مستقل */
+  var out = [], i, c;
+  for (i = 0; i < w.length; i++) {
+    c = w[i];
+    if (c === "\u0654" && (w[i - 1] === "\u0640" || !out.length || /[\u064E-\u0650\u0670\u06E1]/.test(out[out.length - 1].m))) out.push({ c: "\u0621", m: "" });
+    else if (/[\u0621-\u063A\u0641-\u064A\u0671]/.test(c)) out.push({ c: c, m: "" });
+    else if (c === "\u06E5" || c === "\u06E6") out.push({ c: c, m: "", small: true });
+    else if (c === "\u0640") continue;
+    else if (out.length && TJ_MARK.test(c)) out[out.length - 1].m += c;
+  }
+  return out;
+}
+function tjIsHamza(l) { return !!l && (TJ_HAMZA.test(l.c) || /[\u0654\u0655]/.test(l.m)); }
+/* words: كلمات الآية. يُرجع لكل كلمة قائمة أسماء أحكامها */
+function tajweedOfAyah(words, key) {
+  var L = words.map(tjLetters), res = words.map(function () { return []; });
+  var muq = /^(1?[0-9]+):1$/.test(key || "") && L[0] && L[0].length <= 5 && /\u0653/.test(words[0]) && !/[\u064B-\u0651]/.test(words[0]) || key === "42:2" || key === "27:1" || key === "36:1" || key === "68:1" || key === "20:1";
+  function add(w, t) { if (res[w].indexOf(t) < 0) res[w].push(t); }
+  L.forEach(function (ls, w) {
+    var i, l, nx, nw, j, tan, noon, meem, bare, first = w === 0 && muq;
+    for (i = 0; i < ls.length; i++) {
+      l = ls[i];
+      /* الحرف التالي: في الكلمة نفسها أو أول الكلمة التي بعدها */
+      nw = w; j = i + 1;
+      tan = /[\u064B-\u064D\u0656\u0657\u065E]/.test(l.m);
+      if (tan) while (j < ls.length && (ls[j].c === "\u0627" || ls[j].c === "\u0649") && !/[\u064E-\u0650]/.test(ls[j].m)) j++;
+      if (j >= ls.length) { nw = w + 1; j = 0; }
+      nx = L[nw] && L[nw][j];
+      /* المدود */
+      if (/\u0653/.test(l.m)) {
+        var after = ls[i + 1], k2 = i + 1;
+        while (after && (after.c === "\u0627" || after.c === "\u0648") && !/[\u064B-\u0651\u0653\u06E1]/.test(after.m)) after = ls[++k2];
+        if (first) add(w, "مد لازم");
+        else if (i <= 2 && /^(?:وَ)?(?:يَـٰٓ|هَـٰٓ)/.test(words[w])) add(w, "مد منفصل");
+        else if (after && tjIsHamza(after)) add(w, "مد متصل");
+        else if (after && (/\u0651/.test(after.m) || /[\u0652\u06E1]/.test(after.m))) add(w, "مد لازم");
+        else if (tjIsHamza(l)) add(w, "مد متصل");
+        else if (!after && L[w + 1] && tjIsHamza(L[w + 1][0])) add(w, "مد منفصل");
+        else if (!after && !L[w + 1]) add(w, "مد منفصل");
+        else if (after) add(w, "مد لازم");
+      }
+      if (first) continue;
+      bare = !/[\u064B-\u0652\u0656\u0657\u065E\u06E1]/.test(l.m);
+      /* غنة المشدد */
+      if ((l.c === "\u0646" || l.c === "\u0645") && /\u0651/.test(l.m)) add(w, "غنة");
+      /* النون الساكنة والتنوين */
+      noon = l.c === "\u0646" && !/\u0651/.test(l.m) && (/\u06E1/.test(l.m) || (bare && !/[\u06DF\u06E0]/.test(l.m)));
+      if ((noon || tan || /[\u06E2\u06ED]/.test(l.m)) && nx && nx.c !== "\u0671" && !/\u06DC/.test(l.m) && !(key === "75:27" && noon)) {
+        if (/[\u06E2\u06ED]/.test(l.m) || nx.c === "\u0628") add(w, "إقلاب");
+        else if (tjIsHamza(nx) || /[\u0622\u0647\u0639\u062D\u063A\u062E]/.test(nx.c)) add(w, "إظهار");
+        else if (/[\u064A\u0646\u0645\u0648]/.test(nx.c)) add(w, nw === w || key === "36:1" || key === "68:1" ? "إظهار مطلق" : "إدغام بغنة");
+        else if (/[\u0644\u0631]/.test(nx.c)) add(w, "إدغام بلا غنة");
+        else add(w, "إخفاء");
+      }
+      /* الميم الساكنة */
+      meem = l.c === "\u0645" && !/\u0651/.test(l.m) && !/[\u06E2\u06ED]/.test(l.m) && (/\u06E1/.test(l.m) || bare);
+      if (meem && nx) add(w, nx.c === "\u0628" ? "إخفاء شفوي" : nx.c === "\u0645" ? "إدغام شفوي" : "إظهار شفوي");
+      /* القلقلة: ساكن في الوصل، أو آخر الآية عند الوقف */
+      if (/[\u0642\u0637\u0628\u062C\u062F]/.test(l.c)) {
+        var lastL = w === L.length - 1 && i === ls.length - 1;
+        if (/\u06E1/.test(l.m) || (lastL && !/[\u064B\u0657]/.test(l.m))) add(w, "قلقلة");
+      }
+    }
+    /* المد العارض للسكون عند الوقف على آخر الآية */
+    if (w === L.length - 1 && ls.length > 1 && !muq) {
+      var p = ls[ls.length - 2], q = ls[ls.length - 3], z = ls[ls.length - 1];
+      if (q && !/[\u0651\u06E1]/.test(p.m.replace(/\u0651/, "")) && !/[\u064E-\u0650\u0651]/.test(p.m) && !/\u0653/.test(p.m) && !/[\u0627\u0649]/.test(z.c) &&
+          ((p.c === "\u0627" && /\u064E/.test(q.m)) || (p.c === "\u0648" && /\u064F/.test(q.m)) || (p.c === "\u064A" && /\u0650/.test(q.m)))) add(w, "مد عارض");
+    }
+  });
+  return res;
+}
+/* أحكام الآية مرتّبة على كلمات الخط (n = عددها) */
+function tajweedForGlyphs(text, key, n) {
+  var words = String(text || "").split(/\s+/).filter(function (x) { return /[\u0621-\u064A\u0671]/.test(x); });
+  var r = tajweedOfAyah(words, key), f = TJFIX[key];
+  if (f) { if (f[0] === "s") r.splice(f[1], 0, []); else r.splice(f[1], 2, r[f[1]].concat(r[f[1] + 1])); }
+  return r.length === n ? r : null;
+}
+if (!NODE) G.MushafiCore = { Engine: Engine, wsim: wsim, wsimP: wsimP, tokenize: tokenize, norm: norm };   /* المحرّك نفسه يستعمله «اختباري» فيتساوى الإصغاء في الاثنين */
+  if (NODE) { module.exports = { tajweedForGlyphs: tajweedForGlyphs, Engine: Engine, buildE: buildE, wsim: wsim, wsimP: wsimP, tokenize: tokenize, norm: norm, makeIndex: makeIndex, pageOfAyah: pageOfAyah, surahOfPage: surahOfPage, surahName: surahName, pageHTML: pageHTML, rowsOf: rowsOf, buildSearch: buildSearch, search: search, hitTokens: hitTokens, juzOf: juzOf, juzStart: juzStart }; return; }
 
   /* ===== 2) الواجهة ===== */
   var D = document, QV = G.QV4;
@@ -336,6 +419,13 @@
     return QV2;
   }
   function altLay() { return QV !== QV0; }
+/* «اختباري» يرسم صفحته من هنا: التخطيط المختار في «مصحفي» نفسه وبالرسّام نفسه */
+G.MushafiCore.layout = function () {
+  var st = {}; try { st = JSON.parse(localStorage.getItem("mshf_set") || "{}") || {}; } catch (e) {}
+  var q = layoutQV(st.y ? 1 : 0), x = makeIndex(q);
+  return { X: x, plain: st.c === 0, pageOfWord: function (w) { return pageOfWord(x, w); },
+    html: function (pg) { var keep = QV; QV = q; try { return pageHTML(q, x, pg); } finally { QV = keep; } } };
+};
   /* صفحات الخط الأخرى التي تحتاجها كلمات هذه الصفحة في التخطيط الثاني (حيث تختلف حدود الصفحات) */
   function foreignPages(pg) {
     if (!altLay()) return [];
@@ -368,7 +458,7 @@
 
   var S = { fw: 0, c: 1, m: "full", i: 1, w: 0, k: 1, t: 1, y: 0, h: 1 };
   function loadSet() {
-    try { var r = JSON.parse(localStorage.getItem("mshf_set") || "null"); if (r) { if (r.c === 0 || r.c === 1) S.c = r.c; if (r.m === "full" || r.m === "scroll") S.m = r.m; if (r.i === 0 || r.i === 1) S.i = r.i; if (r.w === 0 || r.w === 1) S.w = r.w; if (r.k === 0 || r.k === 1) S.k = r.k; if (r.t === 0 || r.t === 1) S.t = r.t; if (r.y === 0 || r.y === 1) S.y = r.y; if (r.h === 0 || r.h === 1) S.h = r.h; } } catch (e) {}
+    try { var r = JSON.parse(localStorage.getItem("mshf_set") || "null"); if (r) { if (r.c === 0 || r.c === 1) S.c = r.c; if (r.m === "full" || r.m === "scroll") S.m = r.m; if (r.i === 0 || r.i === 1) S.i = r.i; if (r.w === 0 || r.w === 1) S.w = r.w; if (r.k === 0 || r.k === 1) S.k = r.k; if (r.t === 0 || r.t === 1) S.t = r.t; if (r.y === 0 || r.y === 1 || r.y === 2) S.y = r.y; if (r.h === 0 || r.h === 1) S.h = r.h; S.tj = r.tj === 1 ? 1 : 0; } } catch (e) {}
     var q = layoutQV(S.y); if (q !== QV) { QV = q; X = null; AU.eng = null; }
   }
   function saveSet() { try { localStorage.setItem("mshf_set", JSON.stringify(S)); } catch (e) {} }
@@ -396,6 +486,9 @@
     ".mq-l{display:flex;justify-content:space-between;align-items:center;column-gap:.22em;white-space:nowrap;direction:rtl;height:100%;line-height:1}",
     ".mq-l.c{justify-content:center;column-gap:.3em}",
     ".mq-pg .aya-t{display:contents}.mq-pg .qw{display:block}",
+    ".mq-pg .qw[data-tj]::after{content:attr(data-tj);position:absolute;bottom:100%;left:50%;transform:translate(-50%,-1.5em);white-space:pre;text-align:center;font:700 .27em/1.05 Cairo,Tahoma,sans-serif;color:var(--tjl);-webkit-text-stroke:0;pointer-events:none}",
+    ".mq-pg.mq-tjm .mq-l{align-items:flex-end;box-sizing:border-box;padding-bottom:.08em}",
+    ".mq-pg .qw{position:relative}.mq-pg .mq-tj{position:absolute;bottom:88%;left:50%;transform:translateX(-50%);font:700 .22em/1.2 Cairo,Tahoma,sans-serif;font-style:normal;white-space:nowrap;color:var(--mq-ink);opacity:.8;-webkit-text-stroke:0}",
     ".mq-pg .mq-hlw{background:var(--mq-hl);box-shadow:0 0 0 .11em var(--mq-hl);border-radius:.15em}",
     ".mq-ban{display:flex;align-items:center;justify-content:center;align-self:center;height:80%;border:2px solid var(--mq-fr,var(--mq-acc));border-radius:.3em;background:linear-gradient(90deg,transparent,var(--mq-hl) 50%,transparent);font-family:'Amiri Quran','Amiri',serif;font-size:.62em;line-height:1}",
     ".mq-ban b{font-weight:400;font-family:SurahNames;font-size:3em;line-height:.62;white-space:nowrap}",
@@ -592,14 +685,84 @@
   }
 
   function segH(id, items) { return '<div class="mq-sg" id="' + id + '">' + items.map(function (o) { return '<button type="button" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join("") + '</div>'; }
+  /* ===== أسماء أحكام التجويد فوق الكلمات (حفص)، تُستخرج من رسم نص المصحف نفسه ===== */
+function tjNames(words) {
+  var LET = /[\u0621-\u064A\u0671]/, HZ = "ءأإؤئ\u0654\u0655", TW = /[\u064B-\u064D\u0656\u0657\u065E]/;
+  function units(w) {   /* كل حرف مع حركاته */
+    var u = [], i, c;
+    for (i = 0; i < w.length; i++) { c = w[i]; if (LET.test(c) && c !== "\u0640") u.push({ c: c, m: "" }); else if (u.length) u[u.length - 1].m += c; }
+    return u;
+  }
+  var U = words.map(units);
+  return U.map(function (u, i) {
+    var out = [], nx = U[i + 1] && U[i + 1][0], muq = !/[\u064B-\u0652\u06E1\u0656\u0657\u065E]/.test(words[i]);
+    function add(n) { if (out.indexOf(n) < 0) out.push(n); }
+    function hamza(x) { return !!x && (HZ.indexOf(x.c) >= 0 || x.c === "آ" || /[\u0654\u0655]/.test(x.m)); }
+    function noon(x) {   /* حكم النون الساكنة والتنوين بحسب الحرف التالي */
+      if (!x || x.c === "\u0671") return;
+      if (hamza(x) || "هعحغخ".indexOf(x.c) >= 0) add("إظهار");
+      else if ("ينمو".indexOf(x.c) >= 0) add("إدغام بغنة");
+      else if ("لر".indexOf(x.c) >= 0) add("إدغام");
+      else if (x.c === "ب") add("إقلاب");
+      else if (x.c !== "ا") add("إخفاء");
+    }
+    u.forEach(function (x, k) {
+      var n = u[k + 1], last = k === u.length - 1, rest = u.slice(k + 1).every(function (y) { return (y.c === "ا" || y.c === "ى") && !/[\u064E-\u0650]/.test(y.m); });
+      if (/\u0653/.test(x.m)) {
+        if (muq) add("مدّ لازم");
+        else if (n && /\u0651/.test(n.m) || n && /\u06E1/.test(n.m)) add("مدّ لازم");
+        else if (hamza(n)) add(k <= 1 && /^[يه]\u064E?[\u0640]?\u0670/.test(words[i]) ? "مدّ منفصل" : "مدّ متصل");
+        else if (rest && hamza(nx)) add("مدّ منفصل");
+        else if (hamza(x)) add("مدّ متصل");
+      }
+      if (muq) return;
+      if ((x.c === "ن" || x.c === "م") && /\u0651/.test(x.m)) add("غنّة");
+      if (TW.test(x.m)) { if (/[\u06E2\u06ED]/.test(x.m)) add("إقلاب"); else if (rest) noon(nx); }
+      else if (x.c === "ن" && /[\u06E2\u06ED]/.test(x.m)) add("إقلاب");
+      else if (x.c === "ن" && !/[\u064E-\u0652\u0656\u0657\u065E\u06DC]/.test(x.m)) {
+        if (!last) { if (!/\u06E1/.test(x.m)) noon(n); else if (hamza(n) || "هعحغخ".indexOf(n.c) >= 0) add("إظهار"); }
+        else noon(nx);
+      }
+      if (x.c === "م" && last && !/[\u064B-\u0651]/.test(x.m) && nx) { if (nx.c === "ب") add("إخفاء شفوي"); else if (nx.c === "م") add("إدغام شفوي"); }
+      if ("قطبجد".indexOf(x.c) >= 0 && /\u06E1/.test(x.m)) add("قلقلة");
+    });
+    return out.join(" · ");
+  });
+}
+function tjPaint() {
+  if (!pageEl) return;
+  [].forEach.call(pageEl.querySelectorAll(".mq-tj"), function (e) { e.remove(); });
+  if (!S.tj) return;
+  var pg = cur;
+  loadText(function (ok) {
+    if (!ok || pg !== cur || !S.tj || pageEl.querySelector(".mq-tj")) return;
+    (G.MQText ? G.MQText.get() : fetch("data/quran-text.json").then(function (r) { return r.json(); })).then(function (j) {
+      if (pg !== cur || !S.tj || pageEl.querySelector(".mq-tj")) return;
+      var x = idx(), id = x.ps[pg - 1], seen = {};
+      [].forEach.call(pageEl.querySelectorAll(".qw"), function (el) {
+        var w = id++, key = x.s[w] + ":" + x.a[w];
+        if (x.m[w]) return;
+        if (!seen[key]) {
+          var t = String(j[key] || "").split(/\s+/).filter(function (v) { return /[\u0621-\u064A\u0671]/.test(v); });
+          var f = w; while (f > 0 && !x.m[f - 1]) f--;
+          var z = w; while (!x.m[z]) z++;
+          seen[key] = { f: f, n: t.length === z - f ? tjNames(t) : [] };   /* إن اختلف تقسيم الكلمات لا نكتب شيئًا */
+        }
+        var name = seen[key].n[w - seen[key].f];
+        if (name) { var s = D.createElement("i"); s.className = "mq-tj"; s.textContent = name; el.appendChild(s); }
+      });
+    }).catch(function () {});
+  });
+}
   function buildSettings() {
     var h = '<h3>' + T.sTitle + '</h3>' +
       '<div class="mq-row"><span class="mq-lb">' + T.colors + '</span><button type="button" class="mq-sw" id="mqC" role="switch" aria-checked="true"></button></div>' +
+      '<div class="mq-row"><span class="mq-lb">' + (EN ? "Tajweed rule names" : "أسماء أحكام التجويد") + '</span><button type="button" class="mq-sw" id="mqTj" role="switch" aria-checked="false"></button></div>' +
       '<div class="mq-row col"><span class="mq-lb">' + T.bg + '</span><div class="mq-ths" id="mqTh"></div></div>' +
       '<div class="mq-row col"><span class="mq-lb">' + T.frame + '</span><div class="mq-ths" id="mqFr"></div></div>' +
       '<div class="mq-row"><span class="mq-lb">' + T.size + '</span>' + segH("mqSz", [["", T.big], ["md", T.mid], ["sm", T.sml]]) + '</div>' +
       '<div class="mq-row"><span class="mq-lb">' + T.lsp + '</span>' + segH("mqLs2", [["tight", T.tight], ["", T.norm], ["loose", T.loose]]) + '</div>' +
-      '<div class="mq-row col"><span class="mq-lb">' + T.lay + '</span><div class="mq-sg" id="mqLy"><button type="button" data-y="0">' + T.layA + '</button><button type="button" data-y="1">' + T.layB + '</button></div><small class="mq-nt">' + T.layNote + '</small></div>' +
+      '<div class="mq-row col"><span class="mq-lb">' + T.lay + '</span><div class="mq-sg" id="mqLy"><button type="button" data-y="0">' + T.layA + '</button><button type="button" data-y="1">' + T.layB + '</button><button type="button" data-y="2">' + T.layC + '</button></div><small class="mq-nt">' + T.layNote + '</small></div>' +
       '<div class="mq-row"><span class="mq-lb">' + T.view + '</span><div class="mq-sg" id="mqVw"><button type="button" data-m="full">' + T.full + '</button><button type="button" data-m="scroll">' + T.scroll + '</button></div></div>' +
       '<div class="mq-row"><span class="mq-lb">' + T.info + '</span><button type="button" class="mq-sw" id="mqI" role="switch" aria-checked="true"></button></div>' +
       '<div class="mq-row"><span class="mq-lb">' + T.fill + '</span><button type="button" class="mq-sw" id="mqH" role="switch" aria-checked="false"></button></div>' +
@@ -620,6 +783,7 @@
       var b = el("button", "mq-th"); b.type = "button"; b.dataset.v = k; b.setAttribute("aria-pressed", "false");
       var sw = el("i"); sw.style.background = "var(--mq-bg)"; sw.style.border = "4px solid " + (k ? FRAMES[k] : "var(--mq-acc)"); b.appendChild(sw); b.appendChild(el("span", "", k ? T[k] : T.auto)); frs.appendChild(b);
     });
+    g("mqTj").addEventListener("click", function () { S.tj = S.tj ? 0 : 1; applySet(); saveSet(); render(cur, true); });
     g("mqC").addEventListener("click", function () { S.c = S.c ? 0 : 1; applySet(); saveSet(); render(cur, true); });
     g("mqI").addEventListener("click", function () { S.i = S.i ? 0 : 1; applySet(); saveSet(); fit(); });
     g("mqH").addEventListener("click", function () { S.h = S.h ? 0 : 1; applySet(); saveSet(); if (on) fit(); });
@@ -632,12 +796,12 @@
     g("mqLs2").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setPref("l", b.dataset.v); });
     g("mqLy").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setLay(+b.dataset.y); });
     g("mqVw").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; S.m = b.dataset.m; applySet(); saveSet(); fit(); });
-    g("mqRs").addEventListener("click", function () { if (S.y) setLay(0); S.c = 1; S.m = "full"; S.i = 1; S.w = 0; S.k = 1; S.t = 1; S.h = 1; if (G.MPREF) G.MPREF.reset(); applySet(); saveSet(); wake(false); render(cur, true); });
+    g("mqRs").addEventListener("click", function () { if (S.y) setLay(0); S.c = 1; S.m = "full"; S.i = 1; S.w = 0; S.k = 1; S.t = 1; S.h = 1; S.tj = 0; if (G.MPREF) G.MPREF.reset(); applySet(); saveSet(); wake(false); render(cur, true); });
     g("mqDn").addEventListener("click", function () { closePanels(); });
   }
   /* تبديل التخطيط: نبقى عند الكلمة نفسها التي كانت في أول الصفحة */
   function setLay(y) {
-    y = y ? 1 : 0; if ((S.y ? 1 : 0) === y) return;
+    y = y === 1 || y === 2 ? y : 0; if ((S.y || 0) === y) return;
     var w = idx().ps[cur - 1];
     autoStop(true); AU.eng = null; AU.pg = 0; revSet = {};
     S.y = y; QV = layoutQV(y); X = null; saveSet(); applySet();
@@ -653,6 +817,7 @@
     ov.style.colorScheme = th.dark ? "dark" : "light";
     g("mqC").setAttribute("aria-checked", S.c ? "true" : "false");
     g("mqI").setAttribute("aria-checked", S.i ? "true" : "false");
+    g("mqTj").setAttribute("aria-checked", S.tj ? "true" : "false");
     g("mqW").setAttribute("aria-checked", S.w ? "true" : "false");
     g("mqH").setAttribute("aria-checked", S.h ? "true" : "false"); ov.classList.toggle("fillp", !!S.h);
     g("mqK").setAttribute("aria-checked", S.k ? "true" : "false");
@@ -661,7 +826,7 @@
     [].forEach.call(g("mqFr").children, function (b) { b.setAttribute("aria-pressed", b.dataset.v === pf.f ? "true" : "false"); });
     [].forEach.call(g("mqSz").children, function (b) { b.setAttribute("aria-pressed", b.dataset.v === pf.s ? "true" : "false"); });
     [].forEach.call(g("mqLs2").children, function (b) { b.setAttribute("aria-pressed", b.dataset.v === pf.l ? "true" : "false"); });
-    [].forEach.call(g("mqLy").children, function (b) { b.setAttribute("aria-pressed", +b.dataset.y === (S.y ? 1 : 0) ? "true" : "false"); });
+    [].forEach.call(g("mqLy").children, function (b) { b.setAttribute("aria-pressed", +b.dataset.y === (S.y || 0) ? "true" : "false"); });
     [].forEach.call(g("mqVw").children, function (b) { b.setAttribute("aria-pressed", b.dataset.m === S.m ? "true" : "false"); });
     g("mqMt").style.display = S.i ? "" : "none"; g("mqMb").style.display = S.i ? "" : "none";
     bodyEl.classList.toggle("sc", S.m === "scroll");
@@ -734,15 +899,39 @@
     pageEl.style.setProperty("--qf", "QPC" + pg);
     pageEl.innerHTML = pageHTML(QV, idx(), pg);
     if (render.last !== pg) { render.last = pg; bodyEl.scrollTop = 0; bodyEl.scrollLeft = 0; }   /* صفحة جديدة: نبدأ من أولها */
-    fit(); hlApply(); trRender();
+    fit(); hlApply(); trRender(); tjLabels(pg); tjPaint();
     try { if (D.fonts) { D.fonts.load("40px QPC" + pg, "\uFB50").then(fit, function () {}); D.fonts.ready.then(fit); } } catch (e) {}
     setTimeout(fit, 150); setTimeout(fit, 700);
     if (!keep) saveLast(pg);
+  }
+  /* «مصحف الأحكام»: اسم الحكم بخط صغير فوق كلمته */
+  var TJQ = null, TJCACHE = {};
+  var TJCOL = { "إخفاء": "ghunna", "إخفاء شفوي": "ghunna", "إقلاب": "ghunna", "غنة": "ghunna", "إدغام بغنة": "ghunna", "إدغام شفوي": "ghunna", "إدغام بلا غنة": "gray", "قلقلة": "qalqala", "مد لازم": "lazim", "مد متصل": "wajib", "مد منفصل": "jawaz", "مد عارض": "madd2" };
+  function tjLabels(pg) {
+    if (S.y !== 2) return;
+    if (!TJQ) {
+      (G.MQText ? G.MQText.get() : fetch("data/quran-text.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }))
+        .then(function (j) { TJQ = j; if (on) tjLabels(cur); }).catch(function () {});
+      return;
+    }
+    if (pg !== cur) return;
+    var x = idx(), id = x.ps[pg - 1], end = pg < 604 ? x.ps[pg] : QV.W.length, els = pageEl.querySelectorAll(".qw"), cols = THEMES[themeKey()].dark ? TJD : TJL, i, w, key, a, r, names;
+    if (els.length !== end - id) return;
+    for (i = 0; i < els.length; i++) {
+      w = id + i; if (x.m[w]) continue;
+      key = x.s[w] + ":" + x.a[w]; a = x.first[x.keys[key]];
+      if (!(key in TJCACHE)) TJCACHE[key] = tajweedForGlyphs(TJQ[key], key, QV.AY[x.keys[key]] - 1);
+      r = TJCACHE[key]; names = r && r[w - a];
+      if (!names || !names.length) continue;
+      els[i].setAttribute("data-tj", names.join("\n"));
+      els[i].style.setProperty("--tjl", cols[TJCOL[names[0]]] || "inherit");
+    }
   }
   var MX = {};
   function fit() {
     if (!on || !pageEl.firstChild || !pageEl.querySelector(".mq-l")) return;
     var sc = 1, lf = 1; ZM.z = 1;
+    var tjm = S.y === 2; pageEl.classList.toggle("mq-tjm", tjm);
     var z = ZM.z, trk = ov.classList.contains("tr"), wide = wideOn(), scrollL = wide || landShort();   /* في العرض أثناء التسميع: تخطيط بعرض الشاشة يُمرَّر معه */
     var fill = !scrollL, W = (bodyEl.clientWidth - (wide ? 48 : 14)) * sc * z, H = bodyEl.clientHeight - (fill ? 0 : 6);   /* ملء الشاشة: الصفحة بكامل ارتفاع الشاشة بلا فراغ فوق ولا تحت */
     if (W <= 0 || H <= 0) return;
@@ -759,12 +948,12 @@
     var fsW = 40 * W / mx, fs, rowH;
     var need = false;
     if (!scrollL) {
-      fs = Math.min(fsW, (H / Math.max(rows, 15)) / 1.45, 90);
+      fs = Math.min(fsW, (H / Math.max(rows, 15)) / (tjm ? 2.1 : 1.45), 90);
       if (fill) { rowH = H / Math.max(rows, 15); need = false; }
       else if (lf > 1 && cur > 2) { rowH = fs * 2.15 * lf; need = rowH * rows > H + 1; }   /* التباعد الواسع يتجاوز الشاشة فتصير الصفحة قابلة للتمرير */
       else rowH = Math.min(H / rows, fs * 2.15 * Math.min(lf, 1));
-    } else if (wide) { fs = fsW; rowH = fs * 1.95; }
-    else { fs = Math.min(fsW, (trk && landShort() && z === 1 ? 54 : 70) * z); rowH = fs * 1.95 * lf; }
+    } else if (wide) { fs = fsW; rowH = fs * (tjm ? 2.4 : 1.95); }
+    else { fs = Math.min(fsW, (trk && landShort() && z === 1 ? 54 : 70) * z); rowH = fs * (tjm ? 2.4 : 1.95) * lf; }
     bodyEl.classList.toggle("sc", scrollL || need); bodyEl.classList.toggle("zm", z > 1); ov.classList.toggle("zoomed", z > 1); zoomChip();
     pageEl.style.fontSize = fs.toFixed(2) + "px";
     pageEl.style.width = Math.min(W, mx * fs / 40).toFixed(1) + "px";
@@ -843,7 +1032,7 @@
       [n].concat(foreignPages(n)).forEach(function (f) { font(f, function () { if (DR && DR.n === n && ready(n)) draw(n); }); });
       return;
     }
-    palette(n); pageEl.style.setProperty("--qf", "QPC" + n); pageEl.innerHTML = pageHTML(QV, idx(), n); fit();
+    palette(n); pageEl.style.setProperty("--qf", "QPC" + n); pageEl.innerHTML = pageHTML(QV, idx(), n); fit(); tjLabels(n); tjPaint();
   }
   function slideStart(d) {
     var n = cur + d; if (n < 1 || n > 604) return false;
@@ -871,7 +1060,7 @@
     cur = r.from;
     if (ok) {
       if (!ready(r.n) || !pageEl.querySelector(".mq-l")) { render.last = 0; go(r.n); return; }
-      req++; cur = render.last = r.n; revSet = {}; hlKey = null; meta(cur); trMeta(); hlApply(); trRender(); saveLast(cur);
+      req++; cur = render.last = r.n; revSet = {}; hlKey = null; meta(cur); trMeta(); hlApply(); trRender(); tjLabels(cur); tjPaint(); saveLast(cur);
       setTimeout(function () { warm(cur); }, 60); return;
     }
     /* تراجع: نعيد عناصر الصفحة نفسها فلا يضيع ما كُشف من الآيات */
