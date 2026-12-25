@@ -138,10 +138,6 @@ ol,ul{padding-inline-start:22px}
 .tj-note[hidden],#offMsg{display:none!important}
 .tj-note{font-size:13px;color:var(--mut);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
 
-.sura-ban{display:block;position:relative;margin:14px 2px 10px;padding:6px 14px;text-align:center;text-align-last:center;border:2px solid var(--pgline);border-radius:8px;background:linear-gradient(90deg,transparent,rgba(184,146,58,.20) 50%,transparent),var(--pg);box-shadow:inset 0 0 0 3px var(--pg),inset 0 0 0 4.5px var(--gold),0 0 0 2px var(--pg),0 0 0 3.5px var(--pgline);font-family:'Amiri Quran','Amiri',serif;font-size:1.12em;font-weight:700;line-height:1.9;color:var(--ink)}
-.sura-ban::before,.sura-ban::after{content:"\06DE";position:absolute;top:50%;transform:translateY(-52%);font-size:1.15em;color:var(--gold);line-height:1}
-.sura-ban::before{right:12px}.sura-ban::after{left:12px}
-.sura-ban small{display:block;font:600 12px/1.5 Cairo,Tahoma,sans-serif;color:var(--mut)}
 .tj-bsm{display:block;text-align:center;text-align-last:center;margin:4px 0 6px;font-size:1.04em}
 .aya-num{display:inline;white-space:nowrap;margin:0 .12em;cursor:default}
 .aya-num svg{display:inline-block;width:1.62em;height:1.62em;vertical-align:-.5em;overflow:visible;shape-rendering:geometricPrecision}
@@ -339,7 +335,6 @@ html[dir=ltr] #slide .poem span,html[dir=ltr] #slide .poem span+span{text-align:
 .mushaf-text .aya-t{display:contents}
 .mushaf-text .qw{display:block}
 .mushaf-text .qline .aya-num{margin:0;cursor:default}
-.mushaf-text .sura-ban{font-size:.6em;margin:.5em 2px;height:auto}
 .mushaf-text .tj-bsm{font-family:'Amiri Quran','Amiri',serif;font-size:.62em;line-height:1.95em;height:2.1em;margin:0;display:flex;align-items:center;justify-content:center}
 .tj-hideaya .aya-t:not(.rev) .qw{visibility:hidden!important}
 .tj-hideaya .aya-t.rev .qw{visibility:visible}
@@ -421,9 +416,10 @@ html[data-ml="loose"] .mushaf-text .qline{height:2.3em}
 .mp-t small{display:block;font:600 12px/1.5 Cairo,Tahoma,sans-serif;color:var(--mut)}
 </style><style>@font-face{font-family:SurahNames;src:url(fonts/surah-hanadi.woff) format('woff');font-display:block}
 .snf{display:block!important;direction:rtl;text-align:center;text-align-last:center;white-space:nowrap;font-family:SurahNames!important;font-weight:400!important;font-style:normal;font-size:2.1em;font-size:min(2.1em,calc(100cqw / 1.29));line-height:0.56}
-.sura-ban{container-type:inline-size;padding-left:38px!important;padding-right:38px!important}</style>
+</style>
 <style>:root{color-scheme:light}:root[data-theme="light"]{color-scheme:only light}</style>
 <style>#tjGuide{z-index:150}.mq .mq-sh .card{background:var(--card);color:var(--ink);margin:10px 0;line-height:1.9}</style>
+<link rel="stylesheet" href="surah-bar.css?v=1">
 </head>
 <body>
 <section id="intro">
@@ -2027,7 +2023,7 @@ var iv=setInterval(function(){
 <script src="ikhtibar.js?v=45"></script>
 <script src="ikgift.js?v=1"></script>
 <script src="home.js?v=7"></script>
-<script src="icons.js?v=2"></script><script src="tafsir.js?v=1"></script><script src="mq-offline.js?v=2"></script><script src="mushafi.js?v=54"></script>
+<script src="icons.js?v=2"></script><script src="tafsir.js?v=1"></script><script src="mq-offline.js?v=3"></script><script src="mushafi.js?v=55"></script>
 <script src="harvest.js?v=13"></script>
 <script src="zad-stage.js?v=6"></script><script src="data/zad/series.js?v=7"></script><script src="zad-player.js?v=8"></script><script src="zad-map.js?v=4"></script><script src="emoji.js?v=3"></script>
 <script src="data/zad/extra.js?v=1"></script><script src="guide.js?v=32"></script><script src="zad-new.js?v=1"></script>

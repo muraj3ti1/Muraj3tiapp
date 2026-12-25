@@ -190,8 +190,62 @@
   }
 
   function mb(n) { return (n / 1048576).toFixed(1); }
+
+  /* ===== حجم التلاوة قبل التنزيل =====
+     سورة بملف واحد: الحجم من الخادم. المصحف كاملًا: معدل البايت في الثانية من ملف واحد × مجموع مدد السور.
+     ملفات الآيات: عيّنة من آيات قليلة. إن تعذّر الاتصال يظهر تقدير تقريبي. */
+  var SIZES = {}, TM = {};
+  function fmt(n) { return n >= 1073741824 ? (n / 1073741824).toFixed(2) + tx(" جيجا", " GB") : Math.max(1, Math.round(n / 1048576)) + tx(" ميجا", " MB"); }
+  function head(u) {
+    var ac = G.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 10000);
+    return fetch(u, { method: "HEAD", mode: "cors", cache: "no-store", signal: ac ? ac.signal : undefined }).then(function (res) {
+      clearTimeout(t); return res.ok ? +res.headers.get("content-length") || 0 : 0;
+    }).catch(function () { clearTimeout(t); return 0; });
+  }
+  function timings(u) {
+    if (!TM[u]) TM[u] = fetch(u).then(function (r) { return r.json(); }).catch(function () { delete TM[u]; return null; });
+    return TM[u];
+  }
+  function fontBytes(n) { var seenP = {}; surahs(n).forEach(function (s) { O.pages(s).forEach(function (p) { seenP[p] = 1; }); }); return Object.keys(seenP).length * FONT_EST; }
+  /* يعيد {b: البايت, real: هل استُند إلى حجم حقيقي من الخادم} */
+  function sizeOf(r, n) {
+    var key = r.id + ":" + n;
+    if (SIZES[key]) return SIZES[key];
+    var p = plan(r, n), audio = p.items.filter(function (it) { return it.type === "sura" || it.type === "ayah"; });
+    var guess = audio.reduce(function (a, it) { return a + it.est; }, 0), job;
+    if (p.sura) {
+      var s = n || 2;
+      job = Promise.all([r.tm ? timings(r.tm) : null, head(files(r.id, s)[0])]).then(function (x) {
+        var tm = x[0], len = x[1];
+        if (n && len) return { b: len, real: true };
+        function dur(k) { var a = tm && tm[k]; return a ? a[a.length - 1] : 0; }
+        var total = 0; surahs(n).forEach(function (k) { total += dur(k); });
+        if (!total) return { b: guess, real: false };
+        return { b: total * (len && dur(s) ? len / dur(s) : 16000), real: !!len };
+      });
+    } else {
+      var step = Math.max(1, Math.floor(audio.length / 8)), pick = audio.filter(function (it, k) { return k % step === 0; }).slice(0, 8);
+      job = Promise.all(pick.map(function (it) { return head(it.u); })).then(function (lens) {
+        var got = 0, est = 0;
+        lens.forEach(function (l, k) { if (l) { got += l; est += pick[k].est; } });
+        return { b: est ? guess * got / est : guess, real: !!est };
+      });
+    }
+    return (SIZES[key] = job.then(function (v) {
+      if (!v.real) delete SIZES[key];
+      return { b: v.b + fontBytes(n) + (r.tm ? 60000 : 0), real: v.real };
+    }));
+  }
+  function showSize(el, r, n) {
+    var key = r.id + ":" + n;
+    el.dataset.k = key; el.textContent = tx("جارٍ حساب الحجم…", "Calculating size…");
+    sizeOf(r, n).then(function (v) {
+      if (el.dataset.k !== key) return;
+      el.textContent = tx("الحجم ≈ ", "Size ≈ ") + fmt(v.b) + (v.real ? "" : tx(" (تقديري)", " (estimate)"));
+    }).catch(function () { if (el.dataset.k === key) el.textContent = ""; });
+  }
   function barDom(par, cls) {
-    var w = mk("div", "mq-pg " + (cls || ""), "", par), t = mk("small", "", "", w), tr = mk("div", "mq-tr", "", w), f = mk("i", "", "", tr);
+    var w = mk("div", "mqd-p " + (cls || ""), "", par), t = mk("small", "", "", w), tr = mk("div", "mqd-tr", "", w), f = mk("i", "", "", tr);
     tr.setAttribute("role", "progressbar"); tr.setAttribute("aria-valuemin", "0"); tr.setAttribute("aria-valuemax", "100");
     return { el: w, text: t, track: tr, fill: f };
   }
@@ -200,7 +254,7 @@
     TIMER = 0;
     var job = JOB, busy = job && !job.finished && !job.stop;
     if (!busy || box) { if (MINI) { MINI.el.remove(); MINI = null; } }
-    else if (!MINI) { MINI = barDom(O.root, "mq-mini"); MINI.el.onclick = open; }
+    else if (!MINI) { MINI = barDom(O.root, "mqd-mini"); MINI.el.onclick = open; }
     if (BAR) BAR.el.hidden = !job;
     if (!job) return;
     var t = totals(job), pct = job.ok ? 100 : Math.min(99.9, t.total ? 100 * t.got / t.total : 0);
@@ -240,7 +294,7 @@
     var sel = mk("select", "", "", box), k, o;
     for (k = 0; k <= 114; k++) { o = mk("option", "", k ? tx("سورة ", "Surah ") + O.name(k) : tx("المصحف كاملًا", "Whole Quran"), sel); o.value = k; }
     sel.value = O.current();
-    BAR = barDom(box, "mq-top");
+    BAR = barDom(box, "mqd-sticky");
     var grid = mk("div", "mq-dlg", "", box), draws = [];
     function redraw() {
       paint();
@@ -254,7 +308,7 @@
       var card = mk("div", "mq-dlc", "", grid), img = mk("img", "", "", card);
       img.src = r.img; img.alt = "";
       mk("b", "", r.name, card);
-      var st = mk("small", "", "", card), go = mk("button", "", "", card), del = mk("button", "", tx("حذف", "Delete"), card);
+      var size = mk("small", "mqd-size", "", card), st = mk("small", "", "", card), go = mk("button", "", "", card), del = mk("button", "", tx("حذف", "Delete"), card);
       go.onclick = function () {
         if (JOB && !JOB.finished) { if (JOB.id === r.id) { stop(JOB); redraw(); } return; }
         download(r, +sel.value, function () { if (REDRAW) REDRAW(); else paint(); });
@@ -264,6 +318,7 @@
         function full(s) { return files(r.id, s).every(function (u) { return have[u]; }); }
         var got = surahs(0).filter(full).length, n = +sel.value, ready = n ? full(n) : got === 114;
         var active = !!(JOB && !JOB.finished), busy = active && JOB.id === r.id;
+        if (size.dataset.k !== r.id + ":" + n) showSize(size, r, n);
         st.textContent = got ? tx("المنزَّل: ", "Saved: ") + got + tx(" من 114 سورة", " of 114 surahs") : "";
         go.textContent = busy ? tx("إيقاف التنزيل", "Stop") : ready ? tx("✓ منزَّلة", "✓ Saved") : tx("⬇ تنزيل", "⬇ Download");
         go.disabled = busy ? JOB.stop : ready || active;
@@ -275,7 +330,7 @@
 
   function init(opt) {
     O = opt;
-    var st = mk("style", "", ".mq-dl{position:absolute;inset:0;z-index:60;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 24px;background:var(--mq-bg);color:var(--mq-ink)}.mq-dlh{display:flex;justify-content:space-between;align-items:center}.mq-dl button,.mq-dl select,#mqDlTip button{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px}.mq-dlg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:10px}.mq-dlc{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:10px;border:1px solid var(--mq-line);border-radius:12px}.mq-dlc img{width:64px;height:64px;border-radius:50%;object-fit:cover}#mqDlTip{position:absolute;z-index:40;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top,0px));padding:12px;border-radius:12px;background:var(--mq-bar);color:var(--mq-ink);border:2px solid var(--mq-acc)}.mq-pg{display:flex;flex-direction:column;gap:6px}.mq-pg[hidden]{display:none}.mq-pg small{font-size:13px}.mq-tr{height:12px;border-radius:6px;overflow:hidden;background:var(--mq-line)}.mq-tr i{display:block;height:100%;width:0;background:var(--mq-acc);transition:width .25s linear}.mq-top{position:sticky;top:0;z-index:2;background:var(--mq-bg);padding:8px 0;margin-top:8px}.mq-mini{position:absolute;z-index:50;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:8px 10px;border-radius:10px;background:var(--mq-bar);color:var(--mq-ink);border:1px solid var(--mq-acc);cursor:pointer}", D.head);
+    var st = mk("style", "", ".mq-dl{position:absolute;inset:0;z-index:60;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 24px;background:var(--mq-bg);color:var(--mq-ink)}.mq-dlh{display:flex;justify-content:space-between;align-items:center}.mq-dl button,.mq-dl select,#mqDlTip button{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px}.mq-dlg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:10px}.mq-dlc{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:10px;border:1px solid var(--mq-line);border-radius:12px}.mq-dlc img{width:64px;height:64px;border-radius:50%;object-fit:cover}#mqDlTip{position:absolute;z-index:40;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top,0px));padding:12px;border-radius:12px;background:var(--mq-bar);color:var(--mq-ink);border:2px solid var(--mq-acc)}.mqd-p{display:flex;flex-direction:column;gap:6px;direction:rtl}.mqd-p[hidden]{display:none}.mqd-p small{font-size:13px;line-height:1.6}.mqd-tr{height:12px;flex:none;border-radius:6px;overflow:hidden;background:var(--mq-line)}.mqd-tr i{display:block;height:100%;width:0;background:var(--mq-acc);transition:width .25s linear}.mqd-sticky{position:-webkit-sticky;position:sticky;top:0;z-index:2;background:var(--mq-bg);padding:8px 0;margin-top:8px}.mqd-mini{position:absolute;z-index:50;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:8px 10px;border-radius:10px;background:var(--mq-bar);color:var(--mq-ink);border:1px solid var(--mq-acc);cursor:pointer}.mq.bars .mqd-mini{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}.mq-dl{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-left:calc(12px + env(safe-area-inset-left,0px));padding-right:calc(12px + env(safe-area-inset-right,0px))}.mq .mq-dlc button{border:1px solid var(--mq-acc);min-height:36px;width:100%}.mq .mq-dlc button[hidden]{display:none}.mq .mq-dlh button{min-width:44px;min-height:44px}.mq-dlc .mqd-size{font-weight:700;font-size:13px;min-height:1.6em}", D.head);
     D.addEventListener("visibilitychange", function () { if (JOB && !JOB.finished) wake(true); });
     opt.button.onclick = open;
     var done; try { done = localStorage.getItem("mq_dl_tip"); } catch (e) {}
