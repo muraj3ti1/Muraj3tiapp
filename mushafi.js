@@ -918,7 +918,7 @@ function tjPaint() {
     if (!G.IkAudio) return;
     G.IkAudio.list().forEach(function (r) { var o = el("option", "", r.name); o.value = r.id; s.appendChild(o); });
     s.value = recId(); sndUI();
-    if (G.MQOffline) G.MQOffline.init({ root: ov, button: g("mqDl"), en: EN, name: function (n) { return surahName(QV, n); }, count: function (n) { return QV.SU[n - 1]; }, current: function () { return +g("mqAuS").value; },
+    if (G.MQOffline) G.MQOffline.init({ root: ov, button: g("mqDl"), en: EN, name: function (n) { return surahName(QV, n); }, count: function (n) { return QV.SU[n - 1]; }, current: function () { return +g("mqAuS").value; }, words: function (s, a) { return QV.AY[idx().keys[s + ":" + a]] || 10; },
       pages: function (n) { var x = idx(), out = [], p; function at(k) { return pageOfWord(x, x.first[x.keys[k]]); } for (p = at(n + ":1"); p <= at(n + ":" + QV.SU[n - 1]); p++) out.push(p); return out; } });
     s.onchange = function () { try { localStorage.setItem("mshf_rec", s.value); } catch (e) {} sndStop(); };
     var ss = g("mqAuS"), i, o0 = el("option", "", EN ? "From this page" : "من هذه الصفحة"); o0.value = 0; ss.appendChild(o0);
