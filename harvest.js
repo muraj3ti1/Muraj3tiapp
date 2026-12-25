@@ -80,7 +80,8 @@
   try { var r0 = localStorage.getItem(KEY); if (r0) { var o0 = JSON.parse(r0); if (o0 && typeof o0 === "object") HV = o0; } } catch (e) {}
   function saveHV() { try { localStorage.setItem(KEY, JSON.stringify(HV)); } catch (e) {} }
 
-  var PLANS = { m3: [[0], [1], [2]], m2: [[0, 1], [2]], m1: [[0, 1, 2]] };
+  var PLANS = { m3: [[0], [1], [2]], m2: [[0, 1], [2]], m1: [[0, 1, 2]], cu: [], r0: [[0]], r1: [[1]], r2: [[2]], w1: [[1], [2]] };
+  var DUR = "";   /* مدة الخطة في النافذة: "1" شهر واحد، "3" ثلاثة أشهر */
   var MN = [H("رجب", "Rajab"), H("شعبان", "Sha'ban"), H("رمضان", "Ramadan")];
   var ROLE = [H("شهر الزرع", "the month of planting"), H("شهر السقي", "the month of watering"), H("شهر الحصاد", "the month of harvest")];
   var ICO = ["🌱", "💧", "🌾"];
@@ -91,23 +92,60 @@
   function fold(hv) {
     var tp = hv && hv.tp, pr, p;
     if (!tp || tp.d === dk(nowDate())) return;
-    if (tp.p > 0 && tp.e === hv.e && !hv.done[tp.d]) {
+    var od = hv.done[tp.d];
+    if (tp.p > 0 && tp.e === hv.e && (!od || od.k === tp.k)) {
       pr = hv.prog[tp.k] || 0; p = Math.min(tp.p, PAGES - pr);
-      if (p > 0) { hv.done[tp.d] = { a: pr + 1, b: pr + p, n: p, k: tp.k, m: tp.m, e: hv.e, part: 1 }; hv.prog[tp.k] = pr + p; }
+      if (p > 0) { hv.done[tp.d] = { a: pr + 1, b: pr + p, n: p, k: tp.k, m: tp.m, e: hv.e, part: 1 }; if (od && od.e === hv.e) { var x = hv.done[tp.d]; x.a = od.a; x.n += od.n; x.base = od.base || od.n; } hv.prog[tp.k] = pr + p; }
     }
     delete hv.tp; saveHV();
+  }
+  function isFilled(c, i) { var r = c.hv.done[c.S.days[i].k]; return !!(r && r.e === c.hv.e); }
+  function freeDays(c, sg, from) {
+    var n = sg.last - from + 1, i;
+    for (i = Math.max(from, c.S.ti) + 1; i <= sg.last; i++) if (isFilled(c, i)) n--;
+    return Math.max(1, n);
+  }
+  /* بداية ختمة جديدة من اليوم: تبقى الأيام الماضية معلّمة، وتُفرَّغ أيام اليوم وما بعده */
+  function restart(S0, plan, cu) {
+    var old = HV, today = dk(S0.now), done = old.done || {};
+    Object.keys(done).forEach(function (k) { var i; for (i = S0.ti; i < S0.days.length; i++) if (S0.days[i].k === k) delete done[k]; });
+    HV = { y: S0.y, plan: plan, e: (old.e || 0) + 1, cd: today, prog: {}, done: done, kh: khatmat({ hv: old }) };
+    if (cu) HV.cu = cu;
+    saveHV();
+  }
+  /* اختار انتظار الشهر التالي: عند دخوله تبدأ ختمته تلقائيًا إن لم تكن في خطته ختمة تبدأ معه */
+  function resume(S0) {
+    var w = HV.wait, own, cur = null;
+    if (w == null || S0.m < w) return;
+    var sgs = segsOf(S0, HV.plan, 0, HV.cu);
+    own = HV.plan !== "cu" && sgs.some(function (x) { return x.ms[0] === S0.m; });
+    sgs.forEach(function (x) { if (!x.skip && S0.ti >= x.first && S0.ti <= x.last) cur = x; });
+    if (own || (cur && (HV.prog[cur.k] || 0) < PAGES)) { delete HV.wait; saveHV(); return; }
+    restart(S0, S0.m === 1 ? "w1" : "r2");
   }
   function cur0() {
     var S0 = season(); if (!S0) return null;
     var hv = HV && HV.y === S0.y && PLANS[HV.plan] ? HV : null;
-    if (hv) fold(hv);
+    if (hv) { fold(hv); resume(S0); hv = HV; }
     return { S: S0, hv: hv };
   }
   function monthsStr(ms) { return ms.map(function (m) { return MN[m]; }).join(H(" و", " & ")); }
 
   /* مقاطع الخطة: كل مقطع = ختمة واحدة تمتد على شهر أو أكثر، وتبدأ من اليوم الذي اختيرت فيه الخطة */
-  function segsOf(S0, pk, ci) {
+  function segsOf(S0, pk, ci, cu) {
     var out = [];
+    if (pk === "cu") {   /* خطة خاصة: cu.k ختمات موزعة على cu.len يومًا */
+      var L = Math.max(0, Math.min(cu.len, S0.days.length - ci)), i, j, es, last, sg, cnt, cum, prev, q;
+      for (i = 0; i < cu.k; i++) {
+        es = ci + Math.floor(i * L / cu.k); last = ci + Math.floor((i + 1) * L / cu.k) - 1;
+        sg = { k: i, ms: [], first: es, last: last, es: es, skip: last < es, days: Math.max(0, last - es + 1), months: [] }; cnt = {};
+        for (j = es; j <= last; j++) { var m = S0.days[j].m; if (!cnt[m]) { cnt[m] = 0; sg.ms.push(m); } cnt[m]++; }
+        cum = 0; prev = 0;
+        sg.ms.forEach(function (mm) { cum += cnt[mm]; q = Math.round(PAGES * cum / sg.days); sg.months.push({ m: mm, need: q - prev, days: cnt[mm] }); prev = q; });
+        out.push(sg);
+      }
+      return out;
+    }
     PLANS[pk].forEach(function (ms, k) {
       var first = S0.mo[ms[0]][0].i, lastM = S0.mo[ms[ms.length - 1]], last = lastM[lastM.length - 1].i,
         es = Math.max(first, ci), sk = es > last, sg = { k: k, ms: ms, first: first, last: last, es: es, skip: sk, days: sk ? 0 : last - es + 1, months: [] }, cum = 0, prev = 0;
@@ -124,20 +162,21 @@
     var i = 0; c.S.days.forEach(function (x) { if (c.hv && x.k === c.hv.cd) i = x.i; });
     return i;
   }
-  function segsNow(c) { return segsOf(c.S, c.hv.plan, chosenIdx(c)); }
+  function segsNow(c) { return segsOf(c.S, c.hv.plan, chosenIdx(c), c.hv.cu); }
 
   /* ورد اليوم: ما بقي من الختمة موزَّعًا على ما بقي من أيامها (فيزيد تلقائيًا إن فاتك يوم) */
   function todayWird(c) {
     if (!c || !c.hv) return null;
     var sgs = segsNow(c), ti = c.S.ti, sg = null, rec = c.hv.done[dk(c.S.now)], prog, dl, n;
     sgs.forEach(function (x) { if (!x.skip && ti >= x.es && ti <= x.last) sg = x; });
-    if (rec && rec.e === c.hv.e) return { done: true, lo: rec.a, hi: rec.b, n: rec.n, k: rec.k, seg: sg };
+    var mo = c.hv.more, extra = !!(rec && rec.e === c.hv.e && mo && mo.d === dk(c.S.now) && sg && rec.k === sg.k && (c.hv.prog[sg.k] || 0) < PAGES);
+    if (rec && rec.e === c.hv.e && !extra) return { done: true, lo: rec.a, hi: rec.b, n: rec.n, k: rec.k, seg: sg };
     if (!sg) return null;
     prog = c.hv.prog[sg.k] || 0;
     if (prog >= PAGES) return { fin: true, k: sg.k, seg: sg };
-    dl = sg.last - ti + 1; n = Math.min(PAGES - prog, Math.ceil((PAGES - prog) / dl));
+    dl = freeDays(c, sg, ti); n = Math.min(PAGES - prog, extra ? (rec.base || rec.n) * mo.c : Math.ceil((PAGES - prog) / dl));
     var tp = c.hv.tp, part = tp && tp.d === dk(c.S.now) && tp.e === c.hv.e ? clamp(tp.p, 0, n - 1) : 0;
-    return { done: false, lo: prog + 1, hi: prog + n, n: n, k: sg.k, dl: dl, seg: sg, prog: prog, part: part, rlo: prog + 1 + part };
+    return { done: false, lo: prog + 1, hi: prog + n, n: n, k: sg.k, dl: dl, seg: sg, prog: prog, part: part, extra: extra, more: extra ? mo : null, base: extra ? rec.base || rec.n : n, rlo: prog + 1 + part };
   }
   /* الأيام الماضية التي يستطيع تسجيلها: من بداية مقطع الختمة حتى أمس */
   function pastDays(c) {
@@ -219,7 +258,7 @@
     } else {
       prog = c.hv.prog[sg.k] || 0;
       if (prog >= PAGES) { toast(H("ختمتك لهذه المرحلة مكتملة بالفعل 🎉", "Your khatma for this stage is already complete 🎉")); return; }
-      dl = sg.last - day.i + 1; n = Math.min(PAGES - prog, Math.ceil((PAGES - prog) / dl));
+      dl = freeDays(c, sg, day.i); n = Math.min(PAGES - prog, Math.ceil((PAGES - prog) / dl));
       c.hv.done[key] = { a: prog + 1, b: prog + n, n: n, k: sg.k, m: day.m, e: c.hv.e }; c.hv.prog[sg.k] = prog + n; saveHV();
       msg = H("ما شاء الله! سُجّل يوم ", "MashaAllah! Day ") + num(day.dm) + " " + MN[day.m] + H(" — ", " — ") + AP(n);
     }
@@ -228,16 +267,16 @@
   function monthStats(c) {
     var out = [0, 1, 2].map(function (m) { return { m: m, need: 0, got: 0, f: 0, seg: null, skip: true, st: "" }; });
     if (c.hv) {
-      segsNow(c).forEach(function (sg) { sg.months.forEach(function (mm) { var o = out[mm.m]; o.seg = sg; o.need = mm.need; o.skip = !(mm.need > 0); }); });
+      segsNow(c).forEach(function (sg) { sg.months.forEach(function (mm) { var o = out[mm.m]; if (!(mm.need > 0)) return; o.seg = sg; o.need += mm.need; o.skip = false; }); });
       Object.keys(c.hv.done).forEach(function (k) { var r = c.hv.done[k]; if (r && r.e === c.hv.e && out[r.m]) out[r.m].got += r.n; });
       var tq = c.hv.tp, dn = c.hv.done[dk(c.S.now)];
       if (tq && tq.d === dk(c.S.now) && tq.e === c.hv.e && !(dn && dn.e === c.hv.e) && out[tq.m]) out[tq.m].got += tq.p;
-      out.forEach(function (o) { if (!o.skip) o.f = (c.hv.prog[o.seg.k] || 0) >= PAGES ? 1 : clamp(o.got / o.need, 0, 1); });
+      out.forEach(function (o) { if (!o.skip) o.f = c.hv.plan !== "cu" && (c.hv.prog[o.seg.k] || 0) >= PAGES ? 1 : clamp(o.got / o.need, 0, 1); });
     }
     out.forEach(function (o) { o.st = o.m < c.S.m ? "past" : o.m === c.S.m ? "now" : "future"; });
     return out;
   }
-  function khatmat(c) { var n = 0; if (c.hv) Object.keys(c.hv.prog).forEach(function (k) { if (c.hv.prog[k] >= PAGES) n++; }); return n; }
+  function khatmat(c) { var n = (c.hv && c.hv.kh) || 0; if (c.hv) Object.keys(c.hv.prog).forEach(function (k) { if (c.hv.prog[k] >= PAGES) n++; }); return n; }
 
   /* ===== نصوص مساعدة ===== */
   function AP(n) {   /* عدد الصفحات بصيغته الصحيحة */
@@ -263,7 +302,7 @@
     ".hv-x{position:absolute;top:10px;inset-inline-start:10px;width:38px;height:38px;border-radius:50%;padding:0;font-size:20px;line-height:1}",
     ".hv-mb h2{margin:0 0 6px;padding-inline-start:44px;font-size:23px}",
     ".hv-q{border-inline-start:4px solid var(--acc);background:var(--acc2);border-radius:12px;padding:10px 12px;margin:8px 0 12px;font-family:Amiri,'Noto Naskh Arabic',serif;font-size:19px;line-height:1.9}.hv-q small{display:block;font-family:Cairo,Tahoma,sans-serif;font-size:12.5px;color:var(--mut);line-height:1.7;margin-top:2px}",
-    ".hv-pl{display:block;width:100%;text-align:start;padding:12px;margin:0 0 10px;border-radius:16px;border:2px solid var(--line);background:var(--bg)}.hv-pl[aria-pressed=true]{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--bg))}",
+    ".hv-dots i.x{box-shadow:0 0 0 2px #e0a526}.hv-pl{display:block;width:100%;text-align:start;padding:12px;margin:0 0 10px;border-radius:16px;border:2px solid var(--line);background:var(--bg)}.hv-pl[aria-pressed=true]{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--bg))}",
     ".hv-pl .t{display:flex;gap:10px;align-items:center}.hv-pl .t>span:first-child{font-size:26px}.hv-pl .t b{flex:1;font-size:16px;line-height:1.5}.hv-pl .n{text-align:center;min-width:64px;line-height:1.2}.hv-pl .n b{display:block;font-size:26px;color:var(--acc)}.hv-pl .n small{font-size:11.5px;color:var(--mut)}",
     ".hv-pl ul{margin:8px 0 0;padding:0 18px 0 0;font-size:13.5px;color:var(--mut);line-height:1.8}html[dir=ltr] .hv-pl ul{padding:0 0 0 18px}.hv-pl .go{display:block;margin-top:8px;text-align:center;font-weight:700;color:var(--acc)}",
     ".hv-cf{background:var(--acc2);border:1px solid var(--acc);border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:14px}.hv-cf .row{display:flex;gap:8px;margin-top:8px}.hv-cf .row button{flex:1}",
@@ -404,23 +443,53 @@
   function dotsHTML(c, m) {
     var done = c.hv ? c.hv.done : {}, pd = pastDays(c), s = "", any = false, ci0 = chosenIdx(c);
     c.S.days.filter(function (x) { return x.m === m; }).forEach(function (x) {
-      var r = done[x.k], pre = !r && c.hv && x.i < c.S.ti && (x.i < ci0 || !!(c.hv.ack && c.hv.ack[x.k])), cl = r || pre ? "d" : x.i === c.S.ti ? "t" : x.i < c.S.ti ? "m" : "", tap = !!pd[x.k];
+      var r = done[x.k]; if (r && c.hv && x.i > c.S.ti && r.e !== c.hv.e) r = null;
+      var pre = !r && c.hv && x.i < c.S.ti && (x.i < ci0 || !!(c.hv.ack && c.hv.ack[x.k])), cl = r || pre ? "d" : x.i === c.S.ti ? "t" : x.i < c.S.ti ? "m" : "", tap = !!pd[x.k];
       if (tap) any = true;
-      s += "<i" + (tap ? ' role="button" tabindex="0" data-hvd="' + x.k + '" aria-label="' + (r ? H("إلغاء تسجيل اليوم ", "Un-mark day ") : H("تسجيل أنك أتممت يوم ", "Mark day as done: ")) + num(x.dm) + '"' : "") + ' class="' + cl + (r && r.part ? " h" : "") + (pre ? " pre" : "") + (tap ? " tap" : "") + '" title="' + x.k + (r && r.part ? " (" + H("جزء من الورد", "part of the portion") + ")" : "") + '">' + (r ? (r.part ? "½" : "✓") : pre ? "✓" : num(x.dm)) + "</i>";
+      s += "<i" + (tap ? ' role="button" tabindex="0" data-hvd="' + x.k + '" aria-label="' + (r ? H("إلغاء تسجيل اليوم ", "Un-mark day ") : H("تسجيل أنك أتممت يوم ", "Mark day as done: ")) + num(x.dm) + '"' : "") + ' class="' + cl + (r && r.part ? " h" : "") + (pre ? " pre" : "") + (r && (r.x || r.mk) ? " x" : "") + (tap ? " tap" : "") + '" title="' + x.k + (r && r.part ? " (" + H("جزء من الورد", "part of the portion") + ")" : "") + '">' + (r ? (r.part ? "½" : "✓") : pre ? "✓" : num(x.dm)) + "</i>";
     });
     return '<div class="hv-dots">' + s + "</div>" + (any ? '<p class="sub" style="text-align:center;margin:2px 0 0">' + H("👆 اضغط على يوم مضى لتسجّل أنك أتممته (أو لتلغيه)", "👆 Tap a past day to mark it done (or undo)") + "</p>" : "");
+  }
+  function xLine(c, m) {
+    var n = 0; if (c.hv) Object.keys(c.hv.done).forEach(function (k) { var r = c.hv.done[k]; if (r.e === c.hv.e && r.m === m && r.x) n += r.x; });
+    return n ? '<p class="hv-ok" style="text-align:center;margin:6px 0 0">➕ ' + H("أوراد إضافية أتممتها: ", "Extra portions done: ") + num(n) + "</p>" : "";
+  }
+  function endChoice(c) {
+    var nm = c.S.m + 1, wait = c.hv.wait, h = "", left;
+    if (nm <= 2 && wait === nm) {
+      left = c.S.mo[nm][0].i - c.S.ti;
+      h = '<p class="hv-ok" style="margin:8px 0 0">⏳ ' + H("بانتظار شهر " + MN[nm] + " بإذن الله، بعد " + num(left) + " من الأيام.", "Waiting for " + MN[nm] + ", " + left + " day(s) to go.") + "</p>";
+    }
+    h += '<div class="row"><button class="p" data-hvr="n">📖 ' + H("ابدأ ختمة جديدة", "Start a new khatma") + "</button>";
+    if (nm <= 2 && wait !== nm) h += '<button data-hvr="w">⏳ ' + H("انتظار شهر " + MN[nm], "Wait for " + MN[nm]) + "</button>";
+    return h + "</div>";
+  }
+  function newKhatma() {
+    var c = cur0(); if (!c || !c.hv) return;
+    /* الختمة كاملة على ما بقي من أيام الشهر الحالي (مع اليوم) */
+    restart(c.S, "cu", { k: 1, len: c.S.mo[c.S.m].filter(function (x) { return x.i >= c.S.ti; }).length, m: 1 });
+    refresh();
+    var w = todayWird(cur0());
+    toast(H("بسم الله، بدأت ختمة جديدة", "A new khatma has started") + (w && !w.fin ? H(" — وردك اليوم ", " — today's portion: ") + pgTxt(w.lo, w.hi) : ""));
+  }
+  function waitNext() {
+    var c = cur0(); if (!c || !c.hv || c.S.m >= 2) return;
+    c.hv.wait = c.S.m + 1; saveHV(); refresh();
   }
   function wirdBlock(c) {
     var w = todayWird(c), s = "", pr, tot;
     if (!c.hv) return "";
-    if (!w) return '<div class="hv-w"><b>' + H("ورد اليوم", "Today's portion") + '</b><p class="sub" style="margin-top:4px">' + H("لا ورد لك اليوم في الخطة الحالية.", "No portion for you today in the current plan.") + "</p></div>";
+    if (!w) return '<div class="hv-w"><b>' + H("ورد اليوم", "Today's portion") + '</b><p class="sub" style="margin-top:4px">' + (function () { var f = segsNow(c).filter(function (g) { return !g.skip && g.es > c.S.ti; })[0]; return f ? H("يبدأ وردك بعد " + num(f.es - c.S.ti) + " من الأيام، مع أول " + monthsStr(f.ms) + ".", "Your portion starts in " + (f.es - c.S.ti) + " day(s), with " + monthsStr(f.ms) + ".") : H("لا ورد لك اليوم في الخطة الحالية.", "No portion for you today in the current plan."); })() + "</p></div>";
     pr = c.hv.prog[w.k] || 0; tot = Math.round((pr + (w.part || 0)) / PAGES * 100);
-    if (w.fin) return '<div class="hv-w"><b class="hv-ok">🎉 ' + GN("ما شاء الله! أتممتَ ختمتك لهذه المرحلة", "ما شاء الله! أتممتِ ختمتك لهذه المرحلة", "MashaAllah! You completed your khatma for this stage") + '</b><p class="sub" style="margin-top:4px">' + H("بارك الله فيك. تقبّل الله منك، وتابع الأيام القادمة بما تيسّر.", "May Allah bless you. Keep going with whatever you can in the coming days.") + "</p></div>";
-    s = '<div class="hv-w"><div class="hv-wl"><b>' + H("ورد اليوم", "Today's portion") + "</b><span>" + pgTxt(w.lo, w.hi) + " · " + AP(w.n) + '</span></div><small class="sub">' + H("تبدأ من سورة ", "Starts at surah ") + surahAt(w.lo) + " · " + juzTxt(w.n) + "</small>" +
-      '<div class="bar" style="margin-top:8px"><i style="width:' + (w.done ? Math.round(w.hi / PAGES * 100) : tot) + '%"></i></div><small class="sub">' + H("الختمة: ", "Khatma: ") + num(w.done ? w.hi : pr + (w.part || 0)) + H(" من ", " of ") + num(PAGES) + H(" صفحة", " pages") + "</small>" +
+    if (w.fin) return '<div class="hv-w"><b class="hv-ok">🎉 ' + GN("ما شاء الله! أتممتَ ختمتك لهذه المرحلة", "ما شاء الله! أتممتِ ختمتك لهذه المرحلة", "MashaAllah! You completed your khatma for this stage") + '</b><p class="sub" style="margin-top:4px">' + H("بارك الله فيك. تقبّل الله منك، ماذا تحبّ الآن؟", "May Allah bless you. What would you like to do now?") + "</p>" + endChoice(c) + "</div>";
+    s = '<div class="hv-w"><div class="hv-wl"><b>' + (w.extra ? (w.more.t === "p" ? H("ورد إضافي من أيام سابقة", "Extra: past days") : H("ورد إضافي من أيام قادمة", "Extra: coming days")) : H("ورد اليوم", "Today's portion")) + "</b><span>" + pgTxt(w.lo, w.hi) + " · " + AP(w.n) + '</span></div><small class="sub">' + H("تبدأ من سورة ", "Starts at surah ") + surahAt(w.lo) + " · " + juzTxt(w.n) + "</small>" +
+      '<div class="bar" style="margin-top:8px"><i style="width:' + tot + '%"></i></div><small class="sub">' + H("الختمة: ", "Khatma: ") + num(pr + (w.part || 0)) + H(" من ", " of ") + num(PAGES) + H(" صفحة", " pages") + "</small>" +
       (!w.done && w.part ? '<p class="hv-ok" style="margin:8px 0 0">📖 ' + H("قرأتَ ", "You read ") + num(w.part) + H(" من ", " of ") + AP(w.n) + H(" — وصلت إلى ص ", " — reached p. ") + num(w.lo + w.part - 1) + H("، وبقي ", ", ") + AP(w.n - w.part) + H(" (من ص ", " left (p. ") + num(w.rlo) + (w.hi > w.rlo ? "–" + num(w.hi) : "") + ")</p>" : "");
     if (w.done) s += '<p class="hv-ok" style="margin:8px 0 0">✓ ' + GN("أنهيتَ ورد اليوم، تقبّل الله منك", "أنهيتِ ورد اليوم، تقبّل الله منك", "You finished today's portion, may Allah accept it") + '</p><div class="row"><button data-hvr="r">' + H("اقرأ", "Read") + '</button><button data-hvr="a">' + H("مع المسمّع الآلي", "With Auto Reciter") + '</button><button data-hvr="u">' + H("إلغاء الإنهاء", "Undo") + "</button></div>";
     else s += '<div class="row"><button data-hvr="r">' + (w.part ? H("أكمل القراءة", "Continue reading") : H("اقرأ", "Read")) + '</button><button data-hvr="a">' + (w.part ? H("أكمل مع المسمّع الآلي", "Continue with Auto Reciter") : H("اقرأ مع المسمّع الآلي", "Read with Auto Reciter")) + '</button></div><div class="row"><button data-hvr="p">📖 ' + H("حدّد كم أنهيت من ورد اليوم", "Set how much of today's portion I read") + '</button></div><div class="row"><button class="p" data-hvr="f">' + H("أنهيت وردي", "I finished my portion") + "</button></div>";
+    if (w.done && (c.hv.prog[w.k] || 0) < PAGES && w.seg) s += '<div class="row"><button data-hvr="m">➕ ' + H("اقرأ وردًا آخر اليوم", "Read another portion today") + "</button></div>";
+    if (w.done && pr >= PAGES) s += '<p class="hv-ok" style="margin:8px 0 0">🎉 ' + H("أتممت الختمة كاملة! ماذا بعد؟", "Khatma complete! What next?") + "</p>" + endChoice(c);
+    if (w.extra) s += '<div class="row"><button data-hvr="x">' + H("إلغاء الورد الإضافي", "Cancel extra portion") + "</button></div>";
     return s + "</div>";
   }
   function mapHTML(c) {
@@ -435,7 +504,7 @@
       if (m) s += '<div class="hv-pth"><i></i></div>';
       s += '<div class="card hv-st ' + cl + '"><div class="hv-sh"><b>' + ICO[m] + " " + MN[m] + " — " + ROLE[m] + '</b><span class="hv-bd">' + bd + "</span></div>" + scene(m, o.f, o.st, g ? "girl" : "boy") +
         (o.need > 0 ? '<div class="bar" style="margin-top:8px"><i style="width:' + Math.round(o.f * 100) + '%"></i></div><p class="sub" style="text-align:center">' + H("قرأتَ ", "You read ") + num(Math.min(o.got, o.need)) + H(" من ", " of ") + AP(o.need) + H(" هذا الشهر", " this month") + "</p>" : "") +
-        dotsHTML(c, m) + '<p class="sub hv-msg">' + monthMsg(m, o, c) + "</p></div>";
+        dotsHTML(c, m) + xLine(c, m) + '<p class="sub hv-msg">' + monthMsg(m, o, c) + "</p></div>";
     });
     return s + "</div>";
   }
@@ -491,6 +560,24 @@
     } else h += '<button class="p" style="width:100%;margin-bottom:8px" data-hvgo="' + k + ':rest">' + (c.hv ? H("نعم، غيّر الخطة", "Yes, switch") : H("اعتمد هذه الخطة", "Use this plan")) + "</button>";
     return h + '<button style="width:100%" data-hvno="1">' + H("لا", "No") + "</button></div>";
   }
+  var CU = { m: 1, k: 1 };
+  function cuCfg(c) { var left = c.S.days.length - c.S.ti; return { k: CU.k, len: CU.m === 1 ? Math.min(30, left) : left, m: CU.m }; }
+  function customHTML(c) {
+    var x = cuCfg(c), per = Math.ceil(PAGES / Math.max(1, Math.floor(x.len / x.k))), i, o = "";
+    for (i = 1; i <= 10; i++) o += '<option value="' + i + '"' + (i === CU.k ? " selected" : "") + ">" + num(i) + "</option>";
+    return '<div class="hv-cf"><b>✏️ ' + H("خطة خاصة بي", "My own plan") + "</b>" + (c.hv && c.hv.plan === "cu" ? ' <span class="hv-ok">✓ ' + H("خطتك الحالية", "Current") + "</span>" : "") +
+      '<p style="margin:8px 0"><label>' + H("المدة: ", "Duration: ") + '<select data-cu="m"><option value="1"' + (CU.m === 1 ? " selected" : "") + ">" + H("شهر واحد", "One month") + '</option><option value="3"' + (CU.m === 3 ? " selected" : "") + ">" + H("الثلاثة أشهر (حتى نهاية رمضان)", "Three months (to end of Ramadan)") + "</option></select></label></p>" +
+      '<p style="margin:8px 0"><label>' + H("عدد الختمات: ", "Khatmas: ") + '<select data-cu="k">' + o + "</select></label></p>" +
+      '<p style="margin:8px 0">' + H("وردك اليومي: ", "Daily portion: ") + "<b>" + AP(per) + "</b> (" + juzTxt(per) + H(") لمدة ", ") for ") + num(x.len) + H(" يومًا", " days") + "</p>" +
+      (c.hv ? '<p class="sub">' + H("اعتمادها يبدأ حساب الورد من الصفحة ١.", "Using it restarts from page 1.") + "</p>" : "") +
+      '<button type="button" class="p" style="width:100%" data-cugo="1">' + H("اعتمد خطتي", "Use my plan") + "</button></div>";
+  }
+  function pickCustom() {
+    var c = cur0(); if (!c) return;
+    var x = cuCfg(c), old = c.hv;
+    HV = { y: c.S.y, plan: "cu", cu: x, kh: khatmat(c), e: old ? (old.e || 0) + 1 : 1, cd: dk(c.S.now), prog: {}, done: old ? old.done : {} };
+    saveHV(); closeModal(); refresh(); showMap();
+  }
   function fillModal() {
     var c = cur0(), m = $("hvM"), b, seen = {}, h = "", grp = {};
     if (!m || !c) return;
@@ -498,8 +585,15 @@
     h += '<button type="button" class="hv-x" data-hvx="1" aria-label="' + H("إغلاق", "Close") + '">✕</button><h2>🌾 ' + H("اغتنم الأشهر الثلاثة", "Make the most of the three months") + (FORCE ? '<span class="hv-test">' + H("معاينة", "preview") + "</span>" : "") + "</h2>" +
       '<div class="hv-q">' + QUOTE + "<small>" + SRC + "</small></div>" +
       '<p class="sub" style="margin-bottom:12px">' + H("اليوم ", "Today ") + dateTxt(c.S) + H(" — بقي ", " — ") + num(daysLeft(c.S)) + H(" يومًا حتى نهاية رمضان. اختر خطة ختمك، وسيحسب التطبيق لك ورد كل يوم، فإن فاتك يوم وُزّع ما فاتك على الأيام التالية.", " day(s) until the end of Ramadan. Pick your plan and the app works out each day's portion; if you miss a day, it is spread over the days that follow.") + "</p>";
-    ["m3", "m2", "m1"].forEach(function (k) { var s0 = planInfo(c, k).sig; (grp[s0] = grp[s0] || []).push(k); });
-    ["m3", "m2", "m1"].forEach(function (k) {
+    var dur = DUR || (c.hv && /^r/.test(c.hv.plan) ? "1" : "3");
+    h += '<div class="row" style="margin-bottom:10px">' + [["1", H("شهر واحد", "One month")], ["3", H("ثلاثة أشهر", "Three months")]].map(function (d) { return '<button type="button" data-hvdur="' + d[0] + '" aria-pressed="' + (dur === d[0]) + '" class="' + (dur === d[0] ? "p" : "") + '">' + d[1] + "</button>"; }).join("") + "</div>";
+    if (dur === "1") [0, 1, 2].forEach(function (i) {
+      var k = "r" + i, inf = planInfo(c, k), sel = !!(c.hv && c.hv.plan === k);
+      h += '<button type="button" class="hv-pl" data-plan="' + k + '" aria-pressed="' + sel + '"' + (inf.sig ? "" : " disabled") + '><span class="t"><span>' + ICO[i] + "</span><b>" + H("ختمة في " + MN[i] + " وحده", "One khatma in " + MN[i]) + "</b>" + (inf.sig ? '<span class="n"><b>' + num(inf.per) + "</b><small>" + H("في اليوم", "per day") + "</small></span>" : "") + "</span>" + (sel ? '<span class="go hv-ok">✓ ' + H("خطتك الحالية", "Your current plan") : '<span class="go">' + (inf.sig ? H("اعتمد هذه الخطة", "Use this plan") : H("انتهى هذا الشهر", "This month has ended"))) + "</span></button>";
+      if (pend === k) h += confirmHTML(c, k);
+    });
+    if (dur === "3") ["m3", "m2", "m1"].forEach(function (k) { var s0 = planInfo(c, k).sig; (grp[s0] = grp[s0] || []).push(k); });
+    if (dur === "3") ["m3", "m2", "m1"].forEach(function (k) {
       var inf = planInfo(c, k), t = PT[k], sel;
       if (!inf.sig || seen[inf.sig]) return;
       seen[inf.sig] = 1;
@@ -509,7 +603,8 @@
         inf.lines.map(function (l) { return "<li>" + l + "</li>"; }).join("") + "</ul>" + (sel ? '<span class="go hv-ok">✓ ' + H("خطتك الحالية", "Your current plan") + "</span>" : '<span class="go">' + (c.hv ? H("التحوّل إلى هذه الخطة", "Switch to this plan") : H("اعتمد هذه الخطة", "Use this plan")) + "</span>") + "</button>";
       if (pend === k) h += confirmHTML(c, k);
     });
-    if (c.hv) { var pc = pastCur(c, c.hv.plan); if (pc.n > 0 && chosenIdx(c) > pc.sg.first) h += '<button type="button" style="width:100%;margin:0 0 10px" data-hvgo="cur:start">' + H("أريد تسجيل أيام قرأتها قبل اختيار الخطة", "I want to mark days I read before choosing the plan") + "</button>"; }
+    h += customHTML(c);
+    if (c.hv && c.hv.plan !== "cu") { var pc = pastCur(c, c.hv.plan); if (pc.n > 0 && chosenIdx(c) > pc.sg.first) h += '<button type="button" style="width:100%;margin:0 0 10px" data-hvgo="cur:start">' + H("أريد تسجيل أيام قرأتها قبل اختيار الخطة", "I want to mark days I read before choosing the plan") + "</button>"; }
     h += '<button type="button" style="width:100%;margin:0 0 10px" data-hvintro="1">' + H("👋 شاهد التعريف بالجديد", "👋 Watch the intro again") + "</button>";
     h += '<div class="hv-adj"><span>' + H("التاريخ الهجري مختلف عندك؟", "Hijri date different where you are?") + '</span><button type="button" data-hvadj="-1">' + H("−١ يوم", "−1 day") + '</button><button type="button" data-hvadj="1">' + H("+١ يوم", "+1 day") + "</button>" + (ADJ ? "<span>(" + (ADJ > 0 ? "+" : "") + num(ADJ) + ")</span>" : "") + "</div>" +
       '<button type="button" class="p" style="width:100%" data-hvx="1">' + H("إغلاق", "Close") + "</button>";
@@ -521,17 +616,20 @@
     if (!m) {
       m = D.createElement("div"); m.id = "hvM"; m.className = "hv-m hide nt"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
       m.innerHTML = '<div class="hv-mb"></div>'; D.body.appendChild(m);
+      m.addEventListener("change", function (e) { var k = e.target.dataset && e.target.dataset.cu; if (!k) return; CU[k] = +e.target.value; var t = m.querySelector(".hv-mb").scrollTop; fillModal(); m.querySelector(".hv-mb").scrollTop = t; });
       m.addEventListener("click", function (e) {
         var t = e.target, bt = t.closest && t.closest("button"), pl;
         if (t === m) { closeModal(); return; }
         if (!bt) return;
         if (bt.dataset.hvx) closeModal();
+        else if (bt.dataset.cugo) pickCustom();
         else if (bt.dataset.plan) choose(bt.dataset.plan);
         else if (bt.dataset.hvgo) { var pr = bt.dataset.hvgo.split(":"); pend = ""; if (pr[0] === "cur") enablePast(); else pick(pr[0], pr[1]); }
         else if (bt.dataset.hvno) { pend = ""; fillModal(); }
         else if (bt.dataset.hvadj) { setAdj(ADJ + +bt.dataset.hvadj); }
       });
     }
+    var cv = cur0(); if (cv && cv.hv && cv.hv.plan === "cu") CU = { m: cv.hv.cu.m, k: cv.hv.cu.k };
     pend = ""; fillModal(); m.classList.remove("hide"); D.body.style.overflow = "hidden";
   }
   function closeModal() { var m = $("hvM"); if (m && !m.classList.contains("hide")) { m.classList.add("hide"); D.body.style.overflow = ""; pend = ""; } }
@@ -539,7 +637,7 @@
   function setAdj(v) { ADJ = clamp(v, -2, 2); try { localStorage.setItem("mhvadj", String(ADJ)); } catch (e) {} SC.k = ""; refresh(); }
   function choose(pk) {
     var c = cur0(); if (!c) return;
-    if (c.hv && (c.hv.plan === pk || planInfo(c, c.hv.plan).sig === planInfo(c, pk).sig)) { closeModal(); return; }
+    if (c.hv && c.hv.plan !== "cu" && (c.hv.plan === pk || planInfo(c, c.hv.plan).sig === planInfo(c, pk).sig)) { closeModal(); return; }
     if (c.hv || pastCur(c, pk).n > 0) { pend = pk; fillModal(); try { $("hvM").querySelector(".hv-cf").scrollIntoView({ block: "nearest" }); } catch (e) {} return; }
     pick(pk, "rest");
   }
@@ -551,7 +649,7 @@
   function pick(pk, mode) {
     var c = cur0(); if (!c || !PLANS[pk]) return;
     var old = c.hv, p = pastCur(c, pk), cd = mode === "start" && p.sg ? c.S.days[p.sg.first].k : dk(c.S.now);
-    HV = { y: c.S.y, plan: pk, e: old ? (old.e || 0) + 1 : 1, cd: cd, prog: {}, done: old ? old.done : {} };
+    HV = { y: c.S.y, plan: pk, kh: khatmat(c), e: old ? (old.e || 0) + 1 : 1, cd: cd, prog: {}, done: old ? old.done : {} };
     saveHV(); closeModal(); refresh();
     if (mode === "start" && p.n > 0) showMap();
     var w = todayWird(cur0());
@@ -571,12 +669,25 @@
     if (!c || !c.hv) return null;
     w = todayWird(c); if (!w || w.done || w.fin) return null;
     S0 = c.S; mm = S0.days[S0.ti].m; before = monthStats(c)[mm].f;
-    c.hv.done[dk(S0.now)] = { a: w.lo, b: w.hi, n: w.n, k: w.k, m: mm, e: c.hv.e };
+    var od = c.hv.done[dk(S0.now)]; if (!(w.extra && od)) od = null;
+    c.hv.done[dk(S0.now)] = { a: od ? od.a : w.lo, b: w.hi, n: w.n + (od ? od.n : 0), base: od ? od.base || od.n : w.n, k: w.k, m: mm, e: c.hv.e }; delete c.hv.more;
+    if (w.extra) {
+      var td = c.hv.done[dk(S0.now)]; td.x = (od.x || 0) + w.more.c;
+      /* تُعبَّأ الأيام تلقائيًا: الفائتة أولًا بأول، أو الأيام القادمة غير المعبّأة */
+      var at = w.lo, list = w.more.t === "p" ? missedDays(c) : c.S.days.filter(function (d) { return d.i > S0.ti && d.i <= w.seg.last && !isFilled(c, d.i); });
+      list = list.slice(0, w.more.c);
+      list.forEach(function (d, i) {
+        var cnt = i === list.length - 1 ? w.hi - at + 1 : Math.min(w.base, w.hi - at + 1);
+        if (cnt > 0) { c.hv.done[d.k] = { a: at, b: at + cnt - 1, n: cnt, base: w.base, k: w.k, m: d.m, e: c.hv.e, mk: 1 }; at += cnt; }
+      });
+      if (list.length) { td.b = od.b; td.n = od.n; }
+    }
     c.hv.prog[w.k] = w.hi; delete c.hv.tp; saveHV();
     after = monthStats(c)[mm].f;
     msg = GN("ما شاء الله يا بطل! أنهيتَ ورد اليوم 🌟", "ما شاء الله يا بطلة! أنهيتِ ورد اليوم 🌟", "MashaAllah! You finished today's portion 🌟");
     if (c.hv.prog[w.k] >= PAGES) msg += H(" وختمتَ القرآن كاملًا، تقبّل الله منك 🎉", " And you completed the whole Quran, may Allah accept it 🎉");
     else if (before < 1 && after >= 1) msg += H(" واكتمل «" + ROLE[mm] + "» ", " and “" + ROLE[mm] + "” is complete ") + ICO[mm];
+    if (w.extra) msg = (girl() ? H("بيان: ما شاء الله! علّمتُ لكِ ", "Bayan: MashaAllah! I marked ") : H("معين: ما شاء الله! علّمتُ لك ", "Mu'een: MashaAllah! I marked ")) + H("وردك الإضافي (" + num(w.more.c) + ") في " + MN[mm] + " وفي خريطة الحصاد ➕", w.more.c + " extra portion(s) in " + MN[mm] + " and on the Harvest map ➕");
     upd(); if (G.tab === "map") { try { G.renderMap(); } catch (e) {} }
     return { msg: msg, svg: '<svg viewBox="0 0 120 160" width="84" height="112" aria-hidden="true">' + G.chr(girl() ? "girl" : "boy", "cheer") + "</svg>" };
   }
@@ -584,10 +695,43 @@
     var c = cur0(), r;
     if (!c || !c.hv) return null;
     r = c.hv.done[dk(c.S.now)]; if (!r || r.e !== c.hv.e) return null;
-    delete c.hv.done[dk(c.S.now)]; c.hv.prog[r.k] = Math.max(0, r.a - 1); saveHV();
+    Object.keys(c.hv.done).forEach(function (q) { var y = c.hv.done[q]; if (y.e === r.e && y.k === r.k && y.a >= r.a) delete c.hv.done[q]; }); delete c.hv.more; delete c.hv.tp; c.hv.prog[r.k] = Math.max(0, r.a - 1); saveHV();
     upd(); if (G.tab === "map") { try { G.renderMap(); } catch (e) {} }
     return { ok: 1 };
   }
+  /* ===== الورد الإضافي: سابق أم قادم؟ وكم وردًا؟ ===== */
+  function missedDays(c) {
+    var p = pastDays(c);
+    return c.S.days.filter(function (d) { var r = c.hv.done[d.k]; return p[d.k] && !(r && r.e === c.hv.e); });
+  }
+  var MQ = { t: "n", c: 1 };
+  function closeMore() { var m = $("hvX"); if (m) { m.remove(); D.body.style.overflow = ""; } }
+  function openMore() {
+    var c = cur0(), w = todayWird(c), m, rec, base, left, nMiss;
+    if (!w || !w.done || !w.seg) return;
+    rec = c.hv.done[dk(c.S.now)]; base = rec.base || rec.n; left = PAGES - (c.hv.prog[w.k] || 0); nMiss = missedDays(c).length;
+    MQ = { t: nMiss ? "p" : "n", c: 1 };
+    m = D.createElement("div"); m.id = "hvX";
+    m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+    m.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px";
+    function max() { var x = Math.ceil(left / base); return MQ.t === "p" ? Math.min(x, nMiss) : x; }
+    function paint() {
+      var pages = Math.min(left, base * MQ.c);
+      m.innerHTML = '<div class="card" style="max-width:380px;width:100%;margin:0;text-align:center"><b>' + H("أيّ ورد تريد أن تقرأ الآن؟", "Which portion do you want to read?") + '</b><div class="row"><button data-q="p" class="' + (MQ.t === "p" ? "p" : "") + '"' + (nMiss ? "" : " disabled") + ">" + H("ورد يوم سابق", "A past day") + '</button><button data-q="n" class="' + (MQ.t === "n" ? "p" : "") + '">' + H("ورد يوم قادم", "A coming day") + "</button></div>" +
+        '<p class="sub">' + (nMiss ? H("أيام سابقة لم تُسجَّل: ", "Unmarked past days: ") + num(nMiss) : H("ليس عليك أيام سابقة.", "No past days to make up.")) + "</p><p>" + H("كم وردًا؟", "How many portions?") + '</p><div class="row" style="align-items:center"><button data-q="-">−</button><b style="font-size:1.6em;text-align:center">' + num(MQ.c) + '</b><button data-q="+">+</button></div><p class="sub">' + AP(pages) + '</p><div class="row"><button class="p" data-q="go">' + H("ابدأ", "Start") + '</button><button data-q="no">' + H("إلغاء", "Cancel") + "</button></div></div>";
+    }
+    m.addEventListener("click", function (e) {
+      var b = e.target.closest("button"), q = b && b.dataset.q;
+      e.stopPropagation();
+      if (e.target === m || q === "no") return closeMore();
+      if (!q) return;
+      if (q === "go") { c.hv.more = { d: dk(c.S.now), t: MQ.t, c: MQ.c }; delete c.hv.tp; saveHV(); closeMore(); refresh(); return; }
+      if (q === "p" || q === "n") { MQ.t = q; MQ.c = 1; } else MQ.c = clamp(MQ.c + (q === "+" ? 1 : -1), 1, max());
+      paint();
+    });
+    paint(); D.body.appendChild(m); D.body.style.overflow = "hidden";
+  }
+
   /* ===== كبسة «حدّد كم أنهيت»: ورقة صغيرة بمؤشر وأزرار ± ===== */
   var PS = { cb: null, v: 0 };
   function partHTML(w) {
@@ -647,6 +791,7 @@
     if (dd) { markDay(dd.dataset.hvd); return; }
     var b = e.target.closest && e.target.closest("button");
     if (!b) return;
+    if (b.dataset.hvdur) { DUR = b.dataset.hvdur; pend = null; fillModal(); return; }
     if (b.dataset.hvo) { openModal(); return; }
     if (b.dataset.hvm) { showMap(); return; }
     if (b.dataset.hvqa) { agreeMissed(); return; }
@@ -658,6 +803,8 @@
       else if (k === "p") openPart(0);
       else if (k === "f") { var r = complete(); if (r) toast(r.msg, r.svg); }
       else if (k === "u") undo();
+      else if (k === "n") newKhatma(); else if (k === "w") waitNext();
+      else if (k === "m" || k === "x") { var c3 = cur0(); if (!c3 || !c3.hv) return; if (k === "m") { openMore(); return; } else { delete c3.hv.more; delete c3.hv.tp; } saveHV(); refresh(); }
     }
   });
   D.addEventListener("keydown", function (e) {

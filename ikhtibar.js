@@ -1235,6 +1235,64 @@
     if ((id === "ikA" || id === "ikB") && e.target.closest("#t-test")) setRange(id === "ikA" ? 0 : 1, e.target.value);
   });
 
+  /* مشغّل آية مستقل يستعمله «مصحفي» بقرّاء «اختباري» أنفسهم */
+  var PA = null, PB = null, PT = 0, PIV = 0;
+  var QUIET = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
+  function mkAu() { var x = new Audio(); x.preload = "auto"; x.setAttribute("playsinline", ""); return x; }
+  function ayStop() { PT++; clearInterval(PIV); [PA, PB].forEach(function (x) { if (x) { x.onended = x.onerror = x.onloadedmetadata = null; x.pause(); x.muted = false; } }); }
+  /* تلاوة متواصلة من الآية (s,a): مشغّلان، أحدهما يتلو والآخر يحمّل المقطع التالي مسبقًا. one = آية واحدة فقط */
+  function ayPlay(id, s, a, count, one, onAyah, done) {
+    ayStop();
+    var R = recOf(id), tok = PT, sura = R.kind === "sura", TM = null;
+    if (!PA) { PA = mkAu(); PB = mkAu(); }
+    function fin(ok) { if (tok !== PT) return; ayStop(); if (done) done(ok); }
+    /* b = البسملة قبل أول السورة (لملفات الآيات فقط) */
+    function seg(s, a, b) { return { s: s, a: a, b: b, url: sura ? R.url(s) : R.base + (b ? "001001" : pad3(s) + pad3(a)) + ".mp3" }; }
+    function open(s) { return seg(s, 1, !sura && s !== 1 && s !== 9); }
+    function after(g) {
+      if (one) return null;
+      if (g.b) return seg(g.s, 1);
+      if (!sura && g.a < count(g.s)) return seg(g.s, g.a + 1);
+      return g.s < 114 ? open(g.s + 1) : null;
+    }
+    function run(g) {
+      var last = -1, still = 0, shown = 0, at = g.a, end = 0, ready = !sura, nx = after(g);
+      function show(n) { if (n !== shown) { shown = n; onAyah(g.s, n); } }
+      function next() {
+        if (tok !== PT) return;
+        clearInterval(PIV); PA.onended = PA.onerror = PA.onloadedmetadata = null; PA.pause();
+        if (!nx) return fin(true);
+        var x = PA; PA = PB; PB = x; run(nx);
+      }
+      PA.muted = sura && (g.a > 1 || one);
+      PA.onended = next; PA.onerror = function () { fin(false); };
+      if (PA.getAttribute("src") !== g.url) PA.src = g.url;
+      else try { PA.currentTime = 0; } catch (e) {}
+      var p = PA.play(); if (p && p.catch) p.catch(function () { fin(false); });
+      show(g.a);
+      if (nx && nx.url !== g.url) { PB.src = nx.url; PB.load(); }
+      PIV = setInterval(function () {
+        if (PA.currentTime === last) { if (++still > 200) return fin(false); } else { still = 0; last = PA.currentTime; }
+        if (!sura || !ready || PA.seeking) return;
+        if (one) { if (PA.currentTime >= end - .02) fin(true); return; }
+        while (at < count(g.s) && TM[at] !== undefined && PA.currentTime >= TM[at]) at++;
+        show(at);
+      }, 100);
+      if (sura) loadTimings(R).then(function (tm) {
+        if (tok !== PT) return;
+        TM = tm[g.s]; if (!TM) return fin(false);
+        var st = TM[g.a - 1]; end = TM[g.a];
+        if (tm._e && tm._e[g.s + ":" + g.a] > st) end = tm._e[g.s + ":" + g.a];
+        function seek() { PA.onloadedmetadata = null; if (g.a > 1 || one) PA.currentTime = st; PA.muted = false; ready = true; }
+        if (PA.readyState >= 1) seek(); else PA.onloadedmetadata = seek;
+      }).catch(function () { fin(false); });
+    }
+    /* تفعيل المشغّل الثاني داخل اللمسة نفسها (شرط في الآيفون) */
+    PB.src = QUIET; var q = PB.play(); if (q && q.catch) q.catch(function () {});
+    run(a === 1 && !one ? open(s) : seg(s, a));
+  }
+  G.IkAudio = { play: ayPlay, stop: ayStop, list: function () { return RECS.map(function (r) { return { id: r.id, name: r.name }; }); } };
+
   G.Ikhtibar = {
     /* لهدية الشيوخ الجدد: قائمتهم، واعتماد من يختاره المستخدم */
     reciters: function (ids) { return ids.map(function (id) { var r = recOf(id); return { id: r.id, name: r.name, sub: r.sub, img: r.img }; }); },
