@@ -1,5 +1,5 @@
 /* غيّر رقم الإصدار عند كل تحديث تنشره: أي تغيير في هذا الملف يُظهر للمستخدمين رسالة «يتوفر تحديث» */
-var VERSION = "1.38.46";
+var VERSION = "1.38.47";
 var CACHE = "murajaati-" + VERSION;
 /* مخازن دائمة لا تُمسح عند تغيير الإصدار:
    FONTS: خطوط صفحات المصحف (نحو ٦٧ ميجا).  RUNTIME: ملفات تشغيل محرك التسميع (ONNX) ليعمل المحرك بلا إنترنت. */
@@ -13,7 +13,7 @@ function store(url) { return /\/fonts\/p\d+\.woff$/.test(url) ? FONTS : (TW_RE.t
 var EXT = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com", "www.gstatic.com", "cdn.jsdelivr.net"];
 
 /* كل ما يلزم لفتح التطبيق وتشغيله كاملًا بلا إنترنت (تُحمَّل مرة واحدة عند التثبيت) */
-var CORE = ["./", "manifest.json", "device.js?v=4", "robot.js?v=5", "musammi.js?v=39", "tilawa.js?v=22", "tilawa-lite.js?v=3", "tilawa-engine.js?v=2", "ikhtibar.js?v=44", "ikgift.js?v=1", "home.js?v=7", "img/family/amjad.webp", "img/family/amjad-hand.webp", "img/family/amjad-presenter.webp", "img/family/cairo-black.ttf", "img/family/bayan-presenter.webp", "img/family/bayan-hand.webp", "mushafi.js?v=52", "icons.js?v=2", "emoji.js?v=3", "zad-stage.js?v=6", "img/zad/sh-body.webp", "img/zad/sh-head.webp", "img/zad/sh-m0.webp", "img/zad/sh-m1.webp", "img/zad/sh-m2.webp", "img/zad/sh-m3.webp", "img/zad/sh-hand-l.webp", "img/zad/sh-hand-r.webp", "data/zad/series.js?v=7", "zad-player.js?v=8", "zad-map.js?v=4", "img/zad/fahem.webp", "img/zad/logo-quran.webp", "img/zad/series-card.webp", "img/zad/logo-fahem.webp", "img/zad/body.webp", "img/zad/hands.webp", "img/zad/mouth1.webp", "img/zad/mouth2.webp", "data/zad/extra.js?v=1", "zad-new.js?v=1", "fonts/surah-hanadi.woff", "tafsir.js?v=1", "data/gharib.json", "harvest.js?v=13", "guide.js?v=31", "dawud.js?v=2", "backup.js?v=2",
+var CORE = ["./", "manifest.json", "device.js?v=4", "robot.js?v=5", "musammi.js?v=39", "tilawa.js?v=22", "tilawa-lite.js?v=3", "tilawa-engine.js?v=2", "ikhtibar.js?v=45", "ikgift.js?v=1", "home.js?v=7", "img/family/amjad.webp", "img/family/amjad-hand.webp", "img/family/amjad-presenter.webp", "img/family/cairo-black.ttf", "img/family/bayan-presenter.webp", "img/family/bayan-hand.webp", "mushafi.js?v=53", "mq-offline.js?v=1", "icons.js?v=2", "emoji.js?v=3", "zad-stage.js?v=6", "img/zad/sh-body.webp", "img/zad/sh-head.webp", "img/zad/sh-m0.webp", "img/zad/sh-m1.webp", "img/zad/sh-m2.webp", "img/zad/sh-m3.webp", "img/zad/sh-hand-l.webp", "img/zad/sh-hand-r.webp", "data/zad/series.js?v=7", "zad-player.js?v=8", "zad-map.js?v=4", "img/zad/fahem.webp", "img/zad/logo-quran.webp", "img/zad/series-card.webp", "img/zad/logo-fahem.webp", "img/zad/body.webp", "img/zad/hands.webp", "img/zad/mouth1.webp", "img/zad/mouth2.webp", "data/zad/extra.js?v=1", "zad-new.js?v=1", "fonts/surah-hanadi.woff", "tafsir.js?v=1", "data/gharib.json", "harvest.js?v=13", "guide.js?v=32", "dawud.js?v=2", "backup.js?v=2",
   "data/quran-text.json", "data/timings/haitham.json", "data/timings/husary.json", "data/timings/luhaidan.json", "data/timings/salman.json", "data/timings/afasy.json", "data/timings/abkar.json", "data/timings/maher.json", "data/timings/ayyub.json", "data/timings/dosari.json", "data/timings/nufais.json",
   "img/icon-192.png", "img/icon-512.png", "img/icon-maskable-512.png", "img/apple-touch-icon.png", "img/favicon-32.png", "img/og.jpg",
   "img/dawud/character.svg", "img/dawud/hand.svg",
@@ -92,10 +92,24 @@ function navRes(e, r) {
   });
 }
 
+/* التلاوة المنزَّلة من المخزن (مع دعم الطلبات الجزئية)، وغيرها من الشبكة كما كان */
+function audioRes(r) {
+  return caches.open("mq-audio-v1").then(function (c) { return c.match(r.url); }).then(function (m) {
+    if (!m) return fetch(r);
+    var h = /bytes=(\d*)-(\d*)/.exec(r.headers.get("range") || "");
+    if (!h) return m;
+    return m.blob().then(function (b) {
+      var from = h[1] ? +h[1] : Math.max(0, b.size - +h[2]), to = h[1] && h[2] ? Math.min(+h[2], b.size - 1) : b.size - 1;
+      return new Response(b.slice(from, to + 1), { status: 206, headers: { "Content-Type": "audio/mpeg", "Content-Range": "bytes " + from + "-" + to + "/" + b.size, "Content-Length": String(to - from + 1), "Accept-Ranges": "bytes" } });
+    });
+  });
+}
+
 self.addEventListener("fetch", function (e) {
   var r = e.request, u = new URL(r.url);
   if (r.method !== "GET") return;
   if (u.search.indexOf("probe=") >= 0) return;   /* فحص الاتصال: دائمًا للشبكة */
+  if (u.origin !== location.origin && /\.mp3$/i.test(u.pathname)) { e.respondWith(audioRes(r)); return; }
   if (r.headers.get("range")) return;   /* الصوت (تلاوة الاختبار وعبارة «أكمل») يُترك للشبكة: طلبات الصوت الجزئية لا تُخزَّن */
   var ext = u.origin !== location.origin;
   if (TW_RE.test(r.url)) { e.respondWith(runtimeNet(r)); return; }

@@ -1291,7 +1291,9 @@
     PB.src = QUIET; var q = PB.play(); if (q && q.catch) q.catch(function () {});
     run(a === 1 && !one ? open(s) : seg(s, a));
   }
-  G.IkAudio = { play: ayPlay, stop: ayStop, list: function () { return RECS.map(function (r) { return { id: r.id, name: r.name }; }); } };
+  G.IkAudio = { play: ayPlay, stop: ayStop, list: function () { return RECS.map(function (r) { return { id: r.id, name: r.name, img: r.img, tm: r.tm }; }); },
+    /* روابط ملفات سورة (للتنزيل). قارئ الآيات: البسملة ثم كل آية */
+    files: function (id, s, n) { var R = recOf(id), a, out = []; if (R.kind === "sura") return [R.url(s)]; if (s !== 1 && s !== 9) out.push(R.base + "001001.mp3"); for (a = 1; a <= n; a++) out.push(R.base + pad3(s) + pad3(a) + ".mp3"); return out; } };
 
   G.Ikhtibar = {
     /* لهدية الشيوخ الجدد: قائمتهم، واعتماد من يختاره المستخدم */

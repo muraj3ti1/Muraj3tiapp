@@ -254,7 +254,8 @@
     var RD = { reader: true, stg: false }, HM = { tab: "map", hv: true, reader: false, stg: false };
     var newM = [
       st("mush", "جديد: التلاوة المتواصلة! في الشريط السفلي زر «تشغيل التلاوة»، " + GN("اضغطه", "اضغطيه") + " فتبدأ التلاوة من أول الصفحة، وتُقلب الصفحات وحدها، وتنتقل من سورة إلى التي بعدها حتى " + GN("تضغط", "تضغطي") + " «إيقاف».", "New: continuous recitation! “Listen” in the bottom bar starts from the top of the page, turns pages for you and moves from surah to surah until you tap “Stop”.", { sel: "#mqAuB", ctx: RD, wait: 700 }),
-      st("mush", "ومن هذه القائمة " + GN("تختار", "تختارين") + " الشيخ، وهم شيوخ «اختباري» أنفسهم، ويُحفظ اختيارك. والصوت يحتاج إلى الإنترنت.", "Pick the reciter from this list, the same reciters as in “Test”. Your choice is saved. Audio needs an internet connection.", { sel: "#mqAuR", ctx: RD }),
+      st("mush", "ومن هذه القائمة " + GN("تختار", "تختارين") + " الشيخ، وهم شيوخ «اختباري» أنفسهم، ويُحفظ اختيارك. والصوت يحتاج إلى الإنترنت ما لم تنزّله.", "Pick the reciter from this list, the same reciters as in “Test”. Your choice is saved. Audio needs a connection unless downloaded.", { sel: "#mqAuR", ctx: RD }),
+      st("mush", "وللاستماع بلا إنترنت: زر التنزيل بجانب البحث يعرض بطاقات الشيوخ، " + GN("فاختر", "فاختاري") + " المصحف كاملًا أو سورة ثم «تنزيل».", "To listen offline: the download button next to Search shows the reciters. Choose the whole Quran or a surah, then Download.", { sel: "#mqDl", ctx: RD }),
       st("mush", "ولسماع آية واحدة فقط: " + GN("اضغط", "اضغطي") + " عليها مطولًا ثم " + GN("اختر", "اختاري") + " «▶ استمع للآية».", "To hear one verse: press and hold it, then choose “Listen to verse”.", { sel: "#mqBd", ctx: RD })
     ];
     var newH = [
