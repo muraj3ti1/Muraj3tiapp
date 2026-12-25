@@ -1918,8 +1918,12 @@ function show(w){
 }
 navigator.serviceWorker.addEventListener("controllerchange",function(){if(!had||rl)return;rl=true;location.reload()});
 navigator.serviceWorker.register("sw.js").then(function(reg){
- /* تظهر الرسالة فور اكتشاف النسخة الجديدة، دون انتظار اكتمال تنزيلها */
- var seeW=function(w){if(w&&navigator.serviceWorker.controller)show(w)};
+ /* تظهر الرسالة بعد اكتمال تنزيل النسخة الجديدة، فيُطبَّق التحديث فور الضغط */
+ var seeW=function(w){
+  if(!w||!navigator.serviceWorker.controller)return;
+  if(w.state==="installed")return show(w);
+  w.addEventListener("statechange",function(){if(w.state==="installed")show(w)});
+ };
  seeW(reg.waiting||reg.installing);
  reg.addEventListener("updatefound",function(){seeW(reg.installing)});
  var chk=function(){reg.update().catch(function(){})};
