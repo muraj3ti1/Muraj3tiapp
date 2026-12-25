@@ -15,7 +15,13 @@
     { id: "salman", name: "سلمان عبيد المطيري", sub: "حفص عن عاصم", ini: "س", kind: "sura", url: function (s) { return "https://media.way2quran.com/salman-obaid-al-mutairi/hafs-an-asim/" + pad3(s) + ".mp3"; }, tm: "data/timings/salman.json", img: "img/reciters/salman.webp?v=3" },
     { id: "luhaidan", name: "محمد اللحيدان", sub: "حفص عن عاصم", ini: "م", kind: "sura", url: function (s) { return "https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/" + pad3(s) + ".mp3"; }, tm: "data/timings/luhaidan.json", img: "img/reciters/luhaidan.webp?v=3" },
     { id: "haitham", name: "هيثم الدخين", sub: "حفص عن عاصم", ini: "ه", kind: "sura", url: function (s) { return "https://cdn.mp3quran.net/audio/haitham-dukhain/r1/" + pad3(s) + ".mp3"; }, tm: "data/timings/haitham.json", img: "img/reciters/haitham.webp?v=3" },
-    { id: "husary", name: "محمود خليل الحصري", sub: "مرتّل · حفص عن عاصم", ini: "ح", kind: "sura", url: function (s) { return "https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree_iza3a/" + pad3(s) + ".mp3"; }, tm: "data/timings/husary.json", img: "img/reciters/husary.webp?v=3" }
+    { id: "husary", name: "محمود خليل الحصري", sub: "مرتّل · حفص عن عاصم", ini: "ح", kind: "sura", url: function (s) { return "https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree_iza3a/" + pad3(s) + ".mp3"; }, tm: "data/timings/husary.json", img: "img/reciters/husary.webp?v=3" },
+    { id: "afasy", name: "مشاري راشد العفاسي", sub: "حفص عن عاصم", ini: "م", kind: "sura", url: function (s) { return "https://download.quranicaudio.com/quran/mishaari_california/" + pad3(s) + ".mp3"; }, tm: "data/timings/afasy.json", img: "img/reciters/afasy.webp?v=1" },
+    { id: "abkar", name: "إدريس أبكر", sub: "حفص عن عاصم", ini: "إ", kind: "sura", url: function (s) { return "https://cdn.mp3quran.net/audio/idrees-abkar/r1/" + pad3(s) + ".mp3"; }, tm: "data/timings/abkar.json", img: "img/reciters/abkar.webp?v=1" },
+    { id: "maher", name: "ماهر المعيقلي", sub: "حفص عن عاصم", ini: "م", kind: "sura", url: function (s) { return "https://audio-cdn.tarteel.ai/quran/surah/maherAlMuaiqly/murattal/mp3/" + pad3(s) + ".mp3"; }, tm: "data/timings/maher.json", img: "img/reciters/maher.webp?v=1" },
+    { id: "ayyub", name: "محمد أيوب", sub: "حفص عن عاصم", ini: "م", kind: "sura", url: function (s) { return "https://cdn.mp3quran.net/audio/muhammad-ayyub/r2/" + pad3(s) + ".mp3"; }, tm: "data/timings/ayyub.json", img: "img/reciters/ayyub.webp?v=1" },
+    { id: "dosari", name: "ياسر الدوسري", sub: "حفص عن عاصم", ini: "ي", kind: "sura", url: function (s) { return "https://audio-cdn.tarteel.ai/quran/surah/yasserAlDosari/murattal/mp3/" + pad3(s) + ".mp3"; }, tm: "data/timings/dosari.json", img: "img/reciters/dosari.webp?v=1" },
+    { id: "nufais", name: "أحمد النفيس", sub: "حفص عن عاصم", ini: "أ", kind: "sura", url: function (s) { return "https://audio-cdn.tarteel.ai/quran/surah/alnufais/murattal/mp3/" + pad3(s) + ".mp3"; }, tm: "data/timings/nufais.json", img: "img/reciters/nufais.webp?v=1" }
   ];
   function recOf(id) { for (var i = 0; i < RECS.length; i++) if (RECS[i].id === id) return RECS[i]; return RECS[0]; }
   function rec() { return recOf(CFG.r); }
@@ -719,6 +725,7 @@
       '<label>محرك التسميع</label><div class="seg" id="ikE"><button data-e="tilawa" aria-pressed="' + (CFG.e === "tilawa") + '">Tilawa</button><button data-e="browser" aria-pressed="' + (CFG.e === "browser") + '">المتصفح</button></div>' +
       '<p class="sub" id="ikEH"></p>' +
       '<div class="row"><button class="p" id="ikGo" disabled>ابدأ الاختبار</button></div>' +
+      '<p class="sub" style="font-size:11px;margin-top:12px">توقيت الآيات: <a href="https://qud.dev" target="_blank" rel="noopener" style="color:inherit"><bdi>QUD Technologies - Qur\'anic Universal Audio (https://qud.dev)</bdi></a> · <a href="data/timings/LICENSE.txt" target="_blank" rel="noopener" style="color:inherit">الرخصة</a></p>' +
       '</div>';
     if (D) paintScope();
     engHint();
@@ -1229,6 +1236,9 @@
   });
 
   G.Ikhtibar = {
+    /* لهدية الشيوخ الجدد: قائمتهم، واعتماد من يختاره المستخدم */
+    reciters: function (ids) { return ids.map(function (id) { var r = recOf(id); return { id: r.id, name: r.name, sub: r.sub, img: r.img }; }); },
+    choose: function (id) { CFG.r = recOf(id).id; CFG.na = false; saveCfg(); if (!T && $("ikR")) renderSetup(); },
     open: function () { if (!D) D = buildMap(); if (!T) renderSetup(D ? "" : "تعذّر تحميل بيانات المصحف."); try { if (useTil()) G.MTilawa.prefetch(); if (!(G.MTilawa && G.MTilawa.weak && G.MTilawa.weak())) loadText(function () {}); } catch (e) {} },
     leave: function () { if (!T) closeMic(); if (T) { endSession(); renderSetup(); } },
     _t: { state: function () { return T; }, prep: prep, prepMulti: prepMulti, pick: pick, buildMap: function () { D = buildMap(); return D; }, memRange: memRange, scopeRange: scopeRange, span: span, cfg: CFG, HIZB: HIZB, setText: function (q) { Q = q; }, pageOf: pageOf, keyOf: keyOf, play: function (k) { return play(k); }, playOnce: function (k) { return playOnce(k); }, renderRun: renderRun, initAU: function () { if (!AU) { AU = new Audio(); AU.preload = "auto"; } }, setSID: function () { return SID; }, auErr: function () { return AUERR; } }
