@@ -1241,7 +1241,7 @@
   function mkAu() { var x = new Audio(); x.preload = "auto"; x.setAttribute("playsinline", ""); return x; }
   function ayStop() { PT++; clearInterval(PIV); [PA, PB].forEach(function (x) { if (x) { x.onended = x.onerror = x.onloadedmetadata = null; x.pause(); x.muted = false; } }); }
   /* تلاوة متواصلة من الآية (s,a): مشغّلان، أحدهما يتلو والآخر يحمّل المقطع التالي مسبقًا. one = آية واحدة فقط */
-  function ayPlay(id, s, a, count, one, onAyah, done) {
+  function ayPlay(id, s, a, count, one, onAyah, done, only) {
     ayStop();
     var R = recOf(id), tok = PT, sura = R.kind === "sura", TM = null;
     if (!PA) { PA = mkAu(); PB = mkAu(); }
@@ -1253,7 +1253,7 @@
       if (one) return null;
       if (g.b) return seg(g.s, 1);
       if (!sura && g.a < count(g.s)) return seg(g.s, g.a + 1);
-      return g.s < 114 ? open(g.s + 1) : null;
+      return !only && g.s < 114 ? open(g.s + 1) : null;   /* only = تتوقف بنهاية السورة */
     }
     function run(g) {
       var last = -1, still = 0, shown = 0, at = g.a, end = 0, ready = !sura, nx = after(g);
