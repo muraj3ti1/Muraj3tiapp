@@ -15,8 +15,11 @@
     });
   }
   /* onP(نسبة من ٠ إلى ١٠٠) أثناء تنزيل النموذج */
+  /* آيفون وآيباد: الخيط الخلفي (من رابط blob) لا يمرّ بـ sw.js، فلا تُحفظ ملفات تشغيل المحرك ولا تُقرأ بلا إنترنت.
+     لذلك يعمل المحرك عليهما في الخيط الرئيسي */
+  function ios() { var n = G.navigator || {}; return /iP(hone|ad|od)/.test(n.userAgent || "") || (/Macintosh/.test(n.userAgent || "") && n.maxTouchPoints > 1); }
   function make(onP, proxy) {
-    try { G.ort.env.wasm.proxy = !!proxy; } catch (e) {}
+    try { G.ort.env.wasm.proxy = !!proxy && !ios(); } catch (e) {}
     return G.TilawaWeb.createTilawa({ onProgress: function (p) { if (onP && p.stage === "model") onP(Math.round(p.fraction * 100)); } });
   }
   /* الحساب في خيط خلفي (worker) فلا تعلق الواجهة؛ وإن تعذّر ذلك رجعنا للوضع العادي تلقائيًا */
