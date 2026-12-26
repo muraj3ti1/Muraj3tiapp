@@ -992,7 +992,7 @@ function tjPaint() {
       if (fill) { rowH = H / Math.max(rows, 15); need = false; }
       else if (lf > 1 && cur > 2) { rowH = fs * 2.15 * lf; need = rowH * rows > H + 1; }   /* التباعد الواسع يتجاوز الشاشة فتصير الصفحة قابلة للتمرير */
       else rowH = Math.min(H / rows, fs * 2.15 * Math.min(lf, 1));
-    } else if (wide) { fs = fsW; rowH = fs * (tjm ? 2.4 : 1.95); }
+    } else if (wide) { fs = fsW; rowH = fs * (isTab() ? (tjm ? 2.75 : 2.3) : (tjm ? 2.4 : 1.95)); }
     else { fs = Math.min(fsW, (trk && landShort() && z === 1 ? 54 : 70) * z); rowH = fs * (tjm ? 2.4 : 1.95) * lf; }
     bodyEl.classList.toggle("sc", scrollL || need); bodyEl.classList.toggle("zm", z > 1); ov.classList.toggle("zoomed", z > 1); zoomChip();
     pageEl.style.fontSize = fs.toFixed(2) + "px";
