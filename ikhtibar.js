@@ -39,7 +39,7 @@
     fetch("apk-version.json?probe=" + Date.now(), { cache: "no-store" }).then(function () { clearTimeout(t); OFF = false; }, function () { clearTimeout(t); OFF = true; });
   }
   try {
-    G.addEventListener("online", function () { NETBAD = false; OFF = false; probeAt = 0; probe(); });
+    G.addEventListener("online", function () { NETBAD = false; OFF = false; probeAt = 0; probe(); if (CFG.off && $("ikEng")) checkEng(); });
     G.addEventListener("offline", function () { OFF = true; });
   } catch (e) {}
   function canLocal() { return !!G.MTilawa && G.MTilawa.supported() && G.MTilawa.installed(); }
@@ -68,28 +68,29 @@
     return '<button type="button" class="ik-mc" data-dr="' + R.id + '" aria-pressed="' + (CFG.or === R.id) + '"><span class="ik-mp"><b>' + R.ini + '</b><img src="' + R.img + '" alt=""></span><span class="ik-mn">' + esc(R.name) + "</span><small>" +
       (n ? AR(n) + (n > 10 ? " سورة" : n > 2 ? " سور" : n === 2 ? " سورتان" : " سورة") : "غير منزَّل") + "</small></button>";
   }
-  /* هل المحرك جاهز للعمل بلا إنترنت؟ وزر يجهّزه (ينزّل ملفاته ويحفظها) ويعرض النتيجة */
+  /* تهيئة المحرك للعمل بلا إنترنت تتم وحدها: عند فتح الخيار وأنت متصل، وعند عودة الإنترنت. لا زر لها */
   function checkEng() {
     var T0 = G.MTilawa; if (!T0 || !T0.offlineReady) return;
-    T0.offlineReady().then(function (ok) { ENG = ok; paintDL(); });
+    T0.offlineReady().then(function (ok) { ENG = ok; paintDL(); if (!ok && !isOff()) prep_(); });
   }
   function engBox() {
-    if (PREP) return '<button type="button" class="p ik-get" disabled id="ikPrepB">' + esc(PREP) + "</button>";
+    if (PREP) return '<p class="sub" role="status">' + esc(PREP) + "</p>";
     if (ENG === null) return "";
-    if (ENG) return '<p class="sub" role="status">المحرك جاهز للعمل بلا إنترنت ✓</p>';
-    return '<p class="warn" role="status">المحرك غير مجهَّز للعمل بلا إنترنت بعد.</p><button type="button" class="p ik-get" data-prep="1">' +
-      (isOff() ? "اتصل بالإنترنت ثم اضغط هنا لتجهيزه" : "⬇ جهّز المحرك الآن") + "</button>" + (PREPERR ? '<p class="warn" role="alert">' + esc(PREPERR) + "</p>" : "");
+    if (ENG) return '<p class="sub" role="status">يعمل بلا إنترنت ✓</p>';
+    if (PREPERR) return '<p class="warn" role="alert">' + esc(PREPERR) + "</p>";
+    return isOff() ? '<p class="warn" role="status">اتصل بالإنترنت مرة واحدة ليصبح الاختبار جاهزًا بلا إنترنت.</p>' : "";
   }
+  var asked = false;
   function prep_() {
     var T0 = G.MTilawa; if (PREP || !T0) return;
-    if (!T0.installed()) {
-      T0.ask().then(function (r) { if (r === "downloaded" || r === "ready") prep_(); });
+    if (!T0.installed()) {   /* تنزيل المحرك نفسه يحتاج موافقة المستخدم: تظهر رسالته مرة واحدة */
+      if (!asked) { asked = true; T0.ask().then(function (r) { if (r === "downloaded" || r === "ready") prep_(); }); }
       return;
     }
-    PREP = "جارٍ تجهيز المحرك… لا تغلق التطبيق"; PREPERR = ""; paintDL();
+    PREP = "يتهيّأ للعمل بلا إنترنت… أبقِ التطبيق مفتوحًا"; PREPERR = ""; paintDL();
     T0.load().then(function () { return T0.offlineReady(); }).then(function (ok) {
-      PREP = ""; ENG = ok; if (!ok) PREPERR = "اكتمل التشغيل لكن لم تُحفظ كل الملفات. أغلق التطبيق وافتحه ثم أعد المحاولة."; else ENGERR = ""; paintDL();
-    }, function (e) { PREP = ""; ENG = false; PREPERR = "تعذّر التجهيز: " + String((e && e.message) || e).slice(0, 220); paintDL(); });
+      PREP = ""; ENG = ok; if (!ok) PREPERR = "لم تُحفظ كل الملفات. أغلق التطبيق وافتحه وأنت متصل."; else ENGERR = ""; paintDL();
+    }, function (e) { PREP = ""; ENG = false; PREPERR = "تعذّرت التهيئة، وستُعاد تلقائيًا: " + String((e && e.message) || e).slice(0, 220); paintDL(); });
   }
   function paintDL() {
     var box = $("ikDl"); if (!box) return;
@@ -1356,7 +1357,6 @@
     if (b.dataset.more) { ALL = true; return paintDL(); }
     if (b.dataset.om) { CFG.om = b.dataset.om === "1"; saveCfg(); return paintDL(); }
     if (b.dataset.grab) return grab();
-    if (b.dataset.prep) { OFF = false; probeAt = 0; probe(); return prep_(); }
     if (b.dataset.ds) { CFG.dx[b.dataset.ds] = !CFG.dx[b.dataset.ds]; saveCfg(); b.setAttribute("aria-pressed", String(!CFG.dx[b.dataset.ds])); $("ikGo").disabled = !scopeRange(); return; }
     if (b.dataset.sh) { CFG.sh = b.dataset.sh; saveCfg(); return renderSetup(); }
     if (b.dataset.n) { CFG.n = +b.dataset.n; saveCfg(); [].forEach.call($("ikN").children, function (x) { x.setAttribute("aria-pressed", x === b); }); return; }

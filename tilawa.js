@@ -376,7 +376,7 @@
     setTimeout(function () { check().then(wireUI, wireUI); }, 1500);
     /* المحرك المحلي المُنزَّل يُجهَّز في وقت الفراغ بعد الفتح، فلا ينتظر المستخدم عند أول ضغطة (الإصغاء كان يتأخر بلا إنترنت) */
     setTimeout(function () { try { if (usable()) prefetch(); } catch (e) {} }, 8000);
-    setTimeout(warmRuntime, 20000);
+    setTimeout(warmRuntime, 4000);
   }
   if (document.readyState === "complete") auto(); else G.addEventListener("load", auto);
 
