@@ -60,6 +60,9 @@
   }
   /* السور المختارة للقارئ الحالي: ما ألغاه المستخدم يُحفظ في CFG.dx */
   function dlChosen() { return ((DL && DL[CFG.or]) || []).filter(function (s) { return !CFG.dx[s]; }); }
+  /* تلاوة الشيخ منزَّلة كاملة: يمكن الاختبار «من محفوظي»، وهو الافتراضي متى كان الحفظ محدَّدًا */
+  function fullDL() { return !!(DL && DL[CFG.or] && DL[CFG.or].length === 114); }
+  function useMine() { return fullDL() && (CFG.om === undefined ? !!memRange() : !!CFG.om); }
   function card(R) {
     var n = ((DL && DL[R.id]) || []).length;
     return '<button type="button" class="ik-mc" data-dr="' + R.id + '" aria-pressed="' + (CFG.or === R.id) + '"><span class="ik-mp"><b>' + R.ini + '</b><img src="' + R.img + '" alt=""></span><span class="ik-mn">' + esc(R.name) + "</span><small>" +
@@ -70,7 +73,7 @@
     if (DLERR) box.innerHTML = '<p class="warn">تعذّرت قراءة التلاوات المنزَّلة على هذا الجهاز.</p>';
     else if (!DL) box.innerHTML = '<p class="sub">جارٍ البحث عن التلاوات المنزَّلة…</p>';
     else {
-      var mine = RECS.filter(function (R) { return DL[R.id]; }), every = ALL || !mine.length, got, rest = [], s, h, row = box.querySelector(".ik-chips"), x = row ? row.scrollLeft : null;
+      var mine = RECS.filter(function (R) { return DL[R.id]; }), every = ALL || !mine.length, full, um, R0, got, rest = [], s, h, row = box.querySelector(".ik-chips"), x = row ? row.scrollLeft : null;
       if (!every && !DL[CFG.or]) CFG.or = mine[0].id;
       if (!CFG.or) CFG.or = RECS[0].id;
       got = DL[CFG.or] || [];
@@ -78,8 +81,13 @@
       h = "<label>" + (mine.length ? "الشيوخ المنزَّلون" : "اختر الشيخ ثم نزّل سورة") + '</label><div class="ik-mcs">' +
         (every ? RECS.filter(function (R) { return DL[R.id] || !giftOn(R); }) : mine).map(card).join("") +
         (every ? "" : '<button type="button" class="ik-mc ik-more" data-more="1"><span class="ik-mp"><b>＋</b></span><span class="ik-mn">شيخ آخر</span></button>') + "</div>";
-      if (got.length) h += '<label>السور المنزَّلة</label><div class="ik-chips">' + got.map(function (n) { return '<button type="button" data-ds="' + n + '" aria-pressed="' + !CFG.dx[n] + '">' + esc(surahName(n)) + "</button>"; }).join("") + "</div>";
-      h += '<select id="ikAdS" aria-label="سورة غير منزَّلة"><option value="0">＋ سورة أخرى…</option>' + rest.map(function (n) { return '<option value="' + n + '"' + (WANT === n ? " selected" : "") + ">" + AR(n) + ". " + esc(surahName(n)) + "</option>"; }).join("") + "</select>";
+      full = fullDL(); um = useMine();
+      if (full) {
+        h += '<label>على ماذا تريد الاختبار؟</label><div class="seg"><button type="button" data-om="1" aria-pressed="' + um + '">من محفوظي</button><button type="button" data-om="0" aria-pressed="' + !um + '">سور أختارها</button></div>';
+        if (um) { R0 = memRange(); h += R0 ? '<p class="sub">من محفوظك: ' + esc(G.MPlan && G.MPlan.summary ? G.MPlan.summary() : AR(R0.pages) + " صفحة") + ".</p>" : '<p class="warn">حدّد حفظك أولًا من «اليوم ← تعديل موضع حفظي».</p>'; }
+      }
+      if (got.length && !um) h += '<label>السور المنزَّلة</label><div class="ik-chips">' + got.map(function (n) { return '<button type="button" data-ds="' + n + '" aria-pressed="' + !CFG.dx[n] + '">' + esc(surahName(n)) + "</button>"; }).join("") + "</div>";
+      if (!full) h += '<select id="ikAdS" aria-label="سورة غير منزَّلة"><option value="0">＋ سورة أخرى…</option>' + rest.map(function (n) { return '<option value="' + n + '"' + (WANT === n ? " selected" : "") + ">" + AR(n) + ". " + esc(surahName(n)) + "</option>"; }).join("") + "</select>";
       if (GET) h += '<button type="button" class="p ik-get" disabled id="ikGet">جارٍ تنزيل ' + esc(surahName(GET.s)) + "… " + AR(GET.pct) + "٪</button>";
       else if (WANT && got.indexOf(WANT) < 0) h += '<button type="button" class="p ik-get" data-grab="1"' + (isOff() ? " disabled" : "") + ">" + (isOff() ? "اتصل بالإنترنت لتنزيل " : "⬇ نزّل سورة ") + esc(surahName(WANT)) + " — " + esc(rec().name) + "</button>";
       if (GETMSG) h += '<p class="warn" role="alert">' + esc(GETMSG) + "</p>";
@@ -109,7 +117,7 @@
 
   var CFG = { n: 5, c: 3, m: "count", r: "minshawi" };   /* عدد الاختبارات (٥–١٠)، وعدد الآيات المطلوب إكمالها في كل اختبار (١–٥)، ونطاق الإكمال: count = عدد آيات، page = إلى آخر الصفحة */
   try { var sv = JSON.parse(localStorage.getItem("ikCfg") || "null"); if (sv && sv.n >= 5 && sv.n <= 10 && sv.c >= 1 && sv.c <= 5) CFG = { n: sv.n, c: sv.c, m: sv.m === "page" ? "page" : "count", r: recOf(sv.r).id };
-    CFG.na = !!(sv && sv.na); CFG.off = !!(sv && sv.off) && !CFG.na; CFG.or = sv && sv.or; CFG.dx = (sv && sv.dx) || {}; CFG.sh = sv && sv.sh === "first" ? "first" : "full"; loadScope(sv); CFG.e = sv.e === "browser" ? "browser" : "tilawa"; } catch (e) {}
+    CFG.na = !!(sv && sv.na); CFG.off = !!(sv && sv.off) && !CFG.na; CFG.or = sv && sv.or; CFG.dx = (sv && sv.dx) || {}; CFG.om = sv ? sv.om : undefined; CFG.sh = sv && sv.sh === "first" ? "first" : "full"; loadScope(sv); CFG.e = sv.e === "browser" ? "browser" : "tilawa"; } catch (e) {}
   /* نطاق الاختبار: sc = mine (كل المحفوظ) أو s سور / j أجزاء / h أحزاب / p صفحات. rg: آخر «من–إلى» لكل نوع، ex: نطاقات مضافة [النوع، من، إلى] */
   function maxOf(t) { return { s: 114, j: 30, h: 60, p: 604 }[t] || 0; }
   function okRg(t, a, b) { return a === (a | 0) && b === (b | 0) && a >= 1 && a <= b && b <= maxOf(t); }
@@ -186,6 +194,7 @@
   function scopeRange() {
     if (!D) return null;
     if (CFG.off) {   /* بلا إنترنت: من السور المنزَّلة المختارة فقط */
+      if (useMine()) return memRange();
       var ok0 = [], l0 = [];
       dlChosen().forEach(function (s) { for (var a = 1; a <= D.V.SU[s - 1]; a++) { var k0 = ayIx(s, a); ok0[k0] = true; l0.push(k0); } });
       return l0.length ? { ok: ok0, list: l0 } : null;
@@ -1288,7 +1297,7 @@
       });
       return renderSetup("التسميع بلا إنترنت يحتاج «محرك التسميع الذكي». اتصل بالإنترنت ونزّله من «الإعدادات» مرة واحدة.");
     }
-    var R = scopeRange(); if (!R) return renderSetup(CFG.sc === "mine" ? "حدّد حفظك أولًا من «اليوم ← تعديل موضع حفظي»." : "لا توجد آيات كاملة في هذا النطاق.");
+    var R = scopeRange(); if (!R) return renderSetup(CFG.sc === "mine" || useMine() ? "حدّد حفظك أولًا من «اليوم ← تعديل موضع حفظي»." : "لا توجد آيات كاملة في هذا النطاق.");
     if (!local && needTil()) {   /* لم يُنزَّل المحرك بعد: نسأل المستخدم. إن اختار المتصفح بدأنا به، وإن نزّله ضغط «ابدأ» مجددًا (الميكروفون يشترط نقرة جديدة) */
       return G.MTilawa.ensure().then(function (r) {
         if (r === "browser" || r === "ready") start();
@@ -1304,7 +1313,7 @@
     loadText(function (ok) {
       if (!ok) return renderSetup("ملف النص غير موجود: ضع data/quran-text.json.");
       var pr = pick(CFG.n, CFG.c, R, CFG.m);
-      if (!pr.length) return renderSetup(CFG.off ? "اختر سورة منزَّلة أطول." : CFG.sc === "mine" ? "محفوظك قليل لإجراء اختبار. أضف صفحات أكثر ثم أعد المحاولة." : "النطاق المختار قصير جدًا لإجراء اختبار. وسّعه ثم أعد المحاولة.");
+      if (!pr.length) return renderSetup(CFG.off && !useMine() ? "اختر سورة منزَّلة أطول." : CFG.sc === "mine" ? "محفوظك قليل لإجراء اختبار. أضف صفحات أكثر ثم أعد المحاولة." : "النطاق المختار قصير جدًا لإجراء اختبار. وسّعه ثم أعد المحاولة.");
       function begin() { T = { prompts: pr, res: [], score: 0, fatal: "", til: til, local: local }; renderRun(); runSession(); }
       begin();   /* لا انتظار: المحرك يُنزَّل ويُجهَّز في الخلفية منذ فتح التطبيق، ويلتقطه الاختبار حين يحتاجه */
     });
@@ -1317,6 +1326,7 @@
     if (b.dataset.na) { CFG.na = b.dataset.na === "1"; CFG.off = b.dataset.na === "2"; saveCfg(); return renderSetup(); }
     if (b.dataset.dr) { CFG.or = b.dataset.dr; GETMSG = ""; saveCfg(); return paintDL(); }
     if (b.dataset.more) { ALL = true; return paintDL(); }
+    if (b.dataset.om) { CFG.om = b.dataset.om === "1"; saveCfg(); return paintDL(); }
     if (b.dataset.grab) return grab();
     if (b.dataset.ds) { CFG.dx[b.dataset.ds] = !CFG.dx[b.dataset.ds]; saveCfg(); b.setAttribute("aria-pressed", String(!CFG.dx[b.dataset.ds])); $("ikGo").disabled = !scopeRange(); return; }
     if (b.dataset.sh) { CFG.sh = b.dataset.sh; saveCfg(); return renderSetup(); }
