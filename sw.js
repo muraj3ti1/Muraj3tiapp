@@ -1,5 +1,5 @@
 /* غيّر رقم الإصدار عند كل تحديث تنشره: أي تغيير في هذا الملف يُظهر للمستخدمين رسالة «يتوفر تحديث» */
-var VERSION = "1.38.50";
+var VERSION = "1.38.51";
 var CACHE = "murajaati-" + VERSION;
 /* مخازن دائمة لا تُمسح عند تغيير الإصدار:
    FONTS: خطوط صفحات المصحف (نحو ٦٧ ميجا).  RUNTIME: ملفات تشغيل محرك التسميع (ONNX) ليعمل المحرك بلا إنترنت. */
@@ -21,44 +21,10 @@ var CORE = ["./", "manifest.json", "device.js?v=4", "robot.js?v=5", "musammi.js?
   "img/family/family.webp?v=2", "img/family/moeen.webp", "img/family/bayan.webp", "img/family/mazen.webp", "img/family/rabee.webp",
   "img/reciters/haitham.webp?v=3", "img/reciters/husary.webp?v=3", "img/reciters/luhaidan.webp?v=3", "img/reciters/minshawi.webp?v=3", "img/reciters/salman.webp?v=3", "img/reciters/afasy.webp?v=1", "img/reciters/abkar.webp?v=1", "img/reciters/maher.webp?v=1", "img/reciters/ayyub.webp?v=1", "img/reciters/dosari.webp?v=1", "img/reciters/nufais.webp?v=1"];
 
-/* التحديث السريع: لا يُنزَّل من الإنترنت إلا الجديد أو المتغيّر، وما سواه يُنسخ من نسخة التطبيق السابقة على الجهاز.
-   الملف المتغيّر يُعرف برقم ?v= في اسمه. وإن غيّرت ملفًا لا يحمل رقمًا (صورة أو ملف بيانات) فأضفه إلى FRESH. */
-var FRESH = ["./", "manifest.json"];
-
-function fromOld(u) {
-  return caches.keys().then(function (ks) {
-    var old = ks.filter(function (k) { return k.indexOf("murajaati-") === 0 && k !== CACHE; }).reverse();
-    return old.reduce(function (p, k) {
-      return p.then(function (m) { return m || caches.open(k).then(function (c) { return c.match(u); }); });
-    }, Promise.resolve(undefined));
-  });
-}
-function download(c, u) {
-  /* مهلة لكل ملف: طلب واحد عالق لا يوقف التحديث كله */
-  var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, u === "./" ? 120000 : 30000);
-  return fetch(new Request(u, { cache: FRESH.indexOf(u) >= 0 ? "no-cache" : "reload", signal: ac.signal })).then(function (res) {
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    return c.put(u, res);
-  }).then(function () { clearTimeout(t); }, function (err) { clearTimeout(t); throw err; });
-}
-function addOne(c, u) {
-  return fromOld(u).then(function (m) {
-    if (m && FRESH.indexOf(u) < 0) return c.put(u, m);
-    return download(c, u).catch(function (err) {
-      /* صفحة التطبيق لا بد أن تكون جديدة: إن تعذّرت تبقى النسخة القديمة كاملة ويُعاد التحديث لاحقًا */
-      if (u === "./" && m) throw err;
-      return m ? c.put(u, m) : undefined;
-    });
-  }).catch(function (err) { if (u === "./") return fromOld(u).then(function (m) { if (m) throw err; }); });
-}
-
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
-    var i = 0;
-    function next() { return i < CORE.length ? addOne(c, CORE[i++]).then(next) : Promise.resolve(); }
-    var workers = [], k;
-    for (k = 0; k < 6; k++) workers.push(next());
-    return Promise.all(workers);
+    /* cache:"reload" يتجاوز ذاكرة المتصفح فلا نحفظ نسخة قديمة */
+    return Promise.all(CORE.map(function (u) { return c.add(new Request(u, { cache: "reload" })).catch(function () {}); }));
   }));
 });
 
