@@ -18,7 +18,8 @@
   /* آيفون وآيباد: الخيط الخلفي (من رابط blob) لا يمرّ بـ sw.js، فلا تُحفظ ملفات تشغيل المحرك ولا تُقرأ بلا إنترنت.
      لذلك يعمل المحرك عليهما في الخيط الرئيسي */
   function ios() { var n = G.navigator || {}; return /iP(hone|ad|od)/.test(n.userAgent || "") || (/Macintosh/.test(n.userAgent || "") && n.maxTouchPoints > 1); }
-  /* آيفون: ننزّل ملفي تشغيل ONNX بأنفسنا، ونحفظهما في المخزن الدائم، ونسلّمهما للمحرك من الذاكرة (blob)،
+  /* ملفا تشغيل ONNX من jsdelivr (نسخة المكتبة نفسها، مثبّتة لا تتغيّر)، لأن tilawa.dev/v2 لم يعد يوفّرهما.
+     ننزّلهما بأنفسنا ونحفظهما في المخزن الدائم ونسلّمهما للمحرك من الذاكرة (blob)،
      فلا يعتمد العمل بلا إنترنت على التقاط sw.js لهما. اسم الملف يُقرأ من مكتبة ONNX نفسها */
   var rtp = null;
   function kept(c, url) {
@@ -31,14 +32,14 @@
     });
   }
   function runtimeFiles() {
-    if (!ios() || !G.caches) return Promise.resolve(null);
+    if (!G.caches) return Promise.resolve(null);
     if (rtp) return rtp;
     rtp = G.caches.open("mruntime-v1").then(function (c) {
       return kept(c, ORT).then(function (r) { return r.text(); }).then(function (src) {
         var all = src.match(/ort-wasm-simd-threaded(?:\.[a-z]+)?\.mjs/g) || [];
         var name = all.filter(function (n) { return n.indexOf(".jsep.") > 0; })[0] || all[0];
         if (!name) return null;
-        var base = "https://tilawa.dev/v2/runtime/ort/" + G.ort.env.versions.web + "/" + name.slice(0, -3);
+        var base = ORT.slice(0, ORT.lastIndexOf("/") + 1) + name.slice(0, -3);
         return Promise.all([["mjs", "text/javascript"], ["wasm", "application/wasm"]].map(function (x) {
           return kept(c, base + x[0]).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return URL.createObjectURL(new Blob([b], { type: x[1] })); });
         })).then(function (u) { return { mjs: u[0], wasm: u[1] }; });
@@ -160,7 +161,7 @@
     if (!G.caches || !installed()) return Promise.resolve(false);
     return G.caches.open("mruntime-v1").then(function (c) { return c.keys(); }).then(function (ks) {
       var u = ks.map(function (k) { return k.url; });
-      return u.some(function (x) { return /tilawa\.dev.*\.wasm/.test(x); }) && u.some(function (x) { return /tilawa\.dev.*\.mjs/.test(x); }) && u.some(function (x) { return /jsdelivr.*onnxruntime/.test(x); });
+      return [/\/ort\.all\.min\.js$/, /ort-wasm[^\/]*\.mjs$/, /ort-wasm[^\/]*\.wasm$/].every(function (re) { return u.some(function (x) { return x.indexOf("cdn.jsdelivr.net") > 0 && re.test(x); }); });
     }).catch(function () { return false; });
   }
   function warmRuntime() {
