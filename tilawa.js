@@ -18,9 +18,42 @@
   /* آيفون وآيباد: الخيط الخلفي (من رابط blob) لا يمرّ بـ sw.js، فلا تُحفظ ملفات تشغيل المحرك ولا تُقرأ بلا إنترنت.
      لذلك يعمل المحرك عليهما في الخيط الرئيسي */
   function ios() { var n = G.navigator || {}; return /iP(hone|ad|od)/.test(n.userAgent || "") || (/Macintosh/.test(n.userAgent || "") && n.maxTouchPoints > 1); }
+  /* آيفون: ننزّل ملفي تشغيل ONNX بأنفسنا، ونحفظهما في المخزن الدائم، ونسلّمهما للمحرك من الذاكرة (blob)،
+     فلا يعتمد العمل بلا إنترنت على التقاط sw.js لهما. اسم الملف يُقرأ من مكتبة ONNX نفسها */
+  var rtp = null;
+  function kept(c, url) {
+    return c.match(url).then(function (m) {
+      if (m && m.type !== "opaque") return m;
+      return fetch(url, { mode: "cors", credentials: "omit" }).then(function (r) {
+        if (r.status !== 200) throw new Error(r.status + " " + url);
+        return c.put(url, r.clone()).then(function () { return r; });
+      }, function () { throw new Error("ملفات المحرك لم تُحفظ بعد على هذا الجهاز: اتصل بالإنترنت وشغّل المحرك مرة"); });
+    });
+  }
+  function runtimeFiles() {
+    if (!ios() || !G.caches) return Promise.resolve(null);
+    if (rtp) return rtp;
+    rtp = G.caches.open("mruntime-v1").then(function (c) {
+      return kept(c, ORT).then(function (r) { return r.text(); }).then(function (src) {
+        var all = src.match(/ort-wasm-simd-threaded(?:\.[a-z]+)?\.mjs/g) || [];
+        var name = all.filter(function (n) { return n.indexOf(".jsep.") > 0; })[0] || all[0];
+        if (!name) return null;
+        var base = "https://tilawa.dev/v2/runtime/ort/" + G.ort.env.versions.web + "/" + name.slice(0, -3);
+        return Promise.all([["mjs", "text/javascript"], ["wasm", "application/wasm"]].map(function (x) {
+          return kept(c, base + x[0]).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return URL.createObjectURL(new Blob([b], { type: x[1] })); });
+        })).then(function (u) { return { mjs: u[0], wasm: u[1] }; });
+      });
+    });
+    rtp.catch(function () { rtp = null; });
+    return rtp;
+  }
   function make(onP, proxy) {
     try { G.ort.env.wasm.proxy = !!proxy && !ios(); } catch (e) {}
-    return G.TilawaWeb.createTilawa({ onProgress: function (p) { if (onP && p.stage === "model") onP(Math.round(p.fraction * 100)); } });
+    return runtimeFiles().then(function (paths) {
+      var o = { onProgress: function (p) { if (onP && p.stage === "model") onP(Math.round(p.fraction * 100)); } };
+      if (paths) o.wasmPaths = paths;
+      return G.TilawaWeb.createTilawa(o);
+    });
   }
   /* الحساب في خيط خلفي (worker) فلا تعلق الواجهة؛ وإن تعذّر ذلك رجعنا للوضع العادي تلقائيًا */
   function create(onP) {
@@ -127,7 +160,7 @@
     if (!G.caches || !installed()) return Promise.resolve(false);
     return G.caches.open("mruntime-v1").then(function (c) { return c.keys(); }).then(function (ks) {
       var u = ks.map(function (k) { return k.url; });
-      return u.some(function (x) { return /tilawa\.dev.*\.wasm/.test(x); }) && u.some(function (x) { return /jsdelivr.*onnxruntime/.test(x); });
+      return u.some(function (x) { return /tilawa\.dev.*\.wasm/.test(x); }) && u.some(function (x) { return /tilawa\.dev.*\.mjs/.test(x); }) && u.some(function (x) { return /jsdelivr.*onnxruntime/.test(x); });
     }).catch(function () { return false; });
   }
   function warmRuntime() {
@@ -439,5 +472,5 @@
     };
     return tr;
   }
-  G.MTilawa = { weak: weak, policy: policy, level: level, accept: accept, supported: supported, installed: installed, usable: usable, needs: needs, declined: declined, ask: ask, ensure: ensure, download: download, remove: remove, check: check, state: function () { return { state: ST.state, pct: ST.pct, err: ST.err }; }, load: load, openMic: openMic, prefetch: prefetch, track: track, ready: function () { return !!inst; }, offlineReady: offlineReady, lite: lite };
+  G.MTilawa = { runtimeFiles: runtimeFiles, weak: weak, policy: policy, level: level, accept: accept, supported: supported, installed: installed, usable: usable, needs: needs, declined: declined, ask: ask, ensure: ensure, download: download, remove: remove, check: check, state: function () { return { state: ST.state, pct: ST.pct, err: ST.err }; }, load: load, openMic: openMic, prefetch: prefetch, track: track, ready: function () { return !!inst; }, offlineReady: offlineReady, lite: lite };
 })(typeof window !== "undefined" ? window : globalThis);

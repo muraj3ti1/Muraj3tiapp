@@ -48,7 +48,11 @@
   function ios() { var n = G.navigator || {}; return /iP(hone|ad|od)/.test(n.userAgent || "") || (/Macintosh/.test(n.userAgent || "") && n.maxTouchPoints > 1); }
   function make(onP, proxy) {
     try { G.ort.env.wasm.proxy = !!proxy && !ios(); G.ort.env.wasm.numThreads = 1; } catch (e) {}
-    return G.TilawaWeb.createTilawa({ tier: "lite", onProgress: function (p) { if (onP && p.stage === "model") onP(Math.round(p.fraction * 100)); } });
+    return (G.MTilawa && G.MTilawa.runtimeFiles ? G.MTilawa.runtimeFiles() : Promise.resolve(null)).then(function (paths) {
+      var o = { tier: "lite", onProgress: function (p) { if (onP && p.stage === "model") onP(Math.round(p.fraction * 100)); } };
+      if (paths) o.wasmPaths = paths;
+      return G.TilawaWeb.createTilawa(o);
+    });
   }
   L.create = function (onP) {
     return new Promise(function (res, rej) {
