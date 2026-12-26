@@ -472,5 +472,5 @@
     };
     return tr;
   }
-  G.MTilawa = { runtimeFiles: runtimeFiles, weak: weak, policy: policy, level: level, accept: accept, supported: supported, installed: installed, usable: usable, needs: needs, declined: declined, ask: ask, ensure: ensure, download: download, remove: remove, check: check, state: function () { return { state: ST.state, pct: ST.pct, err: ST.err }; }, load: load, openMic: openMic, prefetch: prefetch, track: track, ready: function () { return !!inst; }, offlineReady: offlineReady, lite: lite };
+  G.MTilawa = { offlineReady: offlineReady, runtimeFiles: runtimeFiles, weak: weak, policy: policy, level: level, accept: accept, supported: supported, installed: installed, usable: usable, needs: needs, declined: declined, ask: ask, ensure: ensure, download: download, remove: remove, check: check, state: function () { return { state: ST.state, pct: ST.pct, err: ST.err }; }, load: load, openMic: openMic, prefetch: prefetch, track: track, ready: function () { return !!inst; }, offlineReady: offlineReady, lite: lite };
 })(typeof window !== "undefined" ? window : globalThis);

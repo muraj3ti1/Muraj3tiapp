@@ -29,7 +29,7 @@
   /* ===== العمل بلا إنترنت =====
      OFF: نتيجة آخر فحص حقيقي للاتصال (لا يُكتفى بـ navigator.onLine). NETBAD: تعرّف المتصفح فشل بسبب الشبكة.
      DL: السور المنزَّلة كاملة لكل قارئ {المعرّف: [أرقام السور]} */
-  var OFF = false, NETBAD = false, probeAt = 0, DL = null, DLERR = false, ALL = false, WANT = 0, GET = null, GETMSG = "", ENGERR = "";
+  var OFF = false, NETBAD = false, probeAt = 0, DL = null, DLERR = false, ALL = false, WANT = 0, GET = null, GETMSG = "", ENGERR = "", ENG = null, PREP = "", PREPERR = "";
   try { DL = JSON.parse(localStorage.getItem("ikDL") || "null"); } catch (e) {}   /* آخر نتيجة: تظهر البطاقات فورًا ثم يُعاد الفحص في الخلفية */
   function isOff() { return OFF || (G.navigator && G.navigator.onLine === false); }
   function probe() {
@@ -68,6 +68,29 @@
     return '<button type="button" class="ik-mc" data-dr="' + R.id + '" aria-pressed="' + (CFG.or === R.id) + '"><span class="ik-mp"><b>' + R.ini + '</b><img src="' + R.img + '" alt=""></span><span class="ik-mn">' + esc(R.name) + "</span><small>" +
       (n ? AR(n) + (n > 10 ? " سورة" : n > 2 ? " سور" : n === 2 ? " سورتان" : " سورة") : "غير منزَّل") + "</small></button>";
   }
+  /* هل المحرك جاهز للعمل بلا إنترنت؟ وزر يجهّزه (ينزّل ملفاته ويحفظها) ويعرض النتيجة */
+  function checkEng() {
+    var T0 = G.MTilawa; if (!T0 || !T0.offlineReady) return;
+    T0.offlineReady().then(function (ok) { ENG = ok; paintDL(); });
+  }
+  function engBox() {
+    if (PREP) return '<button type="button" class="p ik-get" disabled id="ikPrepB">' + esc(PREP) + "</button>";
+    if (ENG === null) return "";
+    if (ENG) return '<p class="sub" role="status">المحرك جاهز للعمل بلا إنترنت ✓</p>';
+    return '<p class="warn" role="status">المحرك غير مجهَّز للعمل بلا إنترنت بعد.</p><button type="button" class="p ik-get" data-prep="1">' +
+      (isOff() ? "اتصل بالإنترنت ثم اضغط هنا لتجهيزه" : "⬇ جهّز المحرك الآن") + "</button>" + (PREPERR ? '<p class="warn" role="alert">' + esc(PREPERR) + "</p>" : "");
+  }
+  function prep_() {
+    var T0 = G.MTilawa; if (PREP || !T0) return;
+    if (!T0.installed()) {
+      T0.ask().then(function (r) { if (r === "downloaded" || r === "ready") prep_(); });
+      return;
+    }
+    PREP = "جارٍ تجهيز المحرك… لا تغلق التطبيق"; PREPERR = ""; paintDL();
+    T0.load().then(function () { return T0.offlineReady(); }).then(function (ok) {
+      PREP = ""; ENG = ok; if (!ok) PREPERR = "اكتمل التشغيل لكن لم تُحفظ كل الملفات. أغلق التطبيق وافتحه ثم أعد المحاولة."; else ENGERR = ""; paintDL();
+    }, function (e) { PREP = ""; ENG = false; PREPERR = "تعذّر التجهيز: " + String((e && e.message) || e).slice(0, 220); paintDL(); });
+  }
   function paintDL() {
     var box = $("ikDl"); if (!box) return;
     if (DLERR) box.innerHTML = '<p class="warn">تعذّرت قراءة التلاوات المنزَّلة على هذا الجهاز.</p>';
@@ -97,6 +120,7 @@
     }
     var nm = $("ikRN"); if (nm) nm.textContent = rec().name;
     var go = $("ikGo"); if (go) go.disabled = !scopeRange();
+    var eb = $("ikEng"); if (eb) eb.innerHTML = engBox();
   }
   /* تنزيل سورة واحدة بكبسة: ملفات الصوت وخطوط صفحاتها */
   function grab() {
@@ -817,7 +841,7 @@
       (msg ? '<p class="warn" role="alert">' + esc(msg) + "</p>" : "") +
       '<label>طريقة السؤال</label><div class="seg"><button data-na="0" aria-pressed="' + (!CFG.na && !CFG.off) + '">بصوت القارئ</button><button data-na="1" aria-pressed="' + !!CFG.na + '">بدون قارئ (مكتوبة)</button><button data-na="2" aria-pressed="' + !!CFG.off + '">بصوت قارئ (بلا إنترنت)</button></div>' +
       (CFG.na ? '<label>ماذا يظهر لك؟</label><div class="seg"><button data-sh="full" aria-pressed="' + (CFG.sh !== "first") + '">الآية كاملة</button><button data-sh="first" aria-pressed="' + (CFG.sh === "first") + '">الكلمة الأولى</button></div>' : "") +
-      (CFG.off ? '<div id="ikDl"></div>' : "") +
+      (CFG.off ? '<div id="ikEng"></div><div id="ikDl"></div>' : "") +
       '<label' + (CFG.na || CFG.off ? ' style="display:none"' : "") + '>القارئ</label><div class="ik-rcs" id="ikR"' + (CFG.na || CFG.off ? ' style="display:none"' : "") + '>' + RECS.map(function (r) {
         var g = giftOn(r);
         return '<button type="button" class="ik-rc' + (g ? " ik-gifted" + (r.id === "haitham" ? " ik-g2" : r.id === "husary" ? " ik-g3" : "") : "") + '" data-r="' + r.id + '" aria-pressed="' + (CFG.r === r.id) + '"' + (g ? ' aria-label="هدية: اضغط مرتين لفتح بطاقة ' + esc(r.name) + '"' : "") + '><span class="ik-ph"><b>' + r.ini + '</b>' + (r.img ? '<img src="' + r.img + '" alt="" decoding="async" draggable="false">' : "") + '</span><span class="ik-rn">' + esc(r.name) + "<i>" + esc(r.sub) + "</i></span>" + (g ? giftHTML(r) : "") + "</button>";
@@ -836,7 +860,7 @@
     engHint();
     carSetup(el);
     probe();
-    if (CFG.off) { paintDL(); scanDL(); }
+    if (CFG.off) { paintDL(); scanDL(); checkEng(); }
     [].forEach.call(el.querySelectorAll(".ik-ph img"), function (im) { im.addEventListener("error", function () { im.remove(); }); });   /* بلا صورة: يبقى الحرف الأول */
   }
 
@@ -1332,6 +1356,7 @@
     if (b.dataset.more) { ALL = true; return paintDL(); }
     if (b.dataset.om) { CFG.om = b.dataset.om === "1"; saveCfg(); return paintDL(); }
     if (b.dataset.grab) return grab();
+    if (b.dataset.prep) { OFF = false; probeAt = 0; probe(); return prep_(); }
     if (b.dataset.ds) { CFG.dx[b.dataset.ds] = !CFG.dx[b.dataset.ds]; saveCfg(); b.setAttribute("aria-pressed", String(!CFG.dx[b.dataset.ds])); $("ikGo").disabled = !scopeRange(); return; }
     if (b.dataset.sh) { CFG.sh = b.dataset.sh; saveCfg(); return renderSetup(); }
     if (b.dataset.n) { CFG.n = +b.dataset.n; saveCfg(); [].forEach.call($("ikN").children, function (x) { x.setAttribute("aria-pressed", x === b); }); return; }
