@@ -11,7 +11,7 @@
   function plug(n) { try { return (G.Capacitor.Plugins && G.Capacitor.Plugins[n]) || null; } catch (e) { return null; } }
   function ls(k) { try { return G.localStorage.getItem(k); } catch (e) { return null; } }
 
-  var bar = null, hidden = false;
+  var bar = null, hidden = false, shown = 0, busy = false, tries = 0;
   var CSS = ".ua{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);transform:translateX(-50%);width:min(460px,calc(100% - 20px));max-height:85vh;overflow:auto;box-sizing:border-box;z-index:300;background:var(--card,#0f1d3d);color:var(--ink,#fff);border:2px solid var(--acc,#3f7cf0);border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);direction:rtl;font-family:inherit}" +
     ".ua b{display:block;font-size:15px;margin-bottom:4px}.ua p{margin:0 0 8px;font-size:13px;line-height:1.7;opacity:.92}" +
     ".ua .ua-w{border:1px solid #e0a030;border-radius:10px;padding:8px 10px;background:rgba(224,160,48,.12)}" +
@@ -24,7 +24,8 @@
     try { if (B && B.open) { B.open({ url: url }); return; } } catch (e) {}
     try { G.location.href = url; } catch (e) {}
   }
-  function hide() { hidden = true; if (bar) { bar.remove(); bar = null; } }
+  function close() { if (bar) { bar.remove(); bar = null; shown = 0; } }
+  function hide() { hidden = true; close(); }
   function el(tag, txt, cls) { var e = document.createElement(tag); if (txt) e.textContent = txt; if (cls) e.className = cls; return e; }
 
   function show(r) {
@@ -53,17 +54,29 @@ hd.onclick = function () { try { G.localStorage.setItem("mua_hide", String(parse
 bar.appendChild(hd);
     document.body.appendChild(bar);
   }
-  function check() {
-    var App = plug("App"); if (bar || hidden || !App || !App.getInfo || !G.fetch) return;
-    Promise.all([
-      App.getInfo(),
-      G.fetch(VER_URL + "?t=" + Date.now(), { cache: "no-store" }).then(function (x) { return x.ok ? x.json() : null; })
-    ]).then(function (a) {
-      var cur = parseInt(a[0] && a[0].build, 10), r = a[1], nb = r ? parseInt(r.build, 10) : 0;
-      if (!(cur > 0) || !(nb > cur) || nb <= parseInt(ls("mua_hide"), 10) || !r.url || String(r.url).indexOf("https://") !== 0) return;
-      show(r);
-    }).catch(function () {});
+  /* يعرض الرسالة إن كان r أحدث من المثبّت، ويزيلها إن لم يعد كذلك */
+  function apply(cur, r) {
+    var nb = r ? parseInt(r.build, 10) : 0;
+    if (!(cur > 0) || !(nb > cur) || nb <= parseInt(ls("mua_hide"), 10) || !r.url || String(r.url).indexOf("https://") !== 0) return close();
+    if (bar && shown === nb) return;
+    close();
+    if (!document.body) return document.addEventListener("DOMContentLoaded", function () { apply(cur, r); });
+    show(r); if (bar) shown = nb;
   }
-  function init() { setTimeout(check, 300); }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+  function check() {
+    var App = plug("App"); if (busy || hidden || !App || !App.getInfo || !G.fetch) return;
+    busy = true;
+    App.getInfo().then(function (info) {
+      var cur = parseInt(info && info.build, 10), saved = null;
+      try { saved = JSON.parse(ls("mua_info")); } catch (e) {}
+      if (saved) apply(cur, saved);   /* فورًا من آخر فحص، دون انتظار الشبكة */
+      return G.fetch(VER_URL + "?t=" + Date.now(), { cache: "no-store" }).then(function (x) { if (!x.ok) throw 0; return x.json(); }).then(function (r) {
+        tries = 0; try { G.localStorage.setItem("mua_info", JSON.stringify(r)); } catch (e) {} apply(cur, r);
+      });
+    }).then(function () { busy = false; }, function () { busy = false; if (++tries <= 3) setTimeout(check, tries * 3000); });
+  }
+  /* الفحص فور التحميل، ثم عند العودة إلى التطبيق وعند عودة الإنترنت */
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+  G.addEventListener("online", check);
+  if (plug("App")) check(); else setTimeout(check, 300);
 })(typeof window !== "undefined" ? window : globalThis);

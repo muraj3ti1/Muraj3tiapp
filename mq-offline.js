@@ -339,5 +339,18 @@
     mk("p", "", tx("جديد: استمع بلا إنترنت! اضغط زر التنزيل ⬇ بجانب البحث، واختر الشيخ، ونزّل سورة أو المصحف كاملًا.", "New: listen offline! Tap ⬇ next to Search, pick a reciter, and download a surah or the whole Quran."), tip);
     mk("button", "", tx("فهمت", "Got it"), tip).onclick = seen;
   }
-  G.MQOffline = { init: init };
+  /* تنزيل قائمة ملفات بمحرك التنزيل نفسه (استكمال وإعادة محاولة). progress(من ٠ إلى ١). يستعمله «اختباري» */
+  function grab(urls, progress) {
+    var job = { stop: false, ctrls: [], wake: [] }, items = urls.map(function (u) { return { u: abs(u), got: 0, size: 0, done: false }; });
+    function tell() { progress(items.reduce(function (a, it) { return a + (it.done ? 1 : it.size ? Math.min(.99, it.got / it.size) : 0); }, 0) / items.length); }
+    var iv = setInterval(tell, 300);
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+    return caches.open(CN).then(function (c) {
+      return pool(items, 4, function (it) {
+        if (job.stop) return Promise.resolve();
+        return c.match(it.u).then(function (m) { return m || fetchFile(job, it).then(function (res) { return c.put(it.u, res); }); }).then(function () { it.done = true; });
+      });
+    }).then(function () { clearInterval(iv); tell(); }, function (e) { clearInterval(iv); stop(job); throw e; });
+  }
+  G.MQOffline = { init: init, grab: grab };
 })(window);

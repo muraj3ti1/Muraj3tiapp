@@ -29,7 +29,8 @@
   /* ===== العمل بلا إنترنت =====
      OFF: نتيجة آخر فحص حقيقي للاتصال (لا يُكتفى بـ navigator.onLine). NETBAD: تعرّف المتصفح فشل بسبب الشبكة.
      DL: السور المنزَّلة كاملة لكل قارئ {المعرّف: [أرقام السور]} */
-  var OFF = false, NETBAD = false, probeAt = 0, DL = null, DLERR = false;
+  var OFF = false, NETBAD = false, probeAt = 0, DL = null, DLERR = false, ALL = false, WANT = 0, GET = null, GETMSG = "";
+  try { DL = JSON.parse(localStorage.getItem("ikDL") || "null"); } catch (e) {}   /* آخر نتيجة: تظهر البطاقات فورًا ثم يُعاد الفحص في الخلفية */
   function isOff() { return OFF || (G.navigator && G.navigator.onLine === false); }
   function probe() {
     if (Date.now() - probeAt < 4000 || !G.fetch) return;
@@ -53,27 +54,55 @@
         for (s = 1; s <= 114; s++) if (G.IkAudio.files(R.id, s, D.V.SU[s - 1]).every(has)) got.push(s);
         if (got.length) DL[R.id] = got;
       });
+      try { localStorage.setItem("ikDL", JSON.stringify(DL)); } catch (e) {}
       paintDL();
     }).catch(function () { DLERR = true; paintDL(); });
   }
   /* السور المختارة للقارئ الحالي: ما ألغاه المستخدم يُحفظ في CFG.dx */
   function dlChosen() { return ((DL && DL[CFG.or]) || []).filter(function (s) { return !CFG.dx[s]; }); }
+  function card(R) {
+    var n = ((DL && DL[R.id]) || []).length;
+    return '<button type="button" class="ik-mc" data-dr="' + R.id + '" aria-pressed="' + (CFG.or === R.id) + '"><span class="ik-mp"><b>' + R.ini + '</b><img src="' + R.img + '" alt=""></span><span class="ik-mn">' + esc(R.name) + "</span><small>" +
+      (n ? AR(n) + (n > 10 ? " سورة" : n > 2 ? " سور" : n === 2 ? " سورتان" : " سورة") : "غير منزَّل") + "</small></button>";
+  }
   function paintDL() {
     var box = $("ikDl"); if (!box) return;
-    var ids = DL ? RECS.filter(function (R) { return DL[R.id]; }) : [], h = "";
-    if (DLERR) h = '<p class="warn">تعذّرت قراءة التلاوات المنزَّلة على هذا الجهاز.</p>';
-    else if (!DL) h = '<p class="sub">جارٍ البحث عن التلاوات المنزَّلة…</p>';
-    else if (!ids.length) h = '<p class="warn">لا توجد سورة منزَّلة بعد. نزّل تلاوة وأنت متصل بالإنترنت.</p>';
+    if (DLERR) box.innerHTML = '<p class="warn">تعذّرت قراءة التلاوات المنزَّلة على هذا الجهاز.</p>';
+    else if (!DL) box.innerHTML = '<p class="sub">جارٍ البحث عن التلاوات المنزَّلة…</p>';
     else {
-      if (!DL[CFG.or]) CFG.or = ids[0].id;
-      h = '<label>القارئ المنزَّل</label><div class="seg" style="flex-wrap:wrap">' + ids.map(function (R) { return '<button type="button" data-dr="' + R.id + '" aria-pressed="' + (CFG.or === R.id) + '">' + esc(R.name) + "</button>"; }).join("") + "</div>" +
-        '<label>السور المنزَّلة (اضغط السورة لإلغائها أو إعادتها)</label><div class="seg" style="flex-wrap:wrap;max-height:220px;overflow:auto">' +
-        DL[CFG.or].map(function (s) { return '<button type="button" data-ds="' + s + '" aria-pressed="' + !CFG.dx[s] + '">' + esc(surahName(s)) + "</button>"; }).join("") + "</div>";
+      var mine = RECS.filter(function (R) { return DL[R.id]; }), every = ALL || !mine.length, got, rest = [], s, h, row = box.querySelector(".ik-chips"), x = row ? row.scrollLeft : null;
+      if (!every && !DL[CFG.or]) CFG.or = mine[0].id;
+      if (!CFG.or) CFG.or = RECS[0].id;
+      got = DL[CFG.or] || [];
+      for (s = 1; s <= 114; s++) if (got.indexOf(s) < 0) rest.push(s);
+      h = "<label>" + (mine.length ? "الشيوخ المنزَّلون" : "اختر الشيخ ثم نزّل سورة") + '</label><div class="ik-mcs">' +
+        (every ? RECS.filter(function (R) { return DL[R.id] || !giftOn(R); }) : mine).map(card).join("") +
+        (every ? "" : '<button type="button" class="ik-mc ik-more" data-more="1"><span class="ik-mp"><b>＋</b></span><span class="ik-mn">شيخ آخر</span></button>') + "</div>";
+      if (got.length) h += '<label>السور المنزَّلة</label><div class="ik-chips">' + got.map(function (n) { return '<button type="button" data-ds="' + n + '" aria-pressed="' + !CFG.dx[n] + '">' + esc(surahName(n)) + "</button>"; }).join("") + "</div>";
+      h += '<select id="ikAdS" aria-label="سورة غير منزَّلة"><option value="0">＋ سورة أخرى…</option>' + rest.map(function (n) { return '<option value="' + n + '"' + (WANT === n ? " selected" : "") + ">" + AR(n) + ". " + esc(surahName(n)) + "</option>"; }).join("") + "</select>";
+      if (GET) h += '<button type="button" class="p ik-get" disabled id="ikGet">جارٍ تنزيل ' + esc(surahName(GET.s)) + "… " + AR(GET.pct) + "٪</button>";
+      else if (WANT && got.indexOf(WANT) < 0) h += '<button type="button" class="p ik-get" data-grab="1"' + (isOff() ? " disabled" : "") + ">" + (isOff() ? "اتصل بالإنترنت لتنزيل " : "⬇ نزّل سورة ") + esc(surahName(WANT)) + " — " + esc(rec().name) + "</button>";
+      if (GETMSG) h += '<p class="warn" role="alert">' + esc(GETMSG) + "</p>";
+      box.innerHTML = h;
+      [].forEach.call(box.querySelectorAll(".ik-mp img"), function (im) { im.addEventListener("error", function () { im.remove(); }); });
+      row = box.querySelector(".ik-chips"); if (row && x !== null) row.scrollLeft = x;
     }
-    box.innerHTML = h + '<div class="row"><button type="button" data-get="1">⬇ نزّل تلاوة</button></div>';
-    var n = $("ikRN"); if (n) n.textContent = rec().name;
+    var nm = $("ikRN"); if (nm) nm.textContent = rec().name;
     var go = $("ikGo"); if (go) go.disabled = !scopeRange();
   }
+  /* تنزيل سورة واحدة بكبسة: ملفات الصوت وخطوط صفحاتها */
+  function grab() {
+    var id = CFG.or, s = WANT, n = D && D.V.SU[s - 1], urls, seen = {}, k, p;
+    if (GET || !s || !G.MQOffline || !G.MQOffline.grab) return;
+    urls = G.IkAudio.files(id, s, n);
+    for (k = ayIx(s, 1); k < ayIx(s, 1) + n; k++) for (p = D.pw[D.as[k]]; p <= D.pw[D.ae[k] - 1]; p++) if (!seen[p]) { seen[p] = 1; urls.push(new URL("fonts/p" + pad3(p) + ".woff", location.href).href); }
+    GET = { id: id, s: s, pct: 0 }; GETMSG = ""; paintDL();
+    G.MQOffline.grab(urls, function (f) {
+      GET.pct = Math.floor(f * 100); var b = $("ikGet"); if (b) b.textContent = "جارٍ تنزيل " + surahName(s) + "… " + AR(GET.pct) + "٪";
+    }).then(function () { GET = null; WANT = 0; ALL = false; delete CFG.dx[s]; saveCfg(); scanDL(); },
+      function (e) { GET = null; GETMSG = e && e.name === "QuotaExceededError" ? "لا توجد مساحة كافية في الجهاز." : "تعذّر التنزيل. تحقّق من الإنترنت ثم أعد المحاولة، وسيتابع من الملفات المحفوظة."; paintDL(); });
+  }
+
   var BSMN = "بسم لله لرحمن لرحيم";
   function C() { return G.MushafiCore || null; }   /* محرّك المسمّع الآلي (يُحمَّل مع mushafi.js) */
   function nz(s) { var c = C(); return c ? c.norm(s) : ""; }
@@ -517,6 +546,16 @@
     "#t-test #ikScope{flex-wrap:nowrap}#t-test #ikScope button{flex:1 1 auto;min-width:0;padding:6px 2px;white-space:nowrap;font-size:14px}" +
     "#t-test .ik-ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#t-test .ik-ex button{font-size:14px}" +
     "#t-test .ik-big{font-size:44px;font-weight:800;text-align:center;line-height:1.3;margin:6px 0}" +
+    "#t-test .ik-mcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}" +
+    "#t-test .ik-mc{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;margin:0;padding:8px 4px;border:1.5px solid rgba(185,138,46,.6);border-radius:16px;background:radial-gradient(circle at 50% 0,#12306b,#041029 80%);color:#f5b83d;font:inherit;cursor:pointer}" +
+    "#t-test .ik-mc[aria-pressed=true]{border-color:#f5b83d;box-shadow:0 0 0 2px rgba(245,184,61,.6)}" +
+    "#t-test .ik-mp{position:relative;display:flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;overflow:hidden;border:1px solid rgba(245,184,61,.6);background:#1a3d82}" +
+    "#t-test .ik-mp b{font-size:22px}#t-test .ik-mp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 10%}" +
+    "#t-test .ik-mn{font-size:12px;font-weight:700;line-height:1.4;text-align:center}#t-test .ik-mc small{font-size:11px;color:#c5d0e6}#t-test .ik-more{border-style:dashed}" +
+    "#t-test .ik-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}" +
+    "#t-test .ik-chips button{flex:none;margin:0;min-height:34px;padding:4px 12px;border-radius:99px;font-size:13px;border:1px solid var(--acc);background:transparent;opacity:.55}" +
+    "#t-test .ik-chips button[aria-pressed=true]{opacity:1;font-weight:700;background:var(--acc2)}" +
+    "#t-test #ikAdS{width:100%;margin-top:6px;font-size:14px}#t-test .ik-get{width:100%;margin-top:8px}" +
     "#t-test .ik-rcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:6px 0 4px}" +
     /* ===== كل الأجهزة: بطاقات القرّاء تظهر واحدة واحدة ويُقلَّب بينها بالسحب أو بالأسهم ===== */
     "#t-test .ik-rcs.ik-car{--cw:min(64vw,250px);display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;padding:16px 0 18px;margin:2px -4px 0;touch-action:pan-x pan-y}" +
@@ -1276,9 +1315,10 @@
     var b = e.target.closest && e.target.closest("#t-test button"); if (!b) return;
     if (b.dataset.e) { CFG.e = b.dataset.e; saveCfg(); [].forEach.call($("ikE").children, function (x) { x.setAttribute("aria-pressed", x === b); }); engHint(); return; }
     if (b.dataset.na) { CFG.na = b.dataset.na === "1"; CFG.off = b.dataset.na === "2"; saveCfg(); return renderSetup(); }
-    if (b.dataset.dr) { CFG.or = b.dataset.dr; saveCfg(); return paintDL(); }
+    if (b.dataset.dr) { CFG.or = b.dataset.dr; GETMSG = ""; saveCfg(); return paintDL(); }
+    if (b.dataset.more) { ALL = true; return paintDL(); }
+    if (b.dataset.grab) return grab();
     if (b.dataset.ds) { CFG.dx[b.dataset.ds] = !CFG.dx[b.dataset.ds]; saveCfg(); b.setAttribute("aria-pressed", String(!CFG.dx[b.dataset.ds])); $("ikGo").disabled = !scopeRange(); return; }
-    if (b.dataset.get) { if (G.Mushafi) { G.Mushafi.open(); var dl = $("mqDl"); if (dl) dl.click(); } return; }
     if (b.dataset.sh) { CFG.sh = b.dataset.sh; saveCfg(); return renderSetup(); }
     if (b.dataset.n) { CFG.n = +b.dataset.n; saveCfg(); [].forEach.call($("ikN").children, function (x) { x.setAttribute("aria-pressed", x === b); }); return; }
     if (b.dataset.m) { CFG.m = b.dataset.m === "page" ? "page" : "count"; saveCfg(); [].forEach.call($("ikM").children, function (x) { x.setAttribute("aria-pressed", x === b); }); $("ikCBox").classList.toggle("hide", CFG.m === "page"); return; }
@@ -1302,6 +1342,7 @@
 
   document.addEventListener("change", function (e) {
     var id = e.target && e.target.id;
+    if (id === "ikAdS") { WANT = +e.target.value; GETMSG = ""; return paintDL(); }
     if ((id === "ikA" || id === "ikB") && e.target.closest("#t-test")) setRange(id === "ikA" ? 0 : 1, e.target.value);
   });
 
@@ -1369,7 +1410,7 @@
     /* لهدية الشيوخ الجدد: قائمتهم، واعتماد من يختاره المستخدم */
     reciters: function (ids) { return ids.map(function (id) { var r = recOf(id); return { id: r.id, name: r.name, sub: r.sub, img: r.img }; }); },
     choose: function (id) { CFG.r = recOf(id).id; CFG.na = false; CFG.off = false; saveCfg(); if (!T && $("ikR")) renderSetup(); },
-    open: function () { if (!D) D = buildMap(); probe(); if (!T) renderSetup(D ? "" : "تعذّر تحميل بيانات المصحف."); try { if (useTil()) G.MTilawa.prefetch(); if (!(G.MTilawa && G.MTilawa.weak && G.MTilawa.weak())) loadText(function () {}); } catch (e) {} },
+    open: function () { if (!D) D = buildMap(); if (D && CFG.off) scanDL(); probe(); if (!T) renderSetup(D ? "" : "تعذّر تحميل بيانات المصحف."); try { if (useTil()) G.MTilawa.prefetch(); if (!(G.MTilawa && G.MTilawa.weak && G.MTilawa.weak())) loadText(function () {}); } catch (e) {} },
     leave: function () { if (!T) closeMic(); if (T) { endSession(); renderSetup(); } },
     _t: { state: function () { return T; }, prep: prep, prepMulti: prepMulti, pick: pick, buildMap: function () { D = buildMap(); return D; }, memRange: memRange, scopeRange: scopeRange, span: span, cfg: CFG, HIZB: HIZB, setText: function (q) { Q = q; }, pageOf: pageOf, keyOf: keyOf, play: function (k) { return play(k); }, playOnce: function (k) { return playOnce(k); }, renderRun: renderRun, initAU: function () { if (!AU) { AU = new Audio(); AU.preload = "auto"; } }, setSID: function () { return SID; }, auErr: function () { return AUERR; } }
   };
