@@ -386,7 +386,7 @@
      الصفحة التي تضم سورتين تُفتح لها جلسة لكل سورة حتى يتحدد موضع القارئ، ثم تبقى جلسة سورته وحدها. */
   function track(items, cb) {
     var LEN = !!(cb && cb.lenient);
-    var segs = [], sess = [], alive = false, tk = 0, mic = null, til = null, flushing = false, fr = null, fk = "", fn = 0;
+    var segs = [], sess = [], alive = false, tk = 0, mic = null, til = null, flushing = false, fr = null, fk = "", fn = 0, far = null;
     items.forEach(function (it, ix) {
       var sg = segs[segs.length - 1], g;
       if (!sg || sg.s !== it.s) { sg = { s: it.s, lo: ix, hi: ix, from: it.a, to: it.a, by: {}, n: segs.length }; segs.push(sg); }
@@ -414,6 +414,7 @@
         ix = idxOf(o.sg, ev.observed[0].word); if (ix < 0) return;
         if (sess.length > 1 && !flushing) sess.slice().forEach(function (x) { if (x !== o) kill(x); });   /* عرفنا سورة القارئ */
         sess = sess.filter(function (x) { return !x.dead; });
+        freeOff();   /* عاد القارئ إلى صفحته: نوقف البحث عن موضع آخر */
         cb.pos(ix, o.sg);
         nx = segs[o.sg.n + 1];
         if (nx && ix >= o.sg.hi && !flushing && !sess.some(function (x) { return x.sg === nx; })) open(nx);   /* وصل لآخر السورة: نجهّز التالية */
@@ -425,7 +426,7 @@
     /* القارئ يقرأ من موضع آخر في المصحف: جلسة تلاوة حرة تكشف السورة والآية فننتقل إليها */
     function freeOn() {
       if (weak() || fr || flushing || !alive || !til || !cb.jump) return;
-      try { fr = til.startFreeRecitation({}); fr.subscribe(onFree); fk = ""; fn = 0; } catch (e) { fr = null; }
+      try { fr = til.startFreeRecitation({}); fr.subscribe(onFree); fk = ""; fn = 0; far = null; } catch (e) { fr = null; }
     }
     function freeOff() { if (fr) { var x = fr; fr = null; try { x.dispose(); } catch (e) {} } }
     function onPage(w) { return segs.some(function (g) { return g.s === w.surah && w.ayah >= g.from && w.ayah <= g.to; }); }
@@ -434,8 +435,17 @@
       if (!alive || flushing || !fr || ev.type !== "position" || ev.state !== "locked" || !ev.observed || !ev.observed[0]) return;
       w = ev.observed[0].word; if (!w || !w.surah) return;
       if (onPage(w)) { freeOff(); return; }
-      k = w.surah + ":" + w.ayah; if (fk === k) fn++; else { fk = k; fn = 1; }
-      if (fn >= 2 && cb.jump) { j = cb.jump; freeOff(); j(w.surah, w.ayah, w.word); }
+      if (!cb.jump) return;
+      if (segs.some(function (g) { return g.s === w.surah && w.ayah >= g.from - 7 && w.ayah <= g.to + 7; })) {   /* قريب من الصفحة في السورة نفسها */
+        k = w.surah + ":" + w.ayah; if (fk === k) fn++; else { fk = k; fn = 1; }
+        if (fn < 2) return;
+      } else {
+        /* المتشابهات: آية واحدة تشبه موضعًا بعيدًا لا تكفي. ننتقل فقط إن تابع القارئ هناك إلى الآية التالية */
+        if (!far || far.s !== w.surah || w.ayah < far.last || w.ayah > far.last + 2) far = { s: w.surah, first: w.ayah, last: w.ayah, seen: {}, n: 0 };
+        far.last = w.ayah; k = w.ayah + ":" + w.word; if (!far.seen[k]) { far.seen[k] = 1; far.n++; }
+        if (!(far.last >= far.first + 2 || (far.last > far.first && far.n >= 4))) return;
+      }
+      j = cb.jump; freeOff(); j(w.surah, w.ayah, w.word);
     }
     var pend = null;   /* صوت يُخزَّن مؤقتًا ريثما يجهز المحرك، فلا تضيع كلمة من القارئ */
     function feed(pcm, rate) {

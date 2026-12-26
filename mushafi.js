@@ -1881,6 +1881,16 @@ function tjPaint() {
     rec = locateAny(T0, from); X = idx();
     return rec && pageOfAyah(X, rec.s, rec.a) !== cur ? rec : null;
   }
+  /* المتشابهات (تعرّف المتصفح): الموضع البعيد لا يُعتمد من أول تطابق، بل بعد أن يتابع القارئ إلى الآية التالية فيه */
+  function sureFar(rec) {
+    var p = AU.far, pg = pageOfAyah(idx(), rec.s, rec.a), now = Date.now();
+    if (pg && Math.abs(pg - cur) <= 1) return true;
+    if (p && p.s === rec.s && rec.a >= p.a && rec.a <= p.a + 3 && now - p.t < 40000) {
+      if (rec.a === p.a) return false;
+      AU.far = null; return true;
+    }
+    AU.far = { s: rec.s, a: rec.a, t: now }; return false;
+  }
   function jumpTo(tr, s, a) {
     var pg;
     if (tr && AU.tr !== tr) return;
@@ -1952,7 +1962,7 @@ function tjPaint() {
     autoStatus(true); renderAct(); paintAuto();
   }
   function autoStop(silent, keep) {
-    var r = AU.rec; AU.active = false; AU.rec = null; clearTimeout(AU.gt);
+    var r = AU.rec; AU.active = false; AU.rec = null; AU.far = null; clearTimeout(AU.gt);
     tilDrop(); if (!keep) tilClose();
     if (r) { try { r.onend = null; r.onresult = null; r.onerror = null; r.abort ? r.abort() : r.stop(); } catch (e) {} }
     try { if (AU.W && AU.W.length) paintAuto(); } catch (e) {}
@@ -1969,13 +1979,14 @@ function tjPaint() {
           L = (T0.length - c >= 2 || fin) ? findStart(T0, c, fin) : null;
           if (L && (!AU.lock || L.p !== AU.eng.p)) { applyLock(L); c = L.j; AU.cons[i] = c; }
           else if (!AU.lock) {   /* لم يتبيّن الموضع في هذه الصفحة: نبحث في المصحف كله */
-            var er = findElsewhere(T0, c, 4); if (er) { jumpTo(null, er.s, er.a); return; }
+            var er = findElsewhere(T0, c, 4); if (er && sureFar(er)) { jumpTo(null, er.s, er.a); return; }
             if (fin) AU.cons[i] = T0.length; continue;
           }
         }
       }
       out = AU.eng.feed(T0, c, fin); AU.cons[i] = fin ? T0.length : c + out.used;
-      if (AU.lock && T0.length >= 7) { var er2 = findElsewhere(T0, Math.max(0, T0.length - 10), 7); if (er2) { jumpTo(null, er2.s, er2.a); return; } }   /* انتقل القارئ إلى موضع آخر من المصحف */
+      if (out.ev.some(function (v) { return v.ok; })) AU.far = null;   /* القارئ يتقدّم في صفحته: لا انتقال */
+      else if (AU.lock && T0.length >= 7) { var er2 = findElsewhere(T0, Math.max(0, T0.length - 10), 7); if (er2 && sureFar(er2)) { jumpTo(null, er2.s, er2.a); return; } }   /* انتقل القارئ إلى موضع آخر من المصحف */
       if (AU.fresh && out.ev.some(function (v) { return v.ok; })) AU.fresh = false;
       out.ev.forEach(function (v) {
         var w = AU.W[v.i]; AU.mark[v.i] = v.ok ? 1 : 2;
