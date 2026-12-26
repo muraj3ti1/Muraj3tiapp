@@ -29,7 +29,7 @@
   /* ===== العمل بلا إنترنت =====
      OFF: نتيجة آخر فحص حقيقي للاتصال (لا يُكتفى بـ navigator.onLine). NETBAD: تعرّف المتصفح فشل بسبب الشبكة.
      DL: السور المنزَّلة كاملة لكل قارئ {المعرّف: [أرقام السور]} */
-  var OFF = false, NETBAD = false, probeAt = 0, DL = null, DLERR = false, ALL = false, WANT = 0, GET = null, GETMSG = "";
+  var OFF = false, NETBAD = false, probeAt = 0, DL = null, DLERR = false, ALL = false, WANT = 0, GET = null, GETMSG = "", ENGERR = "";
   try { DL = JSON.parse(localStorage.getItem("ikDL") || "null"); } catch (e) {}   /* آخر نتيجة: تظهر البطاقات فورًا ثم يُعاد الفحص في الخلفية */
   function isOff() { return OFF || (G.navigator && G.navigator.onLine === false); }
   function probe() {
@@ -843,6 +843,7 @@
   function engHint() {
     var h = $("ikEH"); if (!h) return;
     var T0 = G.MTilawa;
+    if (ENGERR) { h.textContent = "آخر خطأ في المحرك المنزَّل: " + ENGERR; return; }
     h.textContent = !CFG.off && CFG.e === "tilawa" && T0 && T0.supported() && !T0.installed() ? "محرك Tilawa غير مُنزَّل بعد: ستظهر لك رسالة لتنزيله عند بدء الاختبار، أو نزّله من «الإعدادات»." : "";
   }
   document.addEventListener("mtilawa", function () { engHint(); });
@@ -1063,7 +1064,7 @@
   function tilRun(sid, keys, P, items) {
     return new Promise(function (resolve) {
       var n = P.E.length, words = {}, done = false, ending = false, iv = null, endT = null, mark = [], eng = { p: 0, hi: 0, err: 0 }, bad = {}, pend = {}, allw = [], widx = {}, hw = -1, lw = -1, rrFrom = -1,
-        start = Date.now(), lim = Math.min(300000, 15000 + 1500 * n), lastT = start, seen = false, ses = null, wide = null, til0 = null, evN = 0, chunks = 0, peak = 0, voiceAt = 0, listenAt = 0, stage = 0;
+        step = "mic", start = Date.now(), lim = Math.min(300000, 15000 + 1500 * n), lastT = start, seen = false, ses = null, wide = null, til0 = null, evN = 0, chunks = 0, peak = 0, voiceAt = 0, listenAt = 0, stage = 0;
       keys.forEach(function (key, ix) {
         var off = ix ? P.ends[ix - 1] : 0;
         words[+key.split(":")[1]] = P.disp.filter(function (x) { return !x.mark && x.a >= off && x.b <= P.ends[ix]; });
@@ -1127,7 +1128,7 @@
       }
       /* Tilawa لم يلتقط شيئًا أو تعطّل: نكمل هذا الاختبار والباقي بتعرّف المتصفح بدل أن تبقى الكلمات مخفية. الميكروفون يُغلق ليتفرّغ للمتصفح */
       function toBrowser() {
-        if (done || dead(sid) || T.local || isOff() || !C() || !(G.SpeechRecognition || G.webkitSpeechRecognition)) return false;
+        if (done || dead(sid) || isOff() || !C() || !(G.SpeechRecognition || G.webkitSpeechRecognition)) return false;
         dbg("-> browser engine");
         done = true; clearInterval(iv); clearTimeout(endT); if (MIC) MIC.listen(null); try { if (ses) ses.dispose(); } catch (x) {} try { if (wide) wide.dispose(); } catch (x) {} wide = null; CUR = null; T.til = false;
         closeMic();
@@ -1141,8 +1142,11 @@
       function fail(e) {
         var perm = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
         dbg("fail " + ((e && (e.name || e.message)) || e));
+        /* السبب الحقيقي والمرحلة التي فشل فيها المحرك، ليمكن تشخيصه من صورة الشاشة */
+        if (!perm) ENGERR = "[" + step + "] " + String((e && e.name) || "") + ": " + String((e && e.message) || e || "").slice(0, 220) +
+          " {cr" + ((String((G.navigator && G.navigator.userAgent) || "").match(/Chrome\/(\d+)/) || [])[1] || "?") + " weak" + (G.MTilawa && G.MTilawa.weak && G.MTilawa.weak() ? 1 : 0) + "}";
         if (!perm && toBrowser()) return;
-        if (T) T.fatal = e && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "اسمح للموقع باستخدام الميكروفون ثم أعد المحاولة." : (T.local ? "تعذّر تشغيل المحرك المنزَّل بلا إنترنت. اتصل بالإنترنت مرة، وافتح «اختباري» وأجرِ اختبارًا ليكتمل تجهيزه." : "تعذّر الإصغاء بمحرك Tilawa. أعد المحاولة، أو اختر «المتصفح» محركًا للتسميع."); finish(false); }
+        if (T) T.fatal = e && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "اسمح للموقع باستخدام الميكروفون ثم أعد المحاولة." : "تعذّر تشغيل محرك التسميع المنزَّل" + (isOff() ? " وأنت بلا إنترنت." : ".") + " أرسل صورة لهذه الرسالة مع السبب: " + ENGERR; finish(false); }
       CUR = { finish: finish };
       /* الشريط والإصغاء يبدآن فورًا: الصوت يُخزَّن مؤقتًا حتى تجهز الجلسة ثم يُمرَّر كله، فلا تضيع كلمة ولا ينتظر المستخدم تجهيز المحرك */
       var q = [];
@@ -1166,11 +1170,11 @@
         chunks++; var pk = 0, i2; for (i2 = 0; i2 < pcm.length; i2 += 8) { var a2 = pcm[i2] < 0 ? -pcm[i2] : pcm[i2]; if (a2 > pk) pk = a2; }
         if (pk > peak) peak = pk; if (pk > .03 && !voiceAt) { voiceAt = Date.now(); dbg("voice detected"); }
         if (wide) wide.pushAudio(pcm, rate).catch(function () {});
-        if (ses) ses.pushAudio(pcm, rate).catch(function (x) { dbg("pushAudio err " + ((x && x.message) || x)); if (!done && !ending) fail(x); });
+        if (ses) ses.pushAudio(pcm, rate).catch(function (x) { step = "audio"; dbg("pushAudio err " + ((x && x.message) || x)); if (!done && !ending) fail(x); });
         else if (q.length < 300) q.push([pcm, rate]);
       });
-      MIC.ready.then(function () { dbg("mic ready"); return G.MTilawa.load(); }).then(function (til) {
-        if (done) return; til0 = til; dbg("engine ready, session " + surah + ":" + Math.min.apply(null, ayahs) + "-" + Math.max.apply(null, ayahs));
+      MIC.ready.then(function () { dbg("mic ready"); step = "load"; return G.MTilawa.load(); }).then(function (til) {
+        if (done) return; til0 = til; step = "session"; dbg("engine ready, session " + surah + ":" + Math.min.apply(null, ayahs) + "-" + Math.max.apply(null, ayahs));
         ses = til.startMemorization({ surah: surah, fromAyah: Math.min.apply(null, ayahs), toAyah: Math.max.apply(null, ayahs) }, G.MTilawa.policy());
         ses.subscribe(onEvent);
         q.splice(0).forEach(function (c) { ses.pushAudio(c[0], c[1]).catch(function () {}); });
