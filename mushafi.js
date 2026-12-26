@@ -988,7 +988,7 @@ function tjPaint() {
     var fsW = 40 * W / mx, fs, rowH;
     var need = false;
     if (!scrollL) {
-      fs = Math.min(fsW, (H / Math.max(rows, 15)) / (tjm ? 2.1 : 1.45), 90);
+      fs = Math.min(fsW, (H / Math.max(rows, 15)) / (tjm ? 2.1 : isTab() ? 1.8 : 1.45), 90);   /* التاب: مسافة أوسع بين الأسطر فلا تتداخل */
       if (fill) { rowH = H / Math.max(rows, 15); need = false; }
       else if (lf > 1 && cur > 2) { rowH = fs * 2.15 * lf; need = rowH * rows > H + 1; }   /* التباعد الواسع يتجاوز الشاشة فتصير الصفحة قابلة للتمرير */
       else rowH = Math.min(H / rows, fs * 2.15 * Math.min(lf, 1));
@@ -1113,12 +1113,14 @@ function tjPaint() {
     if (slideStart(d)) slideEnd(true, 0);
   }
 
-  /* ===== عرض الصفحة على كامل عرض الشاشة (للكمبيوتر فقط) ===== */
+  /* ===== عرض الصفحة على كامل عرض الشاشة (للكمبيوتر والتاب) ===== */
   function isPC() { try { return !!G.matchMedia("(hover:hover) and (pointer:fine)").matches; } catch (e) { return false; } }
-  function wideOn() { return !!S.fw && isPC(); }
+  /* التاب: شاشة لمس أقصر أضلاعها ٦٠٠ بكسل فأكثر (لا يشمل الهاتف) */
+  function isTab() { try { return !isPC() && G.matchMedia("(pointer:coarse)").matches && Math.min(G.screen.width, G.screen.height) >= 600; } catch (e) { return false; } }
+  function wideOn() { return !!S.fw && (isPC() || isTab()); }
   function wideBtn() {
     var b = g("mqFw"); if (!b) return;
-    b.style.display = isPC() ? "" : "none"; b.setAttribute("aria-pressed", wideOn() ? "true" : "false");
+    b.style.display = isPC() || isTab() ? "" : "none"; b.setAttribute("aria-pressed", wideOn() ? "true" : "false");
   }
 
   function wire() {
