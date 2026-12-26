@@ -1,5 +1,5 @@
 /* غيّر رقم الإصدار عند كل تحديث تنشره: أي تغيير في هذا الملف يُظهر للمستخدمين رسالة «يتوفر تحديث» */
-var VERSION = "1.38.56";
+var VERSION = "1.38.57";
 var CACHE = "murajaati-" + VERSION;
 /* مخازن دائمة لا تُمسح عند تغيير الإصدار:
    FONTS: خطوط صفحات المصحف (نحو ٦٧ ميجا).  RUNTIME: ملفات تشغيل محرك التسميع (ONNX) ليعمل المحرك بلا إنترنت. */
@@ -60,6 +60,15 @@ self.addEventListener("activate", function (e) {
     }).then(function () { return caches.keys(); }).then(function (ks) {
       /* يُحذف أيضًا ما خلّفه محرك التلاوة القديم لتحرير المساحة */
       return Promise.all(ks.filter(function (k) { return (k.indexOf("murajaati-") === 0 && k !== CACHE) || k === "mquran-v1" || k === "mext-v1" || k === "msafwa-v1"; }).map(function (k) { return caches.delete(k); }));
+    }).then(function () {
+      /* إصلاح المحفوظ من قبل: نستبدل النسخ المعتمة من مكتبة التشغيل (إن تعذّر الآن فعند أول استعمال متصل) */
+      return caches.open(RUNTIME).then(function (c) {
+        return c.keys().then(function (rs) {
+          return Promise.all(rs.map(function (q) {
+            return c.match(q).then(function (m) { return m && m.type === "opaque" ? corsCopy(q.url) : null; }).catch(function () {});
+          }));
+        });
+      }).catch(function () {});
     }).then(function () { return self.clients.claim(); })
   );
 });
@@ -81,15 +90,25 @@ function runtimeNet(r) {
     if (res && res.status === 200) { var cp = res.clone(); caches.open(RUNTIME).then(function (c) { c.put(r.url, cp); }).catch(function () {}); }
     return res;
   }).catch(function () {
-    return caches.open(RUNTIME).then(function (c) { return c.match(r.url); }).then(function (m) { return m || Response.error(); });
+    return caches.open(RUNTIME).then(function (c) { return c.match(r.url); }).then(function (m) { return fits(r, m) || Response.error(); });
   });
 }
-/* ort.all.min.js: نسخة مثبّتة لا تتغيّر، فمن المخزن الدائم فورًا */
+/* النسخة «المعتمة» (من وسم script بلا CORS) لا تصلح لطلب CORS: آيفون يرفضها
+   بالخطأ Response served by service worker is opaque فيتعطّل محرك التسميع */
+function fits(r, m) { return m && (m.type !== "opaque" || r.mode === "no-cors") ? m : null; }
+/* نسخة CORS تصلح للطلبين معًا (jsdelivr يسمح بها)، فهي التي نحفظها */
+function corsCopy(url) {
+  return fetch(url, { mode: "cors", credentials: "omit", cache: "reload" }).then(function (res) {
+    if (res.status !== 200) return res;
+    var cp = res.clone();
+    return caches.open(RUNTIME).then(function (c) { return c.put(url, cp); }).catch(function () {}).then(function () { return res; });
+  });
+}
+/* ort.all.min.js: نسخة مثبّتة لا تتغيّر، فمن المخزن الدائم فورًا. المعتمة المحفوظة قديمًا تُستبدل متى وُجد الإنترنت */
 function ortFirst(r) {
-  return caches.open(RUNTIME).then(function (c) {
-    return c.match(r.url).then(function (m) {
-      return m || caches.match(r).then(function (m2) { return m2 || fetch(r).then(function (res) { put(r, res, true); return res; }); });
-    });
+  return caches.open(RUNTIME).then(function (c) { return c.match(r.url); }).then(function (m) {
+    if (m && m.type !== "opaque") return m;
+    return corsCopy(r.url).catch(function () { return fits(r, m) || Response.error(); });
   });
 }
 /* الصفحة: من المخزن فورًا (يفتح التطبيق بلا انتظار الشبكة، وبلا إنترنت أيضًا) وتُحدَّث نسختها في الخلفية للمرة القادمة.
@@ -136,6 +155,7 @@ self.addEventListener("fetch", function (e) {
   /* بقية الملفات: من الذاكرة فورًا، وتُحدَّث في الخلفية */
   e.respondWith(
     caches.match(r).then(function (m) {
+      m = fits(r, m);
       /* نص القرآن ثابت: من الذاكرة دون إعادة جلبه */
       if (m && !ext && /\/data\/quran-text\.json$/.test(u.pathname)) return m;
       var f = fetch(r).then(function (res) { put(r, res, ext); return res; }).catch(function () { return m || Response.error(); });
