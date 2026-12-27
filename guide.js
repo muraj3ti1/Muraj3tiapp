@@ -213,16 +213,14 @@
     S.mushaf.splice.apply(S.mushaf, [S.mushaf.length - 1, 0].concat(fresh.map(function (x) { return Object.assign({}, x); })));
 
     /* فحص التلاوة: يُشرح مرة واحدة عند أول ظهور زرّه، وضمن الجولة العامة */
-    var tjBar = function () { return D.querySelector("#mqRb .tja-bar") || $("mqMd"); };
+    var tjBar = function () { return D.querySelector("#mqRb .tjc-bar") || $("mqMd"); };
     S.check = [
-      st("mush", (mush === "rabee" ? "أنا ربيع، ومعي" : "ومعنا") + " جديد: «فحص التلاوة». يدلّك على كلمة قد تكون أخطأت في حركتها أو حرفها أو مدّها، مثل «الحمدَ» بدل «الحمدُ».",
-        (mush === "rabee" ? "I'm Rabee', with something new" : "Something new") + ": “Recitation check”. It points to a word where you may have got a vowel, letter or madd wrong.", { sel: tjBar, wait: 450 }),
-      st("mush", "فعّله، ثم اضغط الميكروفون واقرأ، وقف ثانيتين بعد كل آية. وعلى الجهاز الضعيف تجد «فحص آية»: اقرأ آية واحدة ثم اضغط «أنهيت الآية».",
-        "Turn it on, tap the mic and recite, pausing two seconds after each verse. On a weak device use the single-verse check: recite one verse, then tap to finish.", { sel: tjBar }),
-      st("mush", "متى تظهر الأخطاء؟ بعد وقفك تظهر رسالة قصيرة دون أن توقفك، وعند «إيقاف» تظهر الكلمات نفسها، ومعها زر «اسمع» لصوتك.",
-        "When do mistakes show? A short note appears after your pause without stopping you. When you tap Stop, the words are listed with a button to hear your voice.", { sel: tjBar }),
+      st("mush", (mush === "rabee" ? "أنا ربيع، ومعي" : "ومعنا") + " جديد: «فحص التلاوة». يعلّم بالبنفسجي كلمة قد تحتاج إلى مراجعة في حركتها أو مخرجها أو شدّتها أو مدّها أو غنّتها أو قلقلتها.",
+        (mush === "rabee" ? "I'm Rabee', with something new" : "Something new") + ": “Recitation check”. It marks in purple a word whose vowel, letter, shaddah, madd, ghunnah or qalqalah may need review.", { sel: tjBar, wait: 450 }),
+      st("mush", "فعّله ثم اقرأ كعادتك. لا يوقفك ولا يحسبها خطأ حفظ، وعند «إيقاف» تظهر القائمة.",
+        "Turn it on and recite as usual. It does not stop you or count it as a memorisation mistake; the list appears when you tap Stop.", { sel: tjBar }),
       st("mush", "⚠️ تنبيه مهم: الفحص تجريبي، قد يخطئ وقد تفوته أخطاء، ولا يغني عن معلّم متقن. والاختيار لك: التسميع يعمل بدونه، ولن يُنزَّل شيء إلا بموافقتك.",
-        "⚠️ Important: the check is experimental. It can be wrong or miss mistakes and does not replace a teacher. It is your choice: reciting works without it, and nothing downloads without your permission.", { sel: tjBar })
+        "⚠️ Important: the check is experimental. It can be wrong or miss mistakes and does not replace a teacher. It is your choice: reciting works without it.", { sel: tjBar })
     ];
     S.mushaf.splice.apply(S.mushaf, [S.mushaf.length - 1, 0].concat(S.check.map(function (x) { return Object.assign({}, x); })));
 
@@ -536,7 +534,7 @@
     if (!ov || fin) return; fin = true; token++;
     clearInterval(tmr); clearInterval(poll); typing = false;
     askLater();
-    if (mode === "check" && G.TjAlert) setTimeout(function () { G.TjAlert.ask(); }, 500);
+    if (mode === "check" && G.MCheck) setTimeout(function () { G.MCheck.ask(); }, 500);
     D.removeEventListener("keydown", onKey, true);
     G.removeEventListener("resize", sched); G.removeEventListener("scroll", sched, true);
     if (G.visualViewport) G.visualViewport.removeEventListener("resize", sched);
@@ -545,7 +543,7 @@
     D.body.style.overflow = "";
     if (back) { applyCtx(mode === "full" ? { tab: "today", stg: false, reader: false, hv: false } : back); }
     if (mode === "full" || mode === "harvest") { try { localStorage.setItem(TKEY, "1"); localStorage.setItem(KEY, "1"); } catch (e) {} }
-    if (mode === "full" || mode === "check") { try { localStorage.setItem("mtj1", "1"); } catch (e) {} }
+    if (mode === "full" || mode === "check") { try { localStorage.setItem("mtj2", "1"); } catch (e) {} }
     if (mode === "full" || mode === "zad") { try { localStorage.setItem(ZKEY, "1"); } catch (e) {} }
     if (mode === "full" || mode === "upd") { try { localStorage.setItem(UKEY, "1"); } catch (e) {} }
     if (mode === "full" || mode === "news") { try { localStorage.setItem(NKEY, "1"); } catch (e) {} }
@@ -623,8 +621,8 @@
   function askLater() { setTimeout(function () { if (!ov && G.MRobot) G.MRobot.ask(); }, 900); }
   /* أول مرة يظهر فيها زر «فحص التلاوة»، والميكروفون متوقف ولا نافذة مفتوحة */
   function tjNew() {
-    try { if (localStorage.getItem("mtj1")) return false; } catch (e) { return false; }
-    var b = D.querySelector(".mq.on #mqRb .tja-bar");
+    try { if (localStorage.getItem("mtj2")) return false; } catch (e) { return false; }
+    var b = D.querySelector(".mq.on #mqRb .tjc-bar");
     return !!(b && b.offsetParent !== null && !D.querySelector("#mqRb .mq-mic.rec, .mq-sh.on, .mq-sea.on, dialog[open], #tlAsk:not([hidden])"));
   }
   function tryAuto() {
@@ -635,7 +633,7 @@
       return;
     }
     if (tjNew()) {
-      autoTm = setTimeout(function () { autoTm = 0; if (!ov && tjNew()) { try { localStorage.setItem("mtj1", "1"); } catch (e) {} run(LISTS.check, "check", false); } }, 900);
+      autoTm = setTimeout(function () { autoTm = 0; if (!ov && tjNew()) { try { localStorage.setItem("mtj2", "1"); } catch (e) {} run(LISTS.check, "check", false); } }, 900);
       return;
     }
     var mw = $("mainWrap"), su = $("setup");

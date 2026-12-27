@@ -1516,7 +1516,7 @@ function tjPaint() {
     rbEl.style.display = "flex";
     rbEl.innerHTML = '<div class="mq-rbi">' + av + '</div><div class="mq-rbt"><b>' + esc(nm) + '</b><span class="mq-as ' + AU.cls + '" id="mqAs" role="status">' + esc(AU.msg || rbHint()) + "</span></div>" +
       '<button type="button" class="mq-b p mq-mic' + (AU.active ? " rec" : "") + '" data-a="mic" aria-label="' + (AU.active ? T.micStop : T.mic) + '">' + ICON.mic + "<span>" + (AU.active ? T.micStop : T.mic) + "</span></button>";
-    if (G.TjAlert) G.TjAlert.mount(rbEl.querySelector(".mq-rbt"), tjList);
+    if (G.MCheck) G.MCheck.mount(rbEl.querySelector(".mq-rbt"));
   }
   function rbShake() { var sv = rbEl && rbEl.querySelector(".rb"); if (!sv) return; sv.classList.remove("rb-err"); void sv.getBoundingClientRect(); sv.classList.add("rb-err"); setTimeout(function () { sv.classList.remove("rb-err"); }, 520); }
 
@@ -1785,7 +1785,8 @@ function tjPaint() {
   }
   function paintAuto() {
     var np = (AU.active && AU.eng && AU.lock && !AU.eng.done) ? AU.eng.p : -1;
-    AU.W.forEach(function (w, i) { var m = AU.mark[i]; w.classList.toggle("on", !!m); w.classList.toggle("x", m === 2); w.classList.toggle("nx", i === np); });
+    AU.W.forEach(function (w, i) { var m = AU.mark[i]; w.classList.toggle("on", !!m); w.classList.toggle("x", m === 2); w.classList.toggle("nx", i === np);
+      if (G.MCheck && AU.E[i]) { var id = AU.E[i].key + ":" + AU.E[i].i; if (m === 2) G.MCheck.miss(id, w, AU.E[i].key); else if (m === 1) G.MCheck.unmiss(id); } });
     followSoon(); armAuEnd();
   }
   /* سكت القارئ قرب آخر الصفحة (آخر ٦ كلمات): نعدّها منتهية وننتقل للتالية، وما لم يُسمع منها يُعلَّم */
@@ -1846,7 +1847,11 @@ function tjPaint() {
     AU.fresh = !(AU.seq && AU.eng.p === 0 && AU.lock);   /* بعد صفحة أتمّها القارئ: البداية من أول كلمة، وإلا فالموضع حر */
     at = (AU.lock && !AU.fresh) ? Math.min(AU.eng.p, AU.E.length - 1) : -1;
     AU.rr = -1;
-    tr = AU.tr = G.MTilawa.track(tilItems(), { lenient: M === "wird", pos: function (ix) { tilPos(tr, ix); }, err: function (ix) { tilErr(tr, ix); }, fix: function (ix) { tilFix(tr, ix); }, jump: function (s, a) { jumpTo(tr, s, a); } });
+    tr = AU.tr = G.MTilawa.track(tilItems(), { lenient: M === "wird", pos: function (ix) { tilPos(tr, ix); }, err: function (ix) { tilErr(tr, ix); }, fix: function (ix) { tilFix(tr, ix); }, jump: function (s, a) { jumpTo(tr, s, a); }, checking: function (ok) { if (AU.tr === tr && G.MCheck && wantCheck()) G.MCheck.live(ok ? "live" : "off"); }, note: function (ix, cls, fixed) {
+      if (!G.MCheck || !AU.W[ix]) return;
+      if (fixed) G.MCheck.unnote(AU.W[ix]); else G.MCheck.note(AU.W[ix], AU.E[ix].key, cls);
+    } });
+    if (G.MCheck) G.MCheck.live(wantCheck() ? "wait" : "");
     autoStatus(true);   /* الإصغاء يبدأ فورًا (الصوت يُحفظ حتى يجهز المحرك)، فلا رسالة تجهيز */
     renderAct(); paintAuto();
     AU.mic.ready.then(function () { return tr.begin(AU.mic, at); })
@@ -1857,6 +1862,7 @@ function tjPaint() {
     var i, p = ix + 1, first;
     if (AU.tr !== tr || !AU.active || AU.ending) return;
     AU.began = true;
+    if (G.MCheck && wantCheck()) G.MCheck.heard(AU.E[ix].key + ":" + AU.E[ix].i);
     if (!AU.lock || AU.fresh) { first = !AU.lock; applyLock({ p: p }); if (first) AU.st = ix; AU.fresh = false; }
     else if (skipAhead(ix)) { holdSkip(); return; }   /* تخطّى أكثر من آية: خطأ، ولا ننتقل حتى يقرأ من موضعه أو يكبس الآية */
     else if (p > AU.eng.p) { if (AU.hold && AU.hold.p >= AU.eng.p && AU.hold.p < p) holdClear(true); for (i = AU.eng.p; i < p; i++) if (!AU.mark[i]) AU.mark[i] = 1; AU.eng.p = p; paintAuto(); }
@@ -1928,28 +1934,18 @@ function tjPaint() {
   /* آيفون: تعرّف المتصفح أولًا (أخف وأسرع من تشغيل المحرك المنزَّل في الخيط الرئيسي)، والمحرك المنزَّل بديل بلا إنترنت أو إن صمت التعرّف */
   function isIOS() { var n = G.navigator || {}; return /iP(hone|ad|od)/.test(n.userAgent || "") || (/Macintosh/.test(n.userAgent || "") && n.maxTouchPoints > 1); }
   /* إن فعّل المستخدم «فحص التلاوة» والمحرك منزَّل استعملناه، لأن الفحص يشاركه الميكروفون. وإن لم يتتبّع عدنا إلى تعرّف المتصفح */
-  function wantCheck() { try { return !!G.TjAlert && localStorage.getItem("tj_check_on") === "1" && localStorage.getItem("tj_dl") === "1"; } catch (e) { return false; } }
+  function wantCheck() { return !!(G.MCheck && G.MCheck.on()); }
   function preferSR() { return isIOS() && !AU.noSRios && autoSupported() && G.navigator.onLine !== false && !(wantCheck() && !AU.tilSilent && tilOK()); }
   function srGiveUp() {
     AU.noSRios = true; autoStop(true);
     setAs(EN ? "I could not hear you. Tap the mic again to try the downloaded engine." : "لم يصلني صوتك. اضغط الميكروفون مرة أخرى لتجربة المحرك المنزَّل.", "warn"); renderAct();
   }
-  /* فحص التلاوة: آيات الصفحة المعروضة التي تبدأ فيها، مع كلماتها */
-  function tjList() {
-    var X = idx(), m = {}, l = [];
-    (AU.E || []).forEach(function (e, i) {
-      if (!m[e.key]) { if (e.i !== X.first[X.keys[e.key]]) return; l.push(m[e.key] = { key: e.key, els: [] }); }
-      m[e.key].els.push(AU.W[i]);
-    });
-    return l;
-  }
-  function tjStart() { if (G.TjAlert) G.TjAlert.start({ mic: AU.useT ? AU.mic : null, list: tjList }); }
-  if (G.TjAlert) G.TjAlert.onToggle = function () {
+  if (G.MCheck) G.MCheck.onToggle = function () {
     AU.tilSilent = false;
-    if (!AU.active) return;
-    autoStop(); setAs(EN ? "Tap the mic to start again." : "اضغط الميكروفون لتبدأ من جديد."); renderAct();
+    if (AU.active) { autoStop(); setAs(EN ? "Tap the mic to start again." : "اضغط الميكروفون لتبدأ من جديد."); }
+    renderAct();
   };
-  function autoToggle() { if (AU.active) { autoStop(); setAs(T.stopped); renderAct(); } else autoStart(); }
+  function autoToggle() { if (AU.active) { if (G.MCheck && AU.began) G.MCheck.stopped(); autoStop(); setAs(T.stopped); renderAct(); } else autoStart(); }
   function autoStart() {
     if (AU.active) return;
     var sr1 = preferSR();
@@ -1970,7 +1966,7 @@ function tjPaint() {
     if (!AU.eng || AU.pg !== cur) { autoPrepare(function () { autoStart(); }); return; }
     if (AU.eng.done) autoBuild(false);
     if (useT && AU.mic) {
-      tilStart(); tjStart(); clearTimeout(AU.wd);
+      tilStart(); clearTimeout(AU.wd);
       if (isIOS() && autoSupported() && G.navigator.onLine !== false) AU.wd = setTimeout(function () {
         if (!AU.active || !AU.useT || AU.began) return;
         AU.tilSilent = true; autoStop(true);
@@ -1979,6 +1975,7 @@ function tjPaint() {
       return;
     }
     if (!autoSupported()) { setAs(T.noSR, "bad"); renderAct(); return; }
+    if (G.MCheck) G.MCheck.live(wantCheck() ? "off" : "");
     AU.useT = false; AU.fresh = true;   /* بعد كل تشغيل للميكروفون يجوز للقارئ أن يبدأ من موضع آخر */
     var SR = G.SpeechRecognition || G.webkitSpeechRecognition, r;
     try { r = new SR(); } catch (e) { setAs(T.noSR, "bad"); renderAct(); return; }
@@ -1995,13 +1992,15 @@ function tjPaint() {
     AU.rec = r; AU.active = true; FL.hold = 0;
     if (landShort()) setTimeout(function () { if (AU.active && on) bars(false); }, 500);
     try { r.start(); } catch (e) { AU.active = false; AU.rec = null; setAs(T.srErr, "bad"); renderAct(); return; }
-    autoStatus(true); renderAct(); paintAuto(); tjStart();
+    autoStatus(true); renderAct(); paintAuto();
     clearTimeout(AU.wd); if (sr1 && (tilOK() || needTil())) AU.wd = setTimeout(function () { if (AU.active && AU.rec === r) srGiveUp(); }, 15000);
   }
   function autoStop(silent, keep) {
     var r = AU.rec; AU.active = false; AU.rec = null; AU.far = null; clearTimeout(AU.gt); clearTimeout(AU.wd);
-    if (G.TjAlert) { if (!keep) G.TjAlert.finish(); else setTimeout(function () { if (!AU.active) G.TjAlert.finish(); }, 4000); }
-    tilDrop(); if (!keep) tilClose();
+    if (G.MCheck && !keep) {   /* نُنهي الجلسة أولًا ليحسم المحرك ملاحظات آخر الكلمات، ثم نعرضها */
+      if (AU.tr && G.MCheck.on()) { var tt = AU.tr; AU.tr = null; tt.finish().then(G.MCheck.end); } else G.MCheck.end();
+    } else if (G.MCheck) setTimeout(function () { if (!AU.active) G.MCheck.end(); }, 4000);
+    tilDrop(); if (!keep) { tilClose(); if (G.MCheck) G.MCheck.live(""); }
     if (r) { try { r.onend = null; r.onresult = null; r.onerror = null; r.abort ? r.abort() : r.stop(); } catch (e) {} }
     try { if (AU.W && AU.W.length) paintAuto(); } catch (e) {}
     if (!silent) renderAct();

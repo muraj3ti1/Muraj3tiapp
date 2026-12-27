@@ -51,7 +51,7 @@
   function make(onP, proxy) {
     try { G.ort.env.wasm.proxy = !!proxy && !ios(); } catch (e) {}
     return runtimeFiles().then(function (paths) {
-      var o = { assetBase: new URL("engine-v3/", location.href).href, tier: "lite", wordVerifier: false, onProgress: function (p) { if (onP && p.stage === "model") onP(Math.round(p.fraction * 100)); } };
+      var o = { assetBase: new URL("engine-v3/", location.href).href, tier: "lite", onProgress: function (p) { if (onP && p.stage === "model") onP(Math.round(p.fraction * 100)); } };
       if (paths) o.wasmPaths = paths;
       return G.TilawaWeb.createTilawa(o);
     });
@@ -192,11 +192,42 @@
     if (ST.state !== "downloading") { ST.state = ok ? "ready" : "idle"; ST.pct = ok ? 100 : 0; }
     emit();
   }
+  /* المحرك القديم (v2): نحذف ملفاته من الجهاز، ومن كان منزِّلًا له تظهر له رسالة تنزيل الجديد */
+  var UPG = "mtl_upg", OLD_RE = /spliced|v2/;
+  function sweep(name, re) {
+    return G.caches.has(name).then(function (has) {
+      if (!has) return 0;
+      return G.caches.open(name).then(function (c) {
+        return c.keys().then(function (ks) {
+          var old = ks.filter(function (k) { return re.test(k.url); });
+          return Promise.all(old.map(function (k) { return c.delete(k); })).then(function () { return old.length; });
+        });
+      });
+    });
+  }
+  function dropOld() {
+    var had = ls("mtl_inst") === "1";
+    if (!G.caches) return Promise.resolve();
+    return Promise.all([sweep(CACHE, OLD_RE), sweep("mruntime-v1", /tilawa\.dev\/v[12]\//)]).then(function (n) {
+      if (had || n[0]) { ls(UPG, "1"); ls("mtl_inst", null); ls(DECL, null); }
+    }).catch(function () {});
+  }
+  function upgradeNotice() {
+    if (ls(UPG) !== "1" || !supported()) return;
+    if (installed()) { ls(UPG, null); return; }
+    if (cardRes || card || ST.state === "downloading") return;
+    build();
+    card.querySelector("#tlAskT").textContent = "صدر محرك تسميع جديد";
+    card.querySelector("#tlAskP").textContent = "حذفنا المحرك القديم من جهازك لأنه لم يعد يعمل. نزّل الجديد لتعود إلى التسميع الذكي (" + SIZE + ")، ويُفضَّل بشبكة واي فاي.";
+    card.querySelector("#tlAskGo").textContent = "نزّل المحرك الجديد";
+    var no = card.querySelector("#tlAskNo"); no.textContent = "لاحقًا"; no.dataset.k = "hide";
+    cardRes = function () {};
+  }
   /* يتأكد أن النموذج ما زال في مخزن المتصفح */
   function check() {
     if (inst) return Promise.resolve(true);
     if (!G.caches) return Promise.resolve(false);
-    return G.caches.has(CACHE).then(function (has) { return has ? G.caches.open(CACHE).then(function (c) { return c.keys(); }).then(function (k) { return k.length > 0; }) : false; })
+    return G.caches.has(CACHE).then(function (has) { return has ? G.caches.open(CACHE).then(function (c) { return c.keys(); }).then(function (k) { return k.some(function (q) { return !OLD_RE.test(q.url); }); }) : false; })
       .catch(function () { return ls(FLAG) === "1"; })
       .then(function (ok) { if (!inst && ST.state !== "downloading") mark(ok); return ok; });
   }
@@ -207,7 +238,7 @@
     ST.state = "downloading"; ST.pct = 0; ST.err = ""; emit();
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
     dl = load(function (pc) { ST.pct = pc; emit(); }).then(function () {
-      dl = null; ST.state = "ready"; ST.pct = 100; ls(FLAG, "1");
+      dl = null; ST.state = "ready"; ST.pct = 100; ls(FLAG, "1"); ls(UPG, null);
       /* نحذف ملفات النموذج القديم لتفريغ المساحة */
       if (G.caches) G.caches.open(CACHE).then(function (c) { return c.keys().then(function (ks) { ks.forEach(function (k) { if (/v2|spliced/.test(k.url)) c.delete(k); }); }); }).catch(function () {}); ls(DECL, null); emit(); return true;
     }, function (e) {
@@ -378,7 +409,7 @@
   }
   /* لا تنزيل ولا تجهيز عند الفتح: فحص خفيف فقط لمخزن النموذج (هل ما زال موجودًا؟) */
   function auto() {
-    setTimeout(function () { check().then(wireUI, wireUI); }, 1500);
+    setTimeout(function () { dropOld().then(check).then(wireUI, wireUI).then(upgradeNotice); }, 1500);
     /* المحرك المحلي المُنزَّل يُجهَّز في وقت الفراغ بعد الفتح، فلا ينتظر المستخدم عند أول ضغطة (الإصغاء كان يتأخر بلا إنترنت) */
     setTimeout(function () { try { if (usable()) prefetch(); } catch (e) {} }, 8000);
     setTimeout(warmRuntime, 4000);
@@ -407,7 +438,8 @@
     function kill(o) { o.dead = true; try { o.ses.dispose(); } catch (e) {} }
     function open(sg) {
       var o = { sg: sg, dead: false, ses: null };
-      try { o.ses = til.startMemorization({ surah: sg.s, fromAyah: sg.from, toAyah: sg.to }, policy(LEN)); } catch (e) { return null; }
+      o.pron = !!(cb.note && G.MCheck && G.MCheck.on());
+      try { o.ses = til.startMemorization({ surah: sg.s, fromAyah: sg.from, toAyah: sg.to }, o.pron ? Object.assign({}, policy(LEN), { pronunciation: true }) : policy(LEN)); } catch (e) { return null; }
       o.ses.subscribe(function (ev) { onEv(o, ev); });
       sess.push(o); return o;
     }
@@ -425,6 +457,8 @@
         if (nx && ix >= o.sg.hi && !flushing && !sess.some(function (x) { return x.sg === nx; })) open(nx);   /* وصل لآخر السورة: نجهّز التالية */
       } else if (ev.type === "checker" && (ev.state === "confirmed" || ev.state === "resolved")) {
         ix = idxOf(o.sg, ev.location); if (ix < 0) return;
+        /* ملاحظات النطق والتجويد منفصلة عن أخطاء الحفظ */
+        if (!/^(wrong_word|omitted_word|added_word|skipped_passage)$/.test(ev.errorClass)) { if (cb.note) cb.note(ix, ev.errorClass, ev.state === "resolved"); return; }
         if (ev.state === "confirmed") { if (accept(ev)) cb.err(ix); } else if (cb.fix) cb.fix(ix);   /* resolved: أعاد القارئ الكلمة فصحّحها */
       }
     }
@@ -472,6 +506,7 @@
           (at >= 0 && first ? [first] : segs).forEach(open);
           if (!sess.length) throw new Error("no passage");
           if (at < 0 && !ios()) freeOn();   /* آيفون: البحث في المصحف كله من أول لحظة يُثقل الخيط الرئيسي */
+          if (cb.checking) cb.checking(sess.every(function (o) { return o.pron; }));
           flush();
         });
       },
