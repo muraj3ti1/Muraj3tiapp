@@ -1,0 +1,69 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تجربة فحص التلاوة</title>
+<style>body{font:17px/1.9 system-ui;margin:20px auto;max-width:560px;padding:0 16px}button,input{font:inherit;padding:6px 12px}input{width:5em}li{margin:6px 0}</style>
+<h1>تجربة فحص آية واحدة</h1>
+<p>تنبيه آلي قد يخطئ، ولا يغني عن معلّم متقن. يفحص الحروف والحركات والمد فقط، ويفوّت كثيراً من الأخطاء. اقرأ الآية كاملة وقف في آخرها فقط.</p>
+<p>سورة <input id="s" type="number" value="112" min="1" max="114"> آية <input id="a" type="number" value="1" min="1"></p>
+<button id="go">ابدأ التلاوة</button> <button id="end" disabled>انتهيت</button>
+<p id="msg"></p><audio id="me" controls hidden></audio><ul id="res"></ul>
+<script src="https://web.quranlab.ai/4/loader.js" crossorigin="anonymous"></script>
+<script src="tajweed-engine.js"></script>
+<script>
+var $ = function (i) { return document.getElementById(i); }, model, session, rec;
+var HEADS = ["log_probs", "inter1_log_probs", "timing_log_probs"];
+function say(t) { $("msg").textContent = t; }
+async function load() {
+  if (model) return;
+  say("تحميل النموذج...");
+  var client = await QuranLab.TajweedClient.create({ key: "qlk_v1_k26ljeqylmww_eQsPl8gjQQ-O5Pq79eAZ6p" });
+  model = await client.model();
+  await model.reference.fetch();
+}
+$("go").onclick = async function () {
+  this.disabled = true; $("res").textContent = ""; $("me").hidden = true;
+  try {
+    await load();
+    session = await model.listen({ heads: HEADS, context: "c16_l64" });
+    try {
+      var stream = await navigator.mediaDevices.getUserMedia({ audio: true }), parts = [];
+      rec = new MediaRecorder(stream);
+      rec.ondataavailable = function (e) { parts.push(e.data); };
+      rec.onstop = function () { stream.getTracks().forEach(function (t) { t.stop(); }); $("me").src = URL.createObjectURL(new Blob(parts)); $("me").hidden = false; };
+      rec.start();
+    } catch (e) { rec = null; }
+    say("اقرأ الآن، ثم اضغط «انتهيت»."); $("end").disabled = false;
+  } catch (e) { say("خطأ " + (e.code || "") + ": " + e.message); this.disabled = false; }
+};
+$("end").onclick = async function () {
+  this.disabled = true; say("جارٍ الفحص...");
+  try {
+    if (rec) rec.stop();
+    var heads = await session.finish(), h = {};
+    HEADS.forEach(function (n) { h[n] = heads.get(n); });
+    var s = +$("s").value, a = +$("a").value;
+    var ref = await model.reference.units(s, a), info = await model.reference.words(s, a), P = [], W = [];
+    ref.units.forEach(function (u, i) { if (u !== 1) { P.push(u); W.push(ref.words[i]); } });
+    if (P.length > 120) return say("الآية طويلة على هذه التجربة، اختر آية أقصر.");
+    var len = [];
+    info.forEach(function (w) {
+      var start = W.indexOf(w.index);
+      w.madd.forEach(function (m) { if (m.maddLetter && m.maddClass !== "consonant_length") len.push({ unit: start + m.unit, class: m.maddClass, scoring: m.accepted }); });
+    });
+    var cal = JSON.parse(model.calibration.text);
+    await new Promise(function (r) { setTimeout(r, 30); });
+    var out = [];
+    TjEngine.sites(P, h, cal, "c16_l64", "strict").forEach(function (x) {
+      if (x.site_class) out.push({ w: W[x.i], t: /long|short|vowel/.test(x.site_class) ? "الحركة أو طولها" : "الحرف" });
+    });
+    /* المد المتصل لا يُعرض: نسبة تنبيهاته الكاذبة عالية */
+    TjEngine.madd({ units: P, words: W, lengthening: len }, h.timing_log_probs, cal, "c16_l64", "strict").forEach(function (m) {
+      if (m.flagged && m.class !== "muttasil") out.push({ w: W[m.i], t: "طول المد" });
+    });
+    out.forEach(function (o) {
+      var li = document.createElement("li"); li.textContent = "للتحقّق في الكلمة رقم " + (o.w + 1) + ": " + o.t; $("res").appendChild(li);
+    });
+    say(out.length ? "اسمع تلاوتك وتأكد من هذه المواضع." : "لم يُرصد شيء، وهذا لا يعني أن التلاوة سليمة من كل خطأ.");
+  } catch (e) { say("خطأ " + (e.code || "") + ": " + e.message); }
+  finally { $("go").disabled = false; }
+};
+</script></html>
