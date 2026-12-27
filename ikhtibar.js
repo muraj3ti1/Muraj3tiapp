@@ -21,10 +21,13 @@
     { id: "maher", name: "ماهر المعيقلي", sub: "حفص عن عاصم", ini: "م", kind: "sura", url: function (s) { return "https://audio-cdn.tarteel.ai/quran/surah/maherAlMuaiqly/murattal/mp3/" + pad3(s) + ".mp3"; }, tm: "data/timings/maher.json", img: "img/reciters/maher.webp?v=1" },
     { id: "ayyub", name: "محمد أيوب", sub: "حفص عن عاصم", ini: "م", kind: "sura", url: function (s) { return "https://cdn.mp3quran.net/audio/muhammad-ayyub/r2/" + pad3(s) + ".mp3"; }, tm: "data/timings/ayyub.json", img: "img/reciters/ayyub.webp?v=1" },
     { id: "dosari", name: "ياسر الدوسري", sub: "حفص عن عاصم", ini: "ي", kind: "sura", url: function (s) { return "https://audio-cdn.tarteel.ai/quran/surah/yasserAlDosari/murattal/mp3/" + pad3(s) + ".mp3"; }, tm: "data/timings/dosari.json", img: "img/reciters/dosari.webp?v=1" },
-    { id: "nufais", name: "أحمد النفيس", sub: "حفص عن عاصم", ini: "أ", kind: "sura", url: function (s) { return "https://audio-cdn.tarteel.ai/quran/surah/alnufais/murattal/mp3/" + pad3(s) + ".mp3"; }, tm: "data/timings/nufais.json", img: "img/reciters/nufais.webp?v=1" }
+    { id: "nufais", name: "أحمد النفيس", sub: "حفص عن عاصم", ini: "أ", kind: "sura", url: function (s) { return "https://audio-cdn.tarteel.ai/quran/surah/alnufais/murattal/mp3/" + pad3(s) + ".mp3"; }, tm: "data/timings/nufais.json", img: "img/reciters/nufais.webp?v=1" },
+    /* no = سور غير متوفرة في هذه التلاوة */
+    { id: "humaid", name: "أحمد طالب بن حميد", sub: "حفص عن عاصم", ini: "أ", kind: "sura", url: function (s) { return "https://cdn.mp3quran.net/audio/ahmad-humaid/r1/" + pad3(s) + ".mp3"; }, tm: "data/timings/humaid.json", img: "img/reciters/humaid.webp?v=1", no: [9, 14, 16, 17, 23, 24, 33] }
   ];
   function recOf(id) { for (var i = 0; i < RECS.length; i++) if (RECS[i].id === id) return RECS[i]; return RECS[0]; }
   function rec() { return recOf(CFG.off ? CFG.or : CFG.r); }
+  function lacks(R, s) { return !!R.no && R.no.indexOf(s) >= 0; }
 
   /* ===== العمل بلا إنترنت =====
      OFF: نتيجة آخر فحص حقيقي للاتصال (لا يُكتفى بـ navigator.onLine). NETBAD: تعرّف المتصفح فشل بسبب الشبكة.
@@ -53,7 +56,7 @@
       DL = {}; DLERR = false;
       RECS.forEach(function (R) {
         var got = [], s;
-        for (s = 1; s <= 114; s++) if (G.IkAudio.files(R.id, s, D.V.SU[s - 1]).every(has)) got.push(s);
+        for (s = 1; s <= 114; s++) if (!lacks(R, s) && G.IkAudio.files(R.id, s, D.V.SU[s - 1]).every(has)) got.push(s);
         if (got.length) DL[R.id] = got;
       });
       try { localStorage.setItem("ikDL", JSON.stringify(DL)); } catch (e) {}
@@ -63,7 +66,7 @@
   /* السور المختارة للقارئ الحالي: ما ألغاه المستخدم يُحفظ في CFG.dx */
   function dlChosen() { return ((DL && DL[CFG.or]) || []).filter(function (s) { return !CFG.dx[s]; }); }
   /* تلاوة الشيخ منزَّلة كاملة: يمكن الاختبار «من محفوظي»، وهو الافتراضي متى كان الحفظ محدَّدًا */
-  function fullDL() { return !!(DL && DL[CFG.or] && DL[CFG.or].length === 114); }
+  function fullDL() { return !!(DL && DL[CFG.or] && DL[CFG.or].length === 114 - (recOf(CFG.or).no || []).length); }
   function useMine() { return fullDL() && (CFG.om === undefined ? !!memRange() : !!CFG.om); }
   function card(R) {
     var n = ((DL && DL[R.id]) || []).length;
@@ -103,7 +106,7 @@
       if (mine.length && !DL[CFG.or]) CFG.or = mine[0].id;
       if (!CFG.or) CFG.or = RECS[0].id;
       got = DL[CFG.or] || [];
-      for (s = 1; s <= 114; s++) if (got.indexOf(s) < 0) rest.push(s);
+      for (s = 1; s <= 114; s++) if (got.indexOf(s) < 0 && !lacks(recOf(CFG.or), s)) rest.push(s);
       h = "<label>" + (mine.length ? "الشيوخ المنزَّلون" : "لا توجد تلاوة منزَّلة بعد") + '</label><div class="ik-mcs">' +
         mine.map(card).join("") +
         '<button type="button" class="ik-mc ik-more" data-more="1"><span class="ik-mp"><b>＋</b></span><span class="ik-mn">' + (mine.length ? "شيخ آخر" : "نزّل تلاوة") + "</span></button></div>";
@@ -219,6 +222,13 @@
   }
   /* آيات الاختبار: كل المحفوظ، أو اتحاد النطاقات المختارة */
   function scopeRange() {
+    var r = fullScope(), R = rec(), l;
+    if (!r || CFG.na || !R.no) return r;
+    l = r.list.filter(function (k) { return !lacks(R, D.s[k]); });   /* الآية المتلوّة يجب أن تكون في تلاوة الشيخ */
+    return l.length ? { ok: r.ok, list: l, pages: r.pages } : null;
+  }
+  function naNote() { var R = rec(); return !CFG.na && R.no ? " غير متوفر في تلاوة الشيخ " + R.name + ": " + R.no.map(surahName).join("، ") + "." : ""; }
+  function fullScope() {
     if (!D) return null;
     if (CFG.off) {   /* بلا إنترنت: من السور المنزَّلة المختارة فقط */
       if (useMine()) return memRange();
@@ -728,8 +738,10 @@
   function paintScope() {
     var R = scopeRange(), e = $("ikSum"), go = $("ikGo"); if (go) go.disabled = !R; if (!e) return;
     e.className = R ? "sub" : "warn";
+    if (!R && fullScope()) { e.textContent = "السور المختارة" + " ليست في هذه التلاوة، فاختر غيرها أو قارئًا آخر." + naNote(); return; }
     if (CFG.sc === "mine") e.textContent = R ? "من محفوظك: " + (G.MPlan && G.MPlan.summary ? G.MPlan.summary() : AR(R.pages) + " صفحة") + "." : "حدّد حفظك أولًا من «اليوم ← تعديل موضع حفظي»، أو اختر سورًا أو أجزاءً أو أحزابًا أو صفحات.";
     else e.textContent = R ? "ستُختبر في: " + chosen().map(rangeLabel).join("، ") + " (عدد الآيات: " + AR(R.list.length) + ")." : "لا توجد آيات كاملة في هذا النطاق.";
+    if (R) e.textContent += naNote();
   }
   function renderScope() { var e = $("ikScBox"); if (e) { e.innerHTML = scopeHTML(); paintScope(); } }
   /* تغيير «من» أو «إلى»: يبقى النطاق صحيحًا، واختيار «من» وحده لنطاق مفرد ينقل «إلى» معه */
@@ -763,6 +775,7 @@
       CFG.r = R.id; saveCfg();
       [].forEach.call(box.querySelectorAll(".ik-rc"), function (c) { c.setAttribute("aria-pressed", c.dataset.r === R.id); });
       var n = $("ikRN"); if (n) n.textContent = R.name;
+      paintScope();
     };
     if (R.kind !== "sura") return apply();
     loadTimings(R).then(apply, function () { if (box._pk === tk) renderSetup("جدول توقيت آيات «" + R.name + "» غير موجود بعد (" + R.tm + ")، فبقي القارئ السابق."); });
@@ -1328,7 +1341,8 @@
       });
       return renderSetup("التسميع بلا إنترنت يحتاج «محرك التسميع الذكي». اتصل بالإنترنت ونزّله من «الإعدادات» مرة واحدة.");
     }
-    var R = scopeRange(); if (!R) return renderSetup(CFG.sc === "mine" || useMine() ? "حدّد حفظك أولًا من «اليوم ← تعديل موضع حفظي»." : "لا توجد آيات كاملة في هذا النطاق.");
+    var R = scopeRange(); if (!R && fullScope()) return renderSetup("السور المختارة ليست في تلاوة هذا الشيخ، فاختر غيرها أو قارئًا آخر.");
+    if (!R) return renderSetup(CFG.sc === "mine" || useMine() ? "حدّد حفظك أولًا من «اليوم ← تعديل موضع حفظي»." : "لا توجد آيات كاملة في هذا النطاق.");
     var br = !local && CFG.e === "tilawa" && !!G.MTilawa && !!G.MTilawa.tip && G.MTilawa.tip();   /* لم يُنزَّل المحرك: محرك المتصفح مع تنبيه */
     if (!local && !br && needTil()) {   /* لم يُنزَّل المحرك بعد: نسأل المستخدم. إن اختار المتصفح بدأنا به، وإن نزّله ضغط «ابدأ» مجددًا (الميكروفون يشترط نقرة جديدة) */
       return G.MTilawa.ensure().then(function (r) {
@@ -1402,6 +1416,7 @@
     var R = recOf(id), tok = PT, sura = R.kind === "sura", TM = null;
     if (!PA) { PA = mkAu(); PB = mkAu(); }
     function fin(ok) { if (tok !== PT) return; ayStop(); if (done) done(ok); }
+    if (lacks(R, s)) return fin("na");
     /* b = البسملة قبل أول السورة (لملفات الآيات فقط) */
     function seg(s, a, b) { return { s: s, a: a, b: b, url: sura ? R.url(s) : R.base + (b ? "001001" : pad3(s) + pad3(a)) + ".mp3" }; }
     function open(s) { return seg(s, 1, !sura && s !== 1 && s !== 9); }
@@ -1409,7 +1424,7 @@
       if (one) return null;
       if (g.b) return seg(g.s, 1);
       if (!sura && g.a < count(g.s)) return seg(g.s, g.a + 1);
-      return !only && g.s < 114 ? open(g.s + 1) : null;   /* only = تتوقف بنهاية السورة */
+      return !only && g.s < 114 && !lacks(R, g.s + 1) ? open(g.s + 1) : null;   /* only = تتوقف بنهاية السورة */
     }
     function run(g) {
       var last = -1, still = 0, shown = 0, at = g.a, end = 0, ready = !sura, nx = after(g);
@@ -1447,7 +1462,7 @@
     PB.src = QUIET; var q = PB.play(); if (q && q.catch) q.catch(function () {});
     run(a === 1 && !one ? open(s) : seg(s, a));
   }
-  G.IkAudio = { play: ayPlay, stop: ayStop, list: function () { return RECS.map(function (r) { return { id: r.id, name: r.name, img: r.img, tm: r.tm }; }); },
+  G.IkAudio = { play: ayPlay, stop: ayStop, list: function () { return RECS.map(function (r) { return { id: r.id, name: r.name, img: r.img, tm: r.tm, no: r.no }; }); },
     /* روابط ملفات سورة (للتنزيل). قارئ الآيات: البسملة ثم كل آية */
     files: function (id, s, n) { var R = recOf(id), a, out = []; if (R.kind === "sura") return [R.url(s)]; if (s !== 1 && s !== 9) out.push(R.base + "001001.mp3"); for (a = 1; a <= n; a++) out.push(R.base + pad3(s) + pad3(a) + ".mp3"); return out; } };
 

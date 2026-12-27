@@ -6,6 +6,7 @@
   function mk(tag, cls, t, par) { var x = D.createElement(tag); x.className = cls || ""; if (t) x.textContent = t; if (par) par.appendChild(x); return x; }
   function abs(u) { return new URL(u, location.href).href; }
   function surahs(n) { var a = [], i; if (n) return [n]; for (i = 1; i <= 114; i++) a.push(i); return a; }
+  function have_(r, n) { return surahs(n).filter(function (s) { return !r.no || r.no.indexOf(s) < 0; }); }   /* السور المتوفرة للقارئ */
   function files(id, s) { return G.IkAudio.files(id, s, O.count(s)).map(abs); }
   function seen() { try { localStorage.setItem("mq_dl_tip", "1"); } catch (e) {} var t = D.getElementById("mqDlTip"); if (t) t.remove(); }
 
@@ -39,7 +40,7 @@
   function plan(r, n) {
     var items = [], seenU = {}, sura = false;
     function add(u, est, type) { if (seenU[u]) return; seenU[u] = 1; items.push({ u: u, est: est, type: type, size: 0, got: 0, done: false }); }
-    surahs(n).forEach(function (s) {
+    have_(r, n).forEach(function (s) {
       var f = files(r.id, s), cnt = O.count(s);
       if (f.length === 1) { sura = true; add(f[0], cnt * 200000, "sura"); }
       else f.forEach(function (u, k) { var a = k - (f.length - cnt) + 1; add(u, 20000 + 14000 * (a > 0 && O.words ? O.words(s, a) : 10), "ayah"); });
@@ -274,7 +275,7 @@
         var tm = x[0], len = x[1];
         if (n && len) return { b: len, real: true };
         function dur(k) { var a = tm && tm[k]; return a ? a[a.length - 1] : 0; }
-        var total = 0; surahs(n).forEach(function (k) { total += dur(k); });
+        var total = 0; have_(r, n).forEach(function (k) { total += dur(k); });
         if (!total) return { b: guess, real: false };
         return { b: total * (len && dur(s) ? len / dur(s) : 16000), real: !!len };
       });
@@ -331,7 +332,7 @@
 
   function remove(r, redraw) {
     caches.open(CN).then(function (c) {
-      var all = []; surahs(0).forEach(function (s) { all = all.concat(files(r.id, s)); });
+      var all = []; have_(r, 0).forEach(function (s) { all = all.concat(files(r.id, s)); });
       if (r.id === "minshawi") all = all.filter(function (u, k) { return all.indexOf(u) === k; });
       return Promise.all(all.map(function (u) { return c.delete(u); }));
     }).then(redraw);
@@ -371,13 +372,13 @@
       del.onclick = function () { if (del.dataset.ok) { del.dataset.ok = ""; del.textContent = tx("حذف", "Delete"); remove(r, redraw); } else { del.dataset.ok = 1; del.textContent = tx("تأكيد الحذف؟", "Confirm delete?"); } };
       draws.push(function (have) {
         function full(s) { return files(r.id, s).every(function (u) { return have[u]; }); }
-        var got = surahs(0).filter(full).length, n = +sel.value, ready = n ? full(n) : got === 114;
+        var all = have_(r, 0), got = all.filter(full).length, n = +sel.value, na = !!n && !have_(r, n).length, ready = n ? full(n) : got === all.length;
         var active = !!(JOB && !JOB.finished), busy = active && JOB.id === r.id;
         if (size.dataset.k !== r.id + ":" + n) showSize(size, r, n);
-        st.textContent = got ? tx("المنزَّل: ", "Saved: ") + got + tx(" من 114 سورة", " of 114 surahs") : "";
-        go.textContent = busy ? tx("إيقاف التنزيل", "Stop") : ready ? tx("✓ منزَّلة", "✓ Saved") : tx("⬇ تنزيل", "⬇ Download");
-        go.disabled = busy ? JOB.stop : ready || active;
-        del.hidden = busy || !surahs(0).some(function (s) { return files(r.id, s).some(function (u) { return have[u] && !/001001\.mp3$/.test(u); }); });
+        st.textContent = got ? tx("المنزَّل: ", "Saved: ") + got + tx(" من " + all.length + " سورة", " of " + all.length + " surahs") : "";
+        go.textContent = na ? tx("غير متوفرة", "Not available") : busy ? tx("إيقاف التنزيل", "Stop") : ready ? tx("✓ منزَّلة", "✓ Saved") : tx("⬇ تنزيل", "⬇ Download");
+        go.disabled = na || (busy ? JOB.stop : ready || active);
+        del.hidden = busy || !all.some(function (s) { return files(r.id, s).some(function (u) { return have[u] && !/001001\.mp3$/.test(u); }); });
       });
     });
     REDRAW = redraw; sel.onchange = redraw; redraw();

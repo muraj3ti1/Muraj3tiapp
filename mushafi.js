@@ -905,7 +905,8 @@ function tjPaint() {
       hlKey = key;
     }, function (ok) {
       sndStop();
-      if (!ok) toast(EN ? "Couldn't play, check your connection" : "تعذّر تشغيل الصوت، تحقّق من الإنترنت");
+      if (ok === "na") toast(EN ? "This surah isn't available from this reciter" : "هذه السورة غير متوفرة في تلاوة هذا الشيخ");
+      else if (!ok) toast(EN ? "Couldn't play, check your connection" : "تعذّر تشغيل الصوت، تحقّق من الإنترنت");
     }, only);
   }
   /* زر التشغيل: سورة مختارة من أولها إلى آخرها، وإلا من أول الصفحة الحالية */
