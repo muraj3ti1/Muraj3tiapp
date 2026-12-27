@@ -132,7 +132,7 @@
     if (run || get(ON) !== "1") return;
     o = o || {};
     /* على الجوال لا يُفتح ميكروفون ثانٍ مع المسمّع، لأنه قد يُسكته */
-    if (!(o.mic && o.mic.tap) && /Android|iPhone|iPad|iPod|Mobi/.test(navigator.userAgent)) return toast("الفحص يحتاج المحرك المنزَّل على هذا الجهاز، والمسمّع يعمل الآن بتعرّف المتصفح.", 5000);
+    if (!(o.mic && o.mic.tap) && /Android|iPhone|iPad|iPod|Mobi/.test(navigator.userAgent)) return toast("المسمّع يعمل الآن بتعرّف المتصفح، لذلك لن تُفحص هذه التلاوة.", 5000);
     var r = run = { v: 2, t: Date.now(), items: [], checked: 0, skipped: 0, queue: Promise.resolve(), close: null };
     ready().catch(function () {});
     capture(r, o).catch(function () { toast("فحص التلاوة: تعذّر استخدام الميكروفون.", 5000); });
@@ -157,6 +157,7 @@
     chip = el("button", "tja-chip", "", bar); chip.type = "button"; paint();
     chip.onclick = function () {
       var on = get(ON) !== "1"; put(ON, on ? "1" : "0"); paint();
+      if (G.TjAlert.onToggle) G.TjAlert.onToggle();
       if (!on) return toast("أُوقف فحص التلاوة");
       toast("تجريبي: قف قليلًا بعد كل آية. أول تشغيل ينزّل نحو ٥٥ ميغابايت.", 6000);
       ready().catch(function () {});

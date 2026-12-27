@@ -1927,7 +1927,9 @@ function tjPaint() {
   }
   /* آيفون: تعرّف المتصفح أولًا (أخف وأسرع من تشغيل المحرك المنزَّل في الخيط الرئيسي)، والمحرك المنزَّل بديل بلا إنترنت أو إن صمت التعرّف */
   function isIOS() { var n = G.navigator || {}; return /iP(hone|ad|od)/.test(n.userAgent || "") || (/Macintosh/.test(n.userAgent || "") && n.maxTouchPoints > 1); }
-  function preferSR() { return isIOS() && !AU.noSRios && autoSupported() && G.navigator.onLine !== false; }
+  /* إن فعّل المستخدم «فحص التلاوة» والمحرك منزَّل استعملناه، لأن الفحص يشاركه الميكروفون. وإن لم يتتبّع عدنا إلى تعرّف المتصفح */
+  function wantCheck() { try { return !!G.TjAlert && localStorage.getItem("tj_check_on") === "1"; } catch (e) { return false; } }
+  function preferSR() { return isIOS() && !AU.noSRios && autoSupported() && G.navigator.onLine !== false && !(wantCheck() && !AU.tilSilent && tilOK()); }
   function srGiveUp() {
     AU.noSRios = true; autoStop(true);
     setAs(EN ? "I could not hear you. Tap the mic again to try the downloaded engine." : "لم يصلني صوتك. اضغط الميكروفون مرة أخرى لتجربة المحرك المنزَّل.", "warn"); renderAct();
@@ -1942,6 +1944,11 @@ function tjPaint() {
     return l;
   }
   function tjStart() { if (G.TjAlert) G.TjAlert.start({ mic: AU.useT ? AU.mic : null, list: tjList }); }
+  if (G.TjAlert) G.TjAlert.onToggle = function () {
+    AU.tilSilent = false;
+    if (!AU.active) return;
+    autoStop(); setAs(EN ? "Tap the mic to start again." : "اضغط الميكروفون لتبدأ من جديد."); renderAct();
+  };
   function autoToggle() { if (AU.active) { autoStop(); setAs(T.stopped); renderAct(); } else autoStart(); }
   function autoStart() {
     if (AU.active) return;
@@ -1962,7 +1969,15 @@ function tjPaint() {
     if (useT && !AU.mic) { try { AU.mic = G.MTilawa.openMic(); } catch (e) { AU.mic = null; useT = false; } }
     if (!AU.eng || AU.pg !== cur) { autoPrepare(function () { autoStart(); }); return; }
     if (AU.eng.done) autoBuild(false);
-    if (useT && AU.mic) { tilStart(); tjStart(); return; }
+    if (useT && AU.mic) {
+      tilStart(); tjStart(); clearTimeout(AU.wd);
+      if (isIOS() && autoSupported() && G.navigator.onLine !== false) AU.wd = setTimeout(function () {
+        if (!AU.active || !AU.useT || AU.began) return;
+        AU.tilSilent = true; autoStop(true);
+        setAs(EN ? "The downloaded engine did not follow you. Tap the mic to continue without the check." : "لم يتتبعك المحرك المنزَّل. اضغط الميكروفون للمتابعة دون فحص.", "warn"); renderAct();
+      }, 25000);
+      return;
+    }
     if (!autoSupported()) { setAs(T.noSR, "bad"); renderAct(); return; }
     AU.useT = false; AU.fresh = true;   /* بعد كل تشغيل للميكروفون يجوز للقارئ أن يبدأ من موضع آخر */
     var SR = G.SpeechRecognition || G.webkitSpeechRecognition, r;
