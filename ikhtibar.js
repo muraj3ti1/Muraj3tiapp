@@ -39,6 +39,8 @@
     fetch("apk-version.json?probe=" + Date.now(), { cache: "no-store" }).then(function () { clearTimeout(t); OFF = false; }, function () { clearTimeout(t); OFF = true; });
   }
   try {
+    G.addEventListener("mq-dl-done", function () { if (CFG && CFG.off && $("ikDl")) scanDL(); });
+    G.addEventListener("popstate", function () { if (CFG && CFG.off && $("ikDl")) scanDL(); });
     G.addEventListener("online", function () { NETBAD = false; OFF = false; probeAt = 0; probe(); if (CFG.off && $("ikEng")) checkEng(); });
     G.addEventListener("offline", function () { OFF = true; });
   } catch (e) {}
@@ -97,21 +99,21 @@
     if (DLERR) box.innerHTML = '<p class="warn">تعذّرت قراءة التلاوات المنزَّلة على هذا الجهاز.</p>';
     else if (!DL) box.innerHTML = '<p class="sub">جارٍ البحث عن التلاوات المنزَّلة…</p>';
     else {
-      var mine = RECS.filter(function (R) { return DL[R.id]; }), every = ALL || !mine.length, full, um, R0, got, rest = [], s, h, row = box.querySelector(".ik-chips"), x = row ? row.scrollLeft : null;
-      if (!every && !DL[CFG.or]) CFG.or = mine[0].id;
+      var mine = RECS.filter(function (R) { return DL[R.id]; }), full, um, R0, got, rest = [], s, h, row = box.querySelector(".ik-chips"), x = row ? row.scrollLeft : null;
+      if (mine.length && !DL[CFG.or]) CFG.or = mine[0].id;
       if (!CFG.or) CFG.or = RECS[0].id;
       got = DL[CFG.or] || [];
       for (s = 1; s <= 114; s++) if (got.indexOf(s) < 0) rest.push(s);
-      h = "<label>" + (mine.length ? "الشيوخ المنزَّلون" : "اختر الشيخ ثم نزّل سورة") + '</label><div class="ik-mcs">' +
-        (every ? RECS.filter(function (R) { return DL[R.id] || !giftOn(R); }) : mine).map(card).join("") +
-        (every ? "" : '<button type="button" class="ik-mc ik-more" data-more="1"><span class="ik-mp"><b>＋</b></span><span class="ik-mn">شيخ آخر</span></button>') + "</div>";
+      h = "<label>" + (mine.length ? "الشيوخ المنزَّلون" : "لا توجد تلاوة منزَّلة بعد") + '</label><div class="ik-mcs">' +
+        mine.map(card).join("") +
+        '<button type="button" class="ik-mc ik-more" data-more="1"><span class="ik-mp"><b>＋</b></span><span class="ik-mn">' + (mine.length ? "شيخ آخر" : "نزّل تلاوة") + "</span></button></div>";
       full = fullDL(); um = useMine();
       if (full) {
         h += '<label>على ماذا تريد الاختبار؟</label><div class="seg"><button type="button" data-om="1" aria-pressed="' + um + '">من محفوظي</button><button type="button" data-om="0" aria-pressed="' + !um + '">سور أختارها</button></div>';
         if (um) { R0 = memRange(); h += R0 ? '<p class="sub">من محفوظك: ' + esc(G.MPlan && G.MPlan.summary ? G.MPlan.summary() : AR(R0.pages) + " صفحة") + ".</p>" : '<p class="warn">حدّد حفظك أولًا من «اليوم ← تعديل موضع حفظي».</p>'; }
       }
       if (got.length && !um) h += '<label>السور المنزَّلة</label><div class="ik-chips">' + got.map(function (n) { return '<button type="button" data-ds="' + n + '" aria-pressed="' + !CFG.dx[n] + '">' + esc(surahName(n)) + "</button>"; }).join("") + "</div>";
-      if (!full) h += '<select id="ikAdS" aria-label="سورة غير منزَّلة"><option value="0">＋ سورة أخرى…</option>' + rest.map(function (n) { return '<option value="' + n + '"' + (WANT === n ? " selected" : "") + ">" + AR(n) + ". " + esc(surahName(n)) + "</option>"; }).join("") + "</select>";
+      if (!full && mine.length) h += '<select id="ikAdS" aria-label="سورة غير منزَّلة"><option value="0">＋ سورة أخرى…</option>' + rest.map(function (n) { return '<option value="' + n + '"' + (WANT === n ? " selected" : "") + ">" + AR(n) + ". " + esc(surahName(n)) + "</option>"; }).join("") + "</select>";
       if (GET) h += '<button type="button" class="p ik-get" disabled id="ikGet">جارٍ تنزيل ' + esc(surahName(GET.s)) + "… " + AR(GET.pct) + "٪</button>";
       else if (WANT && got.indexOf(WANT) < 0) h += '<button type="button" class="p ik-get" data-grab="1"' + (isOff() ? " disabled" : "") + ">" + (isOff() ? "اتصل بالإنترنت لتنزيل " : "⬇ نزّل سورة ") + esc(surahName(WANT)) + " — " + esc(rec().name) + "</button>";
       if (GETMSG) h += '<p class="warn" role="alert">' + esc(GETMSG) + "</p>";
@@ -1354,7 +1356,10 @@
     if (b.dataset.e) { CFG.e = b.dataset.e; saveCfg(); [].forEach.call($("ikE").children, function (x) { x.setAttribute("aria-pressed", x === b); }); engHint(); return; }
     if (b.dataset.na) { CFG.na = b.dataset.na === "1"; CFG.off = b.dataset.na === "2"; saveCfg(); return renderSetup(); }
     if (b.dataset.dr) { CFG.or = b.dataset.dr; GETMSG = ""; saveCfg(); return paintDL(); }
-    if (b.dataset.more) { ALL = true; return paintDL(); }
+    if (b.dataset.more) {   /* إلى صفحة تنزيل التلاوات */
+      if (G.Mushafi) { G.Mushafi.open(); if (G.MQOffline && G.MQOffline.show) G.MQOffline.show(); }
+      return;
+    }
     if (b.dataset.om) { CFG.om = b.dataset.om === "1"; saveCfg(); return paintDL(); }
     if (b.dataset.grab) return grab();
     if (b.dataset.ds) { CFG.dx[b.dataset.ds] = !CFG.dx[b.dataset.ds]; saveCfg(); b.setAttribute("aria-pressed", String(!CFG.dx[b.dataset.ds])); $("ikGo").disabled = !scopeRange(); return; }

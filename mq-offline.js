@@ -160,7 +160,7 @@
       }).then(function () {
         job.phase = "get"; UI();
         var todo = job.items.filter(function (it) { return !it.done; });
-        return pool(todo, p.sura ? 3 : 4, function (it) {
+        function one(it) {
           if (job.stop) return Promise.resolve();
           /* خط الصفحة المحفوظ من قبل (مصحف دون إنترنت) لا يُنزَّل ثانية */
           var pre = it.type === "font" ? caches.match(it.u) : Promise.resolve(null);
@@ -173,19 +173,32 @@
             if (e && e.name === "Stopped") return;
             if (e && e.name === "QuotaExceededError") { stop(job); job.quota = true; return; }
             it.got = 0; job.failed++;
-            if (++streak >= 3) stop(job);   /* الشبكة أو الخادم متعطّل: لا فائدة من متابعة البقية */
+            job.why = String((e && e.name) || "") + " " + String((e && e.message) || e).slice(0, 80) + " — " + it.u.split("/").slice(-2).join("/");
+            if (++streak >= 8) { job.net = true; stop(job); }   /* الشبكة أو الخادم متعطّل: نتوقف قليلًا ثم نعيد */
           });
-        });
+        }
+        /* لا نُعلن الفشل من أول مرة: نعيد الملفات الفاشلة وحدها حتى ثلاث جولات، بمهلة متزايدة */
+        var round = 0;
+        function again() {
+          var left = job.items.filter(function (it) { return !it.done; });
+          if (!left.length || job.quota || (job.stop && !job.net) || ++round > 3) return;
+          job.stop = job.net = false; streak = job.failed = 0; job.retrying = true; UI();
+          return sleep(job, 4000 * round).then(function () { job.retrying = false; if (job.stop) return; return pool(left, 2, one).then(again); });
+        }
+        return pool(todo, p.sura ? 3 : 4, one).then(again);
       });
     }).catch(function (e) { job.quota = e && e.name === "QuotaExceededError"; job.failed++; }).then(function () {
       job.finished = true; wake(false);
-      var complete = job.items.every(function (it) { return it.done; });
+      var left = job.items.filter(function (it) { return !it.done; });
+      /* المهم الصوت: تعذّر خط صفحة أو ملف توقيت لا يُفشل التنزيل */
+      var complete = !left.some(function (it) { return it.type === "ayah" || it.type === "sura"; });
       job.ok = complete;
-      job.msg = complete ? tx("اكتمل التنزيل ✓", "Download complete ✓")
+      job.msg = complete ? (left.length ? tx("اكتمل تنزيل الصوت ✓ وبقي " + left.length + " ملفًا للعرض، اضغط «تنزيل» لاحقًا لإكمالها.", "Audio downloaded ✓ " + left.length + " display files are still missing.") : tx("اكتمل التنزيل ✓", "Download complete ✓"))
         : job.quota ? tx("لا توجد مساحة كافية في الجهاز.", "Not enough storage.")
-        : job.failed ? tx("تعذّر إكمال التنزيل. تحقّق من الإنترنت ثم اضغط «تنزيل»، وسيتابع من الملفات المحفوظة.", "Couldn't finish. Check your connection and tap Download; saved files are kept.")
+        : job.failed || job.net ? tx("تعذّر تنزيل " + left.length + " من " + job.items.length + " ملفًا. اضغط «تنزيل» ليتابع من المحفوظ. (" + job.why + ")", left.length + " of " + job.items.length + " files failed. Tap Download to continue. (" + job.why + ")")
         : tx("أُوقف التنزيل. الملفات المكتملة محفوظة.", "Stopped. Finished files are kept.");
       if (JOB === job) redraw();
+      try { G.dispatchEvent(new Event("mq-dl-done")); } catch (e) {}
     });
   }
 
@@ -352,5 +365,5 @@
       });
     }).then(function () { clearInterval(iv); tell(); }, function (e) { clearInterval(iv); stop(job); throw e; });
   }
-  G.MQOffline = { init: init, grab: grab };
+  G.MQOffline = { init: init, grab: grab, show: function () { if (O) open(); } };
 })(window);
