@@ -1827,7 +1827,8 @@ function tjPaint() {
     } catch (e) {}
   }
   /* ===== التسميع بمحرك Tilawa (الأساسي). إن تعذّر على الجهاز رجع المحرك القديم تلقائيًا ===== */
-  function tilOK() { return !AU.noT && !!G.MTilawa && !!G.MTilawa.track && (G.MTilawa.usable ? G.MTilawa.usable() : G.MTilawa.supported()); }
+  function tilOK() { return !AU.noT && !!G.MTilawa && !!G.MTilawa.track && (G.MTilawa.usable ? G.MTilawa.usable() || (wantCheck() && !AU.tilSilent) : G.MTilawa.supported()); }
+  function weakDev() { return !!(G.MTilawa && G.MTilawa.weak && G.MTilawa.weak()); }   /* الفحص متاح عليه أيضًا: يشغّل المحرك المنزَّل */
   /* المحرك مدعوم لكنه لم يُنزَّل بعد ولم يرفضه المستخدم: نسأله أولًا بدل تنزيله خفية */
   function needTil() { return !AU.noT && !!G.MTilawa && !!G.MTilawa.track && !!G.MTilawa.needs && G.MTilawa.needs(); }
   function tilItems() {
@@ -1935,7 +1936,7 @@ function tjPaint() {
   function isIOS() { var n = G.navigator || {}; return /iP(hone|ad|od)/.test(n.userAgent || "") || (/Macintosh/.test(n.userAgent || "") && n.maxTouchPoints > 1); }
   /* إن فعّل المستخدم «فحص التلاوة» والمحرك منزَّل استعملناه، لأن الفحص يشاركه الميكروفون. وإن لم يتتبّع عدنا إلى تعرّف المتصفح */
   function wantCheck() { return !!(G.MCheck && G.MCheck.on()); }
-  function preferSR() { return isIOS() && !AU.noSRios && autoSupported() && G.navigator.onLine !== false && !(wantCheck() && !AU.tilSilent && tilOK()); }
+  function preferSR() { return (isIOS() || (AU.tilSilent && weakDev())) && !AU.noSRios && autoSupported() && G.navigator.onLine !== false && !(wantCheck() && !AU.tilSilent && tilOK()); }
   function srGiveUp() {
     AU.noSRios = true; autoStop(true);
     setAs(EN ? "I could not hear you. Tap the mic again to try the downloaded engine." : "لم يصلني صوتك. اضغط الميكروفون مرة أخرى لتجربة المحرك المنزَّل.", "warn"); renderAct();
@@ -1968,7 +1969,7 @@ function tjPaint() {
     if (AU.eng.done) autoBuild(false);
     if (useT && AU.mic) {
       tilStart(); clearTimeout(AU.wd);
-      if (isIOS() && autoSupported() && G.navigator.onLine !== false) AU.wd = setTimeout(function () {
+      if ((isIOS() || weakDev()) && autoSupported() && G.navigator.onLine !== false) AU.wd = setTimeout(function () {
         if (!AU.active || !AU.useT || AU.began) return;
         AU.tilSilent = true; autoStop(true);
         setAs(EN ? "The downloaded engine did not follow you. Tap the mic to continue without the check." : "لم يتتبعك المحرك المنزَّل. اضغط الميكروفون للمتابعة دون فحص.", "warn"); renderAct();

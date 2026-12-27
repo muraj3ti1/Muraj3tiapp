@@ -29,7 +29,7 @@
     for (var i = 0; i < m.length; i++) if (m[i][0].test(c)) return "راجع " + m[i][1];
     return "راجع النطق";
   }
-  function supported() { var T = G.MTilawa; return !!(T && T.supported() && !T.weak()); }
+  function supported() { var T = G.MTilawa; return !!(T && T.supported()); }
   function on() { return get(ON) === "1" && supported() && G.MTilawa.installed(); }
   function paint() { if (!chip) return; var v = on(); chip.textContent = v ? "✓ فحص التلاوة" : "فحص التلاوة"; chip.setAttribute("aria-pressed", v); }
   /* علامة حالة الفحص: wait يتجهّز، live يعمل، off لا يعمل الآن */
@@ -49,6 +49,7 @@
     var d = dialog("هل تريد تشغيل «فحص التلاوة»؟");
     el("p", "", "أثناء التسميع يعلّم بالبنفسجي كلمة قد تحتاج إلى مراجعة في حركتها أو مخرجها أو شدّتها أو مدّها أو غنّتها أو قلقلتها. لا يوقفك، ولا يحسبها خطأ حفظ. وعند «إيقاف» تظهر القائمة.", d);
     el("p", "", "الاختيار لك: التسميع يعمل كاملًا بدونه." + (need ? " ويلزم تنزيل محرك التسميع (نحو ٣٥ ميجابايت)، ويُفضَّل بشبكة واي فاي." : ""), d);
+    if (T.weak()) el("p", "w", "هاتفك يعمل بوضع الجهاز الضعيف: قد يتأخر التتبع أو يسخن الهاتف. إن أزعجك ذلك فأطفئ الفحص.", d);
     var st = el("p", "", "", d), yes = el("button", "", need ? "نعم، نزّله" : "نعم، شغّله", d);
     close(d, "لا، أسمّع بدونه");
     var no = d.lastChild;
