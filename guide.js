@@ -215,14 +215,14 @@
     /* فحص التلاوة: يُشرح مرة واحدة عند أول ظهور زرّه، وضمن الجولة العامة */
     var tjBar = function () { return D.querySelector("#mqRb .tja-bar") || $("mqMd"); };
     S.check = [
-      st("mush", (mush === "rabee" ? "أنا ربيع، ومعي" : "ومعنا") + " جديد: «فحص التلاوة». يراجع الحروف والحركات وبعض المدود بعد كل آية، دون أن يوقف قراءتك. وهو تجريبي ولا يفحص الغنّة.",
-        (mush === "rabee" ? "I'm Rabee', with something new" : "Something new") + ": “Recitation check”. It reviews letters, vowels and some madd after each verse, without interrupting you. It is experimental and does not check ghunnah.", { sel: tjBar, wait: 450 }),
-      st("mush", "تجده تحت المسمّع في «مراجعة» و«تسميع». اضغط «فحص التلاوة» حتى تظهر ✓، ثم اضغط الميكروفون، وقف ثانيتين بعد كل آية. وعلى الهاتف يحتاج إلى المحرك الذكي المنزَّل.",
-        "It is under the Auto Reciter in “Review” and “Recite”. Tap “Recitation check” until ✓ appears, tap the mic, and pause two seconds after each verse. On phones it needs the downloaded smart engine.", { sel: tjBar }),
-      st("mush", "وعند «إيقاف» تظهر لك المواضع التي تحتاج مراجعة إن وُجدت، وزر «اسمع» لتسمع صوتك، و«السجل» يحفظ المواضع السابقة.",
-        "When you tap Stop, any places to review are shown, with a button to hear your own voice. “Log” keeps earlier places.", { sel: tjBar }),
-      st("mush", "وتذكّر: التنبيه الآلي قد يخطئ وقد تفوته أخطاء، فلا يغني عن معلّم متقن.",
-        "Remember: the automatic check can be wrong and can miss mistakes, so it does not replace a qualified teacher.", { sel: tjBar })
+      st("mush", (mush === "rabee" ? "أنا ربيع، ومعي" : "ومعنا") + " جديد: «فحص التلاوة». يدلّك على كلمة قد تكون أخطأت في حركتها أو حرفها أو مدّها، مثل «الحمدَ» بدل «الحمدُ».",
+        (mush === "rabee" ? "I'm Rabee', with something new" : "Something new") + ": “Recitation check”. It points to a word where you may have got a vowel, letter or madd wrong.", { sel: tjBar, wait: 450 }),
+      st("mush", "فعّله، ثم اضغط الميكروفون واقرأ، وقف ثانيتين بعد كل آية. وعلى الجهاز الضعيف تجد «فحص آية»: اقرأ آية واحدة ثم اضغط «أنهيت الآية».",
+        "Turn it on, tap the mic and recite, pausing two seconds after each verse. On a weak device use the single-verse check: recite one verse, then tap to finish.", { sel: tjBar }),
+      st("mush", "متى تظهر الأخطاء؟ بعد وقفك تظهر رسالة قصيرة دون أن توقفك، وعند «إيقاف» تظهر الكلمات نفسها، ومعها زر «اسمع» لصوتك.",
+        "When do mistakes show? A short note appears after your pause without stopping you. When you tap Stop, the words are listed with a button to hear your voice.", { sel: tjBar }),
+      st("mush", "⚠️ تنبيه مهم: الفحص تجريبي، قد يخطئ وقد تفوته أخطاء، ولا يغني عن معلّم متقن. والاختيار لك: التسميع يعمل بدونه، ولن يُنزَّل شيء إلا بموافقتك.",
+        "⚠️ Important: the check is experimental. It can be wrong or miss mistakes and does not replace a teacher. It is your choice: reciting works without it, and nothing downloads without your permission.", { sel: tjBar })
     ];
     S.mushaf.splice.apply(S.mushaf, [S.mushaf.length - 1, 0].concat(S.check.map(function (x) { return Object.assign({}, x); })));
 
@@ -536,6 +536,7 @@
     if (!ov || fin) return; fin = true; token++;
     clearInterval(tmr); clearInterval(poll); typing = false;
     askLater();
+    if (mode === "check" && G.TjAlert) setTimeout(function () { G.TjAlert.ask(); }, 500);
     D.removeEventListener("keydown", onKey, true);
     G.removeEventListener("resize", sched); G.removeEventListener("scroll", sched, true);
     if (G.visualViewport) G.visualViewport.removeEventListener("resize", sched);
