@@ -83,7 +83,9 @@
     job.ctrls.push(ac); alive();
     var opt = { mode: "cors", cache: "no-store", signal: ac.signal };   /* no-store: يتجاوز عامل الخدمة */
     if (ranged) opt.headers = { Range: "bytes=" + st.len + "-" };
-    return fetch(it.u, opt).then(function (res) {
+    /* بعد أول فشل نطلب الملف برابط جديد (?r=)، فنتجاوز نسخة محفوظة عند الخادم الوسيط بلا إذن CORS. ويُحفظ بالرابط الأصلي */
+    var url = st.tries && /[.]mp3$/.test(it.u) ? it.u + "?r=" + st.tries : it.u;
+    return fetch(url, opt).then(function (res) {
       answered = true;
       if (res.status !== 200 && res.status !== 206) {
         if (res.status === 416) reset();
@@ -122,6 +124,8 @@
       return attempt(job, it, st).catch(function (e) {
         if (job.stop) throw cancelled();
         if (e.fatal) throw e;
+        st.tries = (st.tries || 0) + 1;
+        job.why = String((e && e.name) || "") + " " + String((e && e.message) || e).slice(0, 60) + " — " + it.u.split("/").pop();
         if (navigator.onLine === false) { job.waiting = true; UI(); return sleep(job, 5000).then(run); }
         if (st.len > best + 65536) { best = st.len; fails = 0; } else fails++;
         if (fails >= TRIES) throw e;
@@ -277,7 +281,7 @@
       : job.stop ? tx("جارٍ الإيقاف…", "Stopping…")
       : job.phase === "size" ? tx("جارٍ حساب الحجم…", "Calculating size…")
       : shown + "% · " + mb(t.got) + tx(" من ≈", " of ≈") + mb(t.total) + tx(" ميجا", " MB") +
-        (job.waiting ? tx(" · بانتظار عودة الإنترنت…", " · waiting for connection…") : job.retrying ? tx(" · الشبكة ضعيفة، نعيد المحاولة…", " · weak network, retrying…") : "");
+        (job.waiting ? tx(" · بانتظار عودة الإنترنت…", " · waiting for connection…") : job.retrying ? tx(" · تعذّر ملف، نعيد المحاولة… (" + (job.why || "") + ")", " · a file failed, retrying… (" + (job.why || "") + ")") : "");
     [BAR, MINI].forEach(function (b) {
       if (!b) return;
       b.text.textContent = job.name + " — " + line;
