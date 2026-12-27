@@ -1,61 +1,162 @@
-/* تنبيهات التجويد «للتحقّق»: رسالة لا توقف التلاوة، وسجلّ يُعرض بعدها.
-   لا يكشف الأخطاء بنفسه: محرك التحليل يستدعي TjAlert.report({s,a,w,word,rule}) */
+/* فحص التلاوة (تجريبي): يعمل بجانب المسمّع، ولا يوقف القراءة. يقطّع الصوت عند الوقف ويفحص كل آية وحدها. */
 (function (G) {
   "use strict";
-  var KEY = "tj_alert_log", RULES = { ghunna: "الغنّة", madd: "المدّ", qalqala: "القلقلة" };
-  var NOTE = "تنبيه آلي قد يخطئ، ولا يغني عن معلّم متقن.";
-  var cur = null, seen = {}, timer, demo = /[?&]tjdemo=1/.test(location.search);
-  function load() { try { var v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
-  function save() {
-    if (!cur || demo || !cur.items.length) return;
-    try { var all = load().filter(function (x) { return x.t !== cur.t; }); all.unshift(cur); localStorage.setItem(KEY, JSON.stringify(all.slice(0, 20))); } catch (e) {}
-  }
+  var ON = "tj_check_on", LOG = "tj_alert_log", HEADS = ["log_probs", "inter1_log_probs", "timing_log_probs"];
+  var NOTE = "تنبيه آلي قد يخطئ، ولا يغني عن معلّم متقن. يفحص الحروف والحركات وبعض المدود، لا الغنّة.";
+  var run = null, model = null, loading = null, worker = null, chip, msgT;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function load() { try { var v = JSON.parse(get(LOG)); return Array.isArray(v) ? v.filter(function (s) { return s && s.v === 2; }) : []; } catch (e) { return []; } }
   function el(tag, cls, text, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (parent) parent.appendChild(e); return e; }
   function css() {
     if (document.getElementById("tjaCss")) return;
-    el("style", "", ".tja-msg{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:9998;margin:auto;max-width:420px;padding:10px 14px;border-radius:12px;background:#0f4c43;color:#ffe08a;text-align:center;font-weight:700;pointer-events:none}" +
-      ".tja-dlg{width:min(440px,92vw);max-height:80vh;border:0;border-radius:16px;padding:16px;background:#0f4c43;color:#fff}.tja-dlg::backdrop{background:#0009}" +
-      ".tja-row{padding:10px 0;border-bottom:1px solid #fff3}.tja-row b{color:#ffe08a}.tja-dlg small{display:block;opacity:.8}" +
-      ".tja-btn{margin-top:10px;padding:8px 16px;border:0;border-radius:10px;background:#e9c85a;color:#222;font:inherit;font-weight:700}", document.head).id = "tjaCss";
+    el("style", "", ".tja-bar{display:flex;gap:4px}.tja-chip{border:1px solid #e9c85a;border-radius:99px;background:#0f4c43;color:#fff;font:600 12px/1.6 inherit;padding:2px 10px}.tja-chip[aria-pressed=true]{background:#e9c85a;color:#1d1d1d}" +
+      ".tja-msg{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9998;max-width:86vw;width:max-content;padding:6px 16px;border-radius:99px;background:#0f4c43;color:#ffe9a8;font-size:14px;pointer-events:none}" +
+      ".tja-dlg{width:min(440px,92vw);max-height:80vh;border:0;border-radius:20px;padding:18px;background:#fbf7ea;color:#173a34}.tja-dlg::backdrop{background:#0008}.tja-dlg h3{margin:0}.tja-dlg small{display:block;opacity:.75}" +
+      ".tja-row{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:14px;background:#fff;border-inline-start:4px solid #d9a928}.tja-row div{flex:1}.tja-w{font-size:28px}" +
+      ".tja-btn{border:0;border-radius:99px;background:#0f4c43;color:#fff;font:inherit;padding:6px 16px}", document.head).id = "tjaCss";
   }
-  function toast(text) {
+  function toast(t, ms) {
     css();
     var m = document.querySelector(".tja-msg") || el("div", "tja-msg", "", document.body);
-    m.setAttribute("role", "status"); m.textContent = text; m.hidden = false;
-    clearTimeout(timer); timer = setTimeout(function () { m.hidden = true; }, 3500);
+    m.setAttribute("role", "status"); m.textContent = t; m.hidden = false;
+    clearTimeout(msgT); msgT = setTimeout(function () { m.hidden = true; }, ms || 3000);
   }
-  function report(x) {
-    if (!cur || !x || !RULES[x.rule]) return false;
-    var k = [x.s, x.a, x.w, x.rule].join(":"); if (seen[k]) return false; seen[k] = 1;
-    cur.items.push({ s: x.s, a: x.a, w: x.w, word: String(x.word || ""), rule: x.rule }); save();
-    toast("تجويد للتحقّق — «" + (x.word || "") + "»: " + RULES[x.rule]);
-    return true;
+  function script(src) { return new Promise(function (ok, no) { var s = el("script", "", "", document.head); s.crossOrigin = "anonymous"; s.onload = ok; s.onerror = function () { s.remove(); no(new Error("offline")); }; s.src = src; }); }
+  function ready() {
+    if (model) return Promise.resolve(model);
+    return loading || (loading = (G.QuranLab ? Promise.resolve() : script("https://web.quranlab.ai/4/loader.js"))
+      .then(function () { return G.QuranLab.TajweedClient.create({ key: "qlk_v1_k26ljeqylmww_eQsPl8gjQQ-O5Pq79eAZ6p" }); })
+      .then(function (c) { return c.model(); })
+      .then(function (m) { return m.reference.fetch().then(function () { model = m; toast("فحص التلاوة جاهز"); return m; }); })
+      .catch(function (e) { loading = null; toast("تعذّر تشغيل فحص التلاوة. تأكد من الإنترنت.", 5000); throw e; }));
   }
-  function show(sess) {
+  /* آيات الصفحة المعروضة مع وحداتها الصوتية وكلماتها */
+  function candidates() {
+    var keys = [], els = {};
+    [].forEach.call(document.querySelectorAll("#mushafText .aya-t"), function (a) {
+      var k = a.dataset.a; if (!els[k]) { els[k] = []; keys.push(k); }
+      [].push.apply(els[k], a.querySelectorAll(".qw"));
+    });
+    return Promise.all(keys.map(function (k) {
+      var n = k.match(/\d+/g); if (!n || n.length < 2) return null;
+      return Promise.all([model.reference.units(+n[0], +n[1]), model.reference.words(+n[0], +n[1])]).then(function (r) {
+        var P = [], W = [], len = [];
+        r[0].units.forEach(function (u, i) { if (u !== 1) { P.push(u); W.push(r[0].words[i]); } });
+        r[1].forEach(function (w) { var s = W.indexOf(w.index); w.madd.forEach(function (m) { if (m.maddLetter && m.maddClass !== "consonant_length") len.push({ unit: s + m.unit, class: m.maddClass, scoring: m.accepted }); }); });
+        var glyphs = els[k].map(function (e) { return [e.textContent, getComputedStyle(e).fontFamily]; });
+        return P.length <= 120 ? { key: k, P: P, W: W, len: len, glyphs: glyphs } : null;
+      }, function () { return null; });
+    })).then(function (l) { return l.filter(Boolean); });
+  }
+  function check(job) {
+    var r = job.run;
+    return ready().then(function () {
+      var s = model.session({ heads: HEADS, context: "c16_l64", sampleRate: job.rate });
+      job.parts.forEach(function (p) { s.push(p); });
+      return s.finish();
+    }).then(function (h) {
+      return job.cands.then(function (cands) {
+        var heads = {};
+        HEADS.forEach(function (n) { var x = h.get(n); heads[n] = { frames: x.frames, classes: x.classes, values: x.values }; });
+        return new Promise(function (ok, no) {
+          worker = worker || new Worker("tajweed-worker.js?v=1");
+          worker.onmessage = function (e) { ok([e.data, cands]); }; worker.onerror = function (e) { worker = null; no(e); };
+          worker.postMessage({ heads: heads, cands: cands, cal: JSON.parse(model.calibration.text) });
+        });
+      });
+    }).then(function (x) {
+      var res = x[0], c = x[1].filter(function (c) { return c.key === res.key; })[0];
+      if (!c) { r.skipped++; return; }
+      r.checked++;
+      res.flags.forEach(function (f) {
+        r.items.push({ key: c.key, g: c.glyphs[f.w] || ["", ""], t: f.t, audio: { parts: job.parts, rate: job.rate } });
+      });
+      if (res.flags.length && run === r) toast("موضع للمراجعة، أكمل تلاوتك");
+    }).catch(function () { r.skipped++; });
+  }
+  /* يقطّع الصوت عند سكتة طولها ٠٫٧ ثانية */
+  function capture(r) {
+    return navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      if (run !== r) return stream.getTracks().forEach(function (t) { t.stop(); });
+      var AC = G.AudioContext || G.webkitAudioContext, ctx = new AC(), src = ctx.createMediaStreamSource(stream), node = ctx.createScriptProcessor(4096, 1, 1);
+      var parts = [], voiced = 0, quiet = 0, floor = 0.01, cands = null;
+      function cut() {
+        if (voiced > 0.8 && cands) { var job = { run: r, parts: parts, rate: ctx.sampleRate, cands: cands }; r.queue = r.queue.then(function () { return check(job); }); }
+        parts = []; voiced = 0; quiet = 0; cands = null;
+      }
+      node.onaudioprocess = function (e) {
+        var d = new Float32Array(e.inputBuffer.getChannelData(0)), sum = 0, i, dur = d.length / ctx.sampleRate;
+        for (i = 0; i < d.length; i++) sum += d[i] * d[i];
+        var rms = Math.sqrt(sum / d.length);
+        floor = Math.min(floor * 1.02, Math.max(rms, 0.002));
+        parts.push(d);
+        if (rms > Math.max(0.012, floor * 3)) { if (!voiced && model) cands = candidates(); voiced += dur; quiet = 0; } else quiet += dur;
+        if (!voiced && parts.length > 3) parts.shift();
+        if ((voiced && quiet > 0.7) || voiced > 60) cut();
+      };
+      src.connect(node); node.connect(ctx.destination); if (ctx.resume) ctx.resume();
+      r.close = function () { node.onaudioprocess = null; cut(); src.disconnect(); node.disconnect(); ctx.close(); stream.getTracks().forEach(function (t) { t.stop(); }); };
+    });
+  }
+  function play(a) {
+    var AC = G.AudioContext || G.webkitAudioContext, ctx = new AC(), n = a.parts.reduce(function (s, p) { return s + p.length; }, 0);
+    var buf = ctx.createBuffer(1, n, a.rate), at = 0, src = ctx.createBufferSource();
+    a.parts.forEach(function (p) { buf.getChannelData(0).set(p, at); at += p.length; });
+    src.buffer = buf; src.connect(ctx.destination); src.onended = function () { ctx.close(); }; src.start();
+  }
+  function show(last) {
     css();
     var d = el("dialog", "tja-dlg", "", document.body); d.dir = "rtl";
-    el("h3", "", "سجلّ التجويد للتحقّق", d); el("small", "", NOTE, d);
-    var list = sess ? [sess] : load();
-    if (!list.length) el("p", "", "لا توجد تنبيهات محفوظة.", d);
+    el("h3", "", last ? "مراجعة تلاوتك" : "سجلّ المراجعة", d); el("small", "", NOTE, d);
+    var list = last ? [last] : load();
+    if (last) el("small", "", "آيات فُحصت: " + last.checked + (last.skipped ? " · مقاطع لم تُفحص: " + last.skipped : ""), d);
+    if (!list.length) el("p", "", "لا توجد مواضع محفوظة.", d);
+    else if (last && !last.items.length) el("p", "", last.checked ? "لم يُرصد موضع. وهذا لا يعني أن التلاوة سليمة من كل خطأ." : "لم تُفحص أي آية. قف في آخر كل آية سكتة قصيرة.", d);
     list.forEach(function (s) {
-      el("small", "", new Date(s.t).toLocaleString("ar"), d);
+      if (!last) el("small", "", new Date(s.t).toLocaleString("ar"), d);
       s.items.forEach(function (i) {
-        var r = el("div", "tja-row", "", d); el("b", "", "«" + i.word + "» ", r);
-        el("span", "", RULES[i.rule] || "", r); el("small", "", "سورة " + i.s + "، آية " + i.a, r);
+        var row = el("div", "tja-row", "", d), info = el("div", "", "", row);
+        el("span", "tja-w", i.g[0], info).style.fontFamily = i.g[1];
+        el("small", "", i.t + " · " + i.key, info);
+        if (i.audio) el("button", "tja-btn", "▶ اسمع", row).onclick = function () { play(i.audio); };
       });
     });
-    el("button", "tja-btn", "إغلاق", d).onclick = function () { d.close(); };
+    var close = el("button", "tja-btn", "إغلاق", d); close.style.marginTop = "14px"; close.onclick = function () { d.close(); };
     d.addEventListener("close", function () { d.remove(); });
     d.showModal();
   }
   function start() {
-    if (cur) return;
-    cur = { t: Date.now(), items: [] }; seen = {};
-    if (demo) setTimeout(function () { report({ s: 1, a: 7, w: 9, word: "الضَّالِّينَ", rule: "madd" }); }, 3000);
+    if (run || get(ON) !== "1") return;
+    var r = run = { v: 2, t: Date.now(), items: [], checked: 0, skipped: 0, queue: Promise.resolve(), close: null };
+    ready().catch(function () {});
+    capture(r).catch(function () { toast("فحص التلاوة: تعذّر استخدام الميكروفون.", 5000); });
   }
   function finish() {
-    var s = cur; cur = null;
-    if (s && s.items.length) show(s);
+    var r = run; if (!r) return; run = null;
+    if (r.close) r.close();
+    toast("جارٍ مراجعة التلاوة...", 60000);
+    r.queue.then(function () {
+      var m = document.querySelector(".tja-msg"); if (m) m.hidden = true;
+      if (r.items.length) {
+        var all = load(); all.unshift({ v: 2, t: r.t, items: r.items.map(function (i) { return { key: i.key, g: i.g, t: i.t }; }) });
+        put(LOG, JSON.stringify(all.slice(0, 20)));
+      }
+      if (r.checked || r.skipped) show(r);
+    });
   }
-  G.TjAlert = { start: start, finish: finish, report: report, show: function () { show(); } };
+  function paint() { var on = get(ON) === "1"; chip.textContent = on ? "✓ فحص التلاوة" : "فحص التلاوة"; chip.setAttribute("aria-pressed", on); }
+  function mount(box) {
+    css();
+    var bar = el("div", "tja-bar", "", box);
+    chip = el("button", "tja-chip", "", bar); chip.type = "button"; paint();
+    chip.onclick = function () {
+      var on = get(ON) !== "1"; put(ON, on ? "1" : "0"); paint();
+      if (!on) return toast("أُوقف فحص التلاوة");
+      toast("تجريبي: قف قليلًا بعد كل آية. أول تشغيل ينزّل نحو ٥٥ ميغابايت.", 6000);
+      ready().catch(function () {});
+    };
+    var log = el("button", "tja-chip", "السجل", bar); log.type = "button"; log.onclick = function () { show(); };
+  }
+  G.TjAlert = { start: start, finish: finish, mount: mount };
 })(window);

@@ -896,7 +896,7 @@
     var f = document.createElement("div"); f.id = "msFab";
     f.innerHTML = '<div id="msRobot"></div><div id="msName"></div><button id="msBtn" type="button" aria-pressed="false" aria-label="بدء التسميع الآلي"></button>';
     document.body.appendChild(f);
-    if (G.TjAlert) { var lg = document.createElement("button"); lg.type = "button"; lg.textContent = "سجلّ التجويد"; lg.onclick = G.TjAlert.show; f.appendChild(lg); }
+    if (G.TjAlert) G.TjAlert.mount(f);
     var t = document.createElement("div"); t.id = "msToast"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite"); document.body.appendChild(t);
     t.addEventListener("click", function () { toast(""); });
     $("msBtn").onclick = function () { if (st.on) { stop(); revealAll(); } else start(); };   /* عند ضغط الإيقاف تظهر الآيات كلها */
