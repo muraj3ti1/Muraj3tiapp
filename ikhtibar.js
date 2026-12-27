@@ -23,7 +23,7 @@
     { id: "dosari", name: "ياسر الدوسري", sub: "حفص عن عاصم", ini: "ي", kind: "sura", url: function (s) { return "https://audio-cdn.tarteel.ai/quran/surah/yasserAlDosari/murattal/mp3/" + pad3(s) + ".mp3"; }, tm: "data/timings/dosari.json", img: "img/reciters/dosari.webp?v=1" },
     { id: "nufais", name: "أحمد النفيس", sub: "حفص عن عاصم", ini: "أ", kind: "sura", url: function (s) { return "https://audio-cdn.tarteel.ai/quran/surah/alnufais/murattal/mp3/" + pad3(s) + ".mp3"; }, tm: "data/timings/nufais.json", img: "img/reciters/nufais.webp?v=1" },
     /* no = سور غير متوفرة في هذه التلاوة */
-    { id: "humaid", name: "أحمد طالب بن حميد", sub: "حفص عن عاصم", ini: "أ", kind: "sura", url: function (s) { return "https://cdn.mp3quran.net/audio/ahmad-humaid/r1/" + pad3(s) + ".mp3"; }, tm: "data/timings/humaid.json", img: "img/reciters/humaid.webp?v=1", no: [9, 14, 16, 17, 23, 24, 33] }
+    { id: "humaid", name: "أحمد طالب بن حميد", sub: "حفص عن عاصم", ini: "أ", kind: "sura", url: function (s) { return "https://cdn.mp3quran.net/audio/ahmad-humaid/r1/" + pad3(s) + ".mp3"; }, tm: "data/timings/humaid.json", img: "img/reciters/humaid.webp?v=2", no: [9, 14, 16, 17, 23, 24, 33] }
   ];
   function recOf(id) { for (var i = 0; i < RECS.length; i++) if (RECS[i].id === id) return RECS[i]; return RECS[0]; }
   function rec() { return recOf(CFG.off ? CFG.or : CFG.r); }

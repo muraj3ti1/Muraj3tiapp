@@ -31,7 +31,7 @@
     st.textContent = CSS; D.head.appendChild(st);
     o.id = "hmGiftO"; o.className = "hmg"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "هدية: تلاوة جديدة");
     o.innerHTML = '<div class="hmg-in"><h2>هديّةٌ لك يا حافظ القرآن</h2><p>صوتٌ جديد يرافقك في وِردك</p>' +
-      '<div class="hmg-arch"><img src="img/reciters/humaid.webp?v=1" alt="الشيخ أحمد طالب بن حميد"><i class="hmg-d r"></i><i class="hmg-d l"></i><button type="button" class="hmg-seal">افتح</button></div>' +
+      '<div class="hmg-arch"><img src="img/reciters/humaid.webp?v=2" alt="الشيخ أحمد طالب بن حميد"><i class="hmg-d r"></i><i class="hmg-d l"></i><button type="button" class="hmg-seal">افتح</button></div>' +
       '<div class="hmg-more"><h2>الشيخ أحمد طالب بن حميد</h2><p>استمع إلى تلاوته، واختبر حفظك بصوته.<br>المتوفر الآن ١٠٧ سور.</p>' +
       '<button type="button" class="b p1" data-go="mq">استمع إليه في «مصحفي»</button><button type="button" class="b" data-go="test">اختبرني بصوته</button></div>' +
       '<button type="button" class="x">لاحقًا</button></div>';
