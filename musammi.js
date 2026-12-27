@@ -838,6 +838,7 @@
     try { var pg = G.tjState && G.tjState.pg; if (pg && pg < 604 && G.tjFont) G.tjFont(pg + 1, function () {}); } catch (e) {}
   }
   function setLive(on) {
+    if (G.TjAlert) G.TjAlert[on ? "start" : "finish"]();
     var b = $("msBtn"), r = $("msRobot");
     if (b) { b.classList.toggle("live", on); b.setAttribute("aria-pressed", on ? "true" : "false"); b.setAttribute("aria-label", on ? "إيقاف التسميع الآلي" : "بدء التسميع الآلي"); }
     if (r) r.classList.toggle("rb-live", on);
@@ -895,6 +896,7 @@
     var f = document.createElement("div"); f.id = "msFab";
     f.innerHTML = '<div id="msRobot"></div><div id="msName"></div><button id="msBtn" type="button" aria-pressed="false" aria-label="بدء التسميع الآلي"></button>';
     document.body.appendChild(f);
+    if (G.TjAlert) { var lg = document.createElement("button"); lg.type = "button"; lg.textContent = "سجلّ التجويد"; lg.onclick = G.TjAlert.show; f.appendChild(lg); }
     var t = document.createElement("div"); t.id = "msToast"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite"); document.body.appendChild(t);
     t.addEventListener("click", function () { toast(""); });
     $("msBtn").onclick = function () { if (st.on) { stop(); revealAll(); } else start(); };   /* عند ضغط الإيقاف تظهر الآيات كلها */
