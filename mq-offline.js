@@ -136,6 +136,43 @@
     return run().then(function (res) { job.waiting = job.retrying = false; it.size = st.len; return res; });
   }
 
+  /* ملف السورة قد يتجاوز ١٠٠ ميجا (البقرة)، وآيفون يعجز عن تجميعه Blob في الذاكرة ثم حفظه (Blob loading failed).
+     لذلك نسلّم ردّ الشبكة نفسه للمخزن مباشرة، ونقرأ نسخة منه لحساب النسبة فقط */
+  function streamFile(job, c, it) {
+    var fails = 0;
+    function once() {
+      var ac = new AbortController(), timer, n = 0, len = 0;
+      function alive() { clearTimeout(timer); timer = setTimeout(function () { ac.abort(); }, STALL); }
+      function end() { clearTimeout(timer); var k = job.ctrls.indexOf(ac); if (k >= 0) job.ctrls.splice(k, 1); }
+      job.ctrls.push(ac); alive(); it.got = 0;
+      return fetch(fails ? it.u + "?r=" + fails : it.u, { mode: "cors", cache: "no-store", signal: ac.signal }).then(function (res) {
+        if (res.status !== 200) { var err = new Error("HTTP " + res.status); err.fatal = res.status === 404 || res.status === 403 || res.status === 410; throw err; }
+        len = +res.headers.get("content-length") || 0; if (len) it.size = len;
+        var rd = res.body && res.body.getReader ? res.clone().body.getReader() : null;
+        var count = !rd ? Promise.resolve() : (function step() { return rd.read().then(function (x) { if (x.done) return; alive(); n += x.value.byteLength; it.got = n; UI(); return step(); }); })();
+        if (!rd) clearTimeout(timer);
+        return Promise.all([c.put(it.u, res), count]);
+      }).then(function () {
+        end();
+        if (len && n && n < len) return c.delete(it.u).then(function () { throw new Error("short"); });
+        it.size = len || n || it.size; job.waiting = job.retrying = false;
+      }).catch(function (e) { end(); throw e; });
+    }
+    function run() {
+      if (job.stop) return Promise.reject(cancelled());
+      return once().catch(function (e) {
+        if (job.stop) throw cancelled();
+        if (e.fatal || e.name === "QuotaExceededError") throw e;
+        job.why = String((e && e.name) || "") + " " + String((e && e.message) || e).slice(0, 60) + " — " + it.u.split("/").pop();
+        if (navigator.onLine === false) { job.waiting = true; UI(); return sleep(job, 5000).then(run); }
+        if (++fails >= 4) throw e;
+        job.retrying = true; UI();
+        return sleep(job, 2000 * fails).then(run);
+      });
+    }
+    return run();
+  }
+
   var LOCK = null;
   function wake(on) {
     try {
@@ -157,7 +194,8 @@
           if (!have[it.u]) return Promise.resolve();
           it.done = true;
           if (it.type !== "sura") return Promise.resolve();
-          return c.match(it.u).then(function (m) { return m && m.blob(); }).then(function (b) { if (b) it.size = b.size; });
+          /* الحجم من الترويسة: قراءة ملف ضخم كاملًا من المخزن ترهق آيفون */
+              return c.match(it.u).then(function (m) { if (m) it.size = +m.headers.get("content-length") || it.est; });
         });
       }).then(function () {
         return pool(job.items.filter(function (it) { return it.type === "sura"; }), 6, function (it) { return headSize(job, it); });
@@ -168,10 +206,10 @@
           if (job.stop) return Promise.resolve();
           /* خط الصفحة المحفوظ من قبل (مصحف دون إنترنت) لا يُنزَّل ثانية */
           var pre = it.type === "font" ? caches.match(it.u) : Promise.resolve(null);
-          return pre.then(function (m) {
+          return (it.type === "sura" ? streamFile(job, c, it) : pre.then(function (m) {
             if (m && m.status === 200) return m.blob().then(function (b) { it.size = b.size; return new Response(b, { headers: { "Content-Type": "font/woff" } }); });
             return fetchFile(job, it);
-          }).then(function (res) { return c.put(it.u, res); }).then(function () {
+          }).then(function (res) { return c.put(it.u, res); })).then(function () {
             it.done = true; it.got = it.size; streak = 0; UI();
           }).catch(function (e) {
             if (e && e.name === "Stopped") return;
@@ -365,7 +403,7 @@
     return caches.open(CN).then(function (c) {
       return pool(items, 4, function (it) {
         if (job.stop) return Promise.resolve();
-        return c.match(it.u).then(function (m) { return m || fetchFile(job, it).then(function (res) { return c.put(it.u, res); }); }).then(function () { it.done = true; });
+        return c.match(it.u).then(function (m) { return m || (/[.]mp3$/.test(it.u) ? streamFile(job, c, it) : fetchFile(job, it).then(function (res) { return c.put(it.u, res); })); }).then(function () { it.done = true; });
       });
     }).then(function () { clearInterval(iv); tell(); }, function (e) { clearInterval(iv); stop(job); throw e; });
   }
