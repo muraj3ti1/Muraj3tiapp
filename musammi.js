@@ -844,7 +844,8 @@
   }
   function start() {
     ac();
-    if (tNeed()) {
+    var br = !st.noT && !!G.MTilawa && !!G.MTilawa.tip && G.MTilawa.tip();   /* لم يُنزَّل المحرك: محرك المتصفح مع تنبيه */
+    if (!br && tNeed()) {
       G.MTilawa.ensure().then(function (r) {
         if (r === "browser" || r === "ready") start();
         else if (r === "downloaded") toast("المحرك جاهز. اضغط الزر للبدء.", "ok", 5000);

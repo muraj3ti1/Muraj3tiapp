@@ -186,6 +186,32 @@
   function isApp() { try { return !!(G.Capacitor && G.Capacitor.isNativePlatform && G.Capacitor.isNativePlatform()); } catch (e) { return false; } }
   function offerWeak() { return (isApp() || !!G.MNatBad) && navigator.onLine !== false; }
   function needs() { return supported() && !installed() && !declined() && (!weak() || offerWeak()); }
+  /* من لم ينزّل المحرك يسمّع بمحرك المتصفح مباشرة، مع تنبيه لا يوقفه. يعيد true إن صلح المتصفح */
+  var tipEl = null, tipT = null;
+  function tipHide() { clearTimeout(tipT); if (tipEl) { tipEl.remove(); tipEl = null; } }
+  function tip() {
+    if (!supported() || installed() || (weak() && !offerWeak())) return false;
+    if (navigator.onLine === false || isApp() || G.MNatBad || !(G.SpeechRecognition || G.webkitSpeechRecognition)) return false;
+    tipHide(); css();
+    tipEl = document.createElement("div"); tipEl.id = "tlTip"; tipEl.setAttribute("role", "status");
+    tipEl.style.cssText = "position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:2147483000;max-width:560px;margin:0 auto;direction:rtl;display:flex;gap:8px;align-items:center;background:#fff1c2;color:#4a3200;border:1px solid #c8870a;border-radius:12px;padding:8px 12px;font:600 13px/1.7 Cairo,Tahoma,sans-serif";
+    var t = document.createElement("span"), go = document.createElement("button"), no = document.createElement("button");
+    t.style.flex = "1";
+    t.textContent = "تسمّع الآن بمحرك المتصفح. " + (ios() ? "نزّل محرك التسميع لتسمّع بلا إنترنت وتشغّل فحص التجويد." : "لأفضل أداء نزّل محرك التسميع (" + SIZE + ").");
+    go.type = no.type = "button"; go.textContent = "تنزيل"; no.textContent = "✕"; no.setAttribute("aria-label", "إغلاق التنبيه");
+    go.style.cssText = "border:0;border-radius:99px;background:#0f4c43;color:#fff;padding:6px 14px;font:inherit;cursor:pointer";
+    no.style.cssText = "border:0;background:transparent;color:inherit;padding:6px;font:inherit;cursor:pointer";
+    no.onclick = tipHide;
+    go.onclick = function () {
+      clearTimeout(tipT); tipHide();
+      if (installed()) return;
+      build(); cardRes = function () {};
+      download().then(onDone, onDone); cardPaint();
+    };
+    tipEl.appendChild(t); tipEl.appendChild(go); tipEl.appendChild(no); document.body.appendChild(tipEl);
+    tipT = setTimeout(tipHide, 12000);
+    return true;
+  }
   function emit() { try { document.dispatchEvent(new CustomEvent("mtilawa", { detail: { state: ST.state, pct: ST.pct, err: ST.err, installed: installed(), supported: supported() } })); } catch (e) {} }
   function mark(ok) {
     ls(FLAG, ok ? "1" : null); if (ok) ls(DECL, null);
@@ -523,5 +549,5 @@
     };
     return tr;
   }
-  G.MTilawa = { offlineReady: offlineReady, runtimeFiles: runtimeFiles, weak: weak, policy: policy, level: level, accept: accept, supported: supported, installed: installed, usable: usable, needs: needs, declined: declined, ask: ask, ensure: ensure, download: download, remove: remove, check: check, state: function () { return { state: ST.state, pct: ST.pct, err: ST.err }; }, load: load, openMic: openMic, prefetch: prefetch, track: track, ready: function () { return !!inst; }, offlineReady: offlineReady, lite: lite };
+  G.MTilawa = { tip: tip, offlineReady: offlineReady, runtimeFiles: runtimeFiles, weak: weak, policy: policy, level: level, accept: accept, supported: supported, installed: installed, usable: usable, needs: needs, declined: declined, ask: ask, ensure: ensure, download: download, remove: remove, check: check, state: function () { return { state: ST.state, pct: ST.pct, err: ST.err }; }, load: load, openMic: openMic, prefetch: prefetch, track: track, ready: function () { return !!inst; }, offlineReady: offlineReady, lite: lite };
 })(typeof window !== "undefined" ? window : globalThis);

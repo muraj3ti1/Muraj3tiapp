@@ -41,18 +41,35 @@
   }
   function live(s) { state = s; paintState(); }
   function set(v) { put(ON, v ? "1" : "0"); paint(); if (G.MCheck.onToggle) G.MCheck.onToggle(); }
+  function tell(title, text) { var d = dialog(title); el("p", "", text, d); close(d, "حسنًا"); d.showModal(); }
   function ask() {
     if (!supported()) { var x = dialog("فحص التلاوة"); el("p", "", "الفحص غير متاح على هذا الجهاز. التسميع يعمل بدونه كالمعتاد.", x); close(x, "إغلاق"); return x.showModal(); }
-    var T = G.MTilawa, need = !T.installed(), d = dialog("هل تريد تشغيل «فحص التلاوة»؟");
+    var T = G.MTilawa, need = !T.installed();
+    if (need && T.state().state === "downloading") return tell("التنزيل جارٍ", "محرك التسميع يُنزَّل الآن. اضغط «فحص التلاوة» بعد اكتماله.");
+    var d = dialog("هل تريد تشغيل «فحص التلاوة»؟");
     el("p", "", "أثناء التسميع يعلّم بالبنفسجي كلمة قد تحتاج إلى مراجعة في حركتها أو مخرجها أو شدّتها أو مدّها أو غنّتها أو قلقلتها. لا يوقفك، ولا يحسبها خطأ حفظ. وعند «إيقاف» تظهر القائمة.", d);
     el("p", "", "الاختيار لك: التسميع يعمل كاملًا بدونه." + (need ? " ويلزم تنزيل محرك التسميع (نحو ٣٥ ميجابايت)، ويُفضَّل بشبكة واي فاي." : ""), d);
     var st = el("p", "", "", d), yes = el("button", "", need ? "نعم، نزّله" : "نعم، شغّله", d);
     close(d, "لا، أسمّع بدونه");
+    var no = d.lastChild;
+    function progress(e) { if (e.detail && e.detail.state === "downloading") st.textContent = "جارٍ التنزيل… " + Number(e.detail.pct).toLocaleString("ar-EG") + "٪. يمكنك إخفاء هذه النافذة وسيتابع التنزيل، فأبقِ التطبيق مفتوحًا."; }
+    function stopProgress() { document.removeEventListener("mtilawa", progress); }
     yes.onclick = function () {
       put(OK, "1");
       if (!need) { set(true); return d.close(); }
-      yes.disabled = true; st.textContent = "جارٍ التنزيل… أبقِ التطبيق مفتوحًا.";
-      T.download().then(function () { set(true); d.close(); }, function () { yes.disabled = false; st.textContent = "تعذّر التنزيل. تأكد من الإنترنت ثم أعد المحاولة."; });
+      yes.disabled = true; yes.hidden = true; no.textContent = "إخفاء وإكمال التنزيل";
+      st.textContent = "جارٍ التنزيل… يمكنك إخفاء هذه النافذة وسيتابع التنزيل، فأبقِ التطبيق مفتوحًا.";
+      document.addEventListener("mtilawa", progress);
+      T.download().then(function () {
+        stopProgress();
+        if (d.open) { set(true); return d.close(); }
+        put(ON, "1"); paint();   /* النافذة مخفية: لا نقطع تلاوة جارية، ويبدأ الفحص من الضغطة التالية على الميكروفون */
+        tell("اكتمل التنزيل", "فُعّل «فحص التلاوة»، ويبدأ من ضغطتك التالية على الميكروفون.");
+      }, function () {
+        stopProgress();
+        if (!d.open) return tell("تعذّر التنزيل", "تأكد من الإنترنت ثم اضغط «فحص التلاوة» لإعادة المحاولة.");
+        yes.disabled = false; yes.hidden = false; no.textContent = "لا، أسمّع بدونه"; st.textContent = "تعذّر التنزيل. تأكد من الإنترنت ثم أعد المحاولة.";
+      });
     };
     d.showModal();
   }

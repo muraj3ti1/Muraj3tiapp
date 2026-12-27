@@ -1949,7 +1949,8 @@ function tjPaint() {
   function autoStart() {
     if (AU.active) return;
     var sr1 = preferSR();
-    if (!sr1 && needTil()) {   /* رسالة تنزيل المحرك: إن وافق المستخدم نزّله ثم يضغط الميكروفون مجددًا، وإن اختار المتصفح أكملنا بتعرّف المتصفح */
+    var br = !AU.noT && !AU.noSRios && !!G.MTilawa && !!G.MTilawa.tip && G.MTilawa.tip();   /* لم يُنزَّل المحرك: محرك المتصفح مع تنبيه */
+    if (!sr1 && !br && needTil()) {   /* رسالة تنزيل المحرك: إن وافق المستخدم نزّله ثم يضغط الميكروفون مجددًا، وإن اختار المتصفح أكملنا بتعرّف المتصفح */
       G.MTilawa.ensure().then(function (r) {
         if (!on) return;
         if (r === "browser" || r === "ready") autoStart();
