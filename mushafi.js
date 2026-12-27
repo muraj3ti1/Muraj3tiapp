@@ -1928,7 +1928,7 @@ function tjPaint() {
   /* آيفون: تعرّف المتصفح أولًا (أخف وأسرع من تشغيل المحرك المنزَّل في الخيط الرئيسي)، والمحرك المنزَّل بديل بلا إنترنت أو إن صمت التعرّف */
   function isIOS() { var n = G.navigator || {}; return /iP(hone|ad|od)/.test(n.userAgent || "") || (/Macintosh/.test(n.userAgent || "") && n.maxTouchPoints > 1); }
   /* إن فعّل المستخدم «فحص التلاوة» والمحرك منزَّل استعملناه، لأن الفحص يشاركه الميكروفون. وإن لم يتتبّع عدنا إلى تعرّف المتصفح */
-  function wantCheck() { try { return !!G.TjAlert && localStorage.getItem("tj_check_on") === "1"; } catch (e) { return false; } }
+  function wantCheck() { try { return !!G.TjAlert && localStorage.getItem("tj_check_on") === "1" && localStorage.getItem("tj_dl") === "1"; } catch (e) { return false; } }
   function preferSR() { return isIOS() && !AU.noSRios && autoSupported() && G.navigator.onLine !== false && !(wantCheck() && !AU.tilSilent && tilOK()); }
   function srGiveUp() {
     AU.noSRios = true; autoStop(true);

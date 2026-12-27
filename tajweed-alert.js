@@ -1,7 +1,7 @@
 /* فحص التلاوة (تجريبي): يعمل بجانب المسمّع، ولا يوقف القراءة. يقطّع الصوت عند الوقف ويفحص كل آية وحدها. */
 (function (G) {
   "use strict";
-  var ON = "tj_check_on", LOG = "tj_alert_log", HEADS = ["log_probs", "inter1_log_probs", "timing_log_probs"];
+  var ON = "tj_check_on", DL = "tj_dl", LOG = "tj_alert_log", HEADS = ["log_probs", "inter1_log_probs", "timing_log_probs"];
   var NOTE = "تنبيه آلي قد يخطئ، ولا يغني عن معلّم متقن. يفحص الحروف والحركات وبعض المدود، لا الغنّة.";
   var run = null, model = null, loading = null, worker = null, chip, msgT;
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -13,7 +13,7 @@
     el("style", "", ".tja-bar{display:flex;gap:6px;margin-top:4px}.tja-bar button.tja-chip{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid #2f7d4f;border-radius:99px;color:#2f7d4f;font:600 11px/1.6 Cairo,Tahoma,sans-serif;padding:1px 10px;white-space:nowrap}.tja-bar button.tja-chip[aria-pressed=true]{background:#2f7d4f;color:#fff}.tja-bar button.tja-chip:focus-visible{outline:2px solid #2f7d4f;outline-offset:2px}.tja-msg{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9998;max-width:86vw;width:max-content;padding:6px 16px;border-radius:99px;background:#0f4c43;color:#ffe9a8;font-size:14px;pointer-events:none}" +
       ".tja-dlg{width:min(440px,92vw);max-height:80vh;border:0;border-radius:20px;padding:18px;background:#fbf7ea;color:#173a34}.tja-dlg::backdrop{background:#0008}.tja-dlg h3{margin:0}.tja-dlg small{display:block;opacity:.75}" +
       ".tja-row{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:14px;background:#fff;border-inline-start:4px solid #d9a928}.tja-row div{flex:1}.tja-w{font-size:28px}" +
-      ".tja-btn{border:0;border-radius:99px;background:#0f4c43;color:#fff;font:inherit;padding:6px 16px}", document.head).id = "tjaCss";
+      ".tja-btn.tja-no{background:transparent;color:#0f4c43;margin-inline-start:8px}.tja-btn:disabled{opacity:.5}.tja-btn{border:0;border-radius:99px;background:#0f4c43;color:#fff;font:inherit;padding:6px 16px}", document.head).id = "tjaCss";
   }
   function toast(t, ms) {
     css();
@@ -128,11 +128,40 @@
     d.addEventListener("close", function () { d.remove(); });
     d.showModal();
   }
+  var mobile = function () { return /Android|iPhone|iPad|iPod|Mobi/.test(navigator.userAgent); };
+  /* على الهاتف يحتاج الفحص أيضًا إلى محرك التسميع المنزَّل */
+  function needEngine() { return mobile() && !!G.MTilawa && !G.MTilawa.installed(); }
+  function enabled() { return get(ON) === "1" && get(DL) === "1" && !needEngine(); }
+  /* لا يُنزَّل شيء إلا بعد موافقة المستخدم */
+  function ask() {
+    css();
+    if (document.querySelector(".tja-ask")) return;
+    var d = el("dialog", "tja-dlg tja-ask", "", document.body); d.dir = "rtl";
+    el("h3", "", "هل تريد تنزيل «فحص التلاوة»؟", d);
+    el("p", "", "يسمع تلاوتك ويدلّك على كلمة قد تكون أخطأت في حركتها أو حرفها أو مدّها. مثل أن تقرأ «الحمدَ» بدل «الحمدُ».", d);
+    el("p", "", "متى يظهر الخطأ؟ قف ثانيتين بعد الآية فتظهر رسالة قصيرة إن وُجد موضع، وعند «إيقاف» تظهر الكلمات نفسها.", d);
+    el("small", "", "حجم التنزيل " + (needEngine() ? "بين ٨٠ و١٢٥ ميجابايت تقريبًا" : "نحو ٥٥ ميجابايت") + "، ويُفضَّل بشبكة واي فاي. تجريبي وقد يخطئ.", d);
+    var st = el("p", "", "", d); st.setAttribute("role", "status");
+    var yes = el("button", "tja-btn", "نعم، نزّله", d), no = el("button", "tja-btn tja-no", "لا، ليس الآن", d);
+    no.onclick = function () { d.close(); };
+    d.addEventListener("close", function () { d.remove(); });
+    yes.onclick = function () {
+      var T = G.MTilawa;
+      if (mobile() && (!T || T.weak())) { yes.hidden = true; no.textContent = "إغلاق"; st.textContent = "جهازك في «وضع الجهاز الضعيف»، لذلك لا يعمل الفحص. يمكنك تعطيل الوضع من الإعدادات، وقد يبطؤ التطبيق."; return; }
+      yes.disabled = true; no.textContent = "إخفاء"; st.textContent = "جارٍ التنزيل… أبقِ التطبيق مفتوحًا.";
+      var iv = setInterval(function () { var s = needEngine() && T.state(); if (s && s.state === "downloading") st.textContent = "جارٍ تنزيل المحرك " + Math.round(s.pct) + "٪"; else st.textContent = "جارٍ تنزيل الفحص…"; }, 700);
+      (needEngine() ? T.download() : Promise.resolve()).then(ready).then(function () {
+        clearInterval(iv); put(DL, "1"); put(ON, "1"); if (chip) paint(); if (d.open) d.close();
+        toast("اكتمل التنزيل. يبدأ الفحص مع تلاوتك القادمة.", 5000);
+      }, function () { clearInterval(iv); yes.disabled = false; yes.textContent = "أعد المحاولة"; st.textContent = "تعذّر التنزيل. تأكد من الإنترنت."; });
+    };
+    d.showModal();
+  }
   function start(o) {
-    if (run || get(ON) !== "1") return;
+    if (run || !enabled()) return;
     o = o || {};
     /* على الجوال لا يُفتح ميكروفون ثانٍ مع المسمّع، لأنه قد يُسكته */
-    if (!(o.mic && o.mic.tap) && /Android|iPhone|iPad|iPod|Mobi/.test(navigator.userAgent)) return toast("المسمّع يعمل الآن بتعرّف المتصفح، لذلك لن تُفحص هذه التلاوة.", 5000);
+    if (!(o.mic && o.mic.tap) && mobile()) return toast(G.MTilawa && G.MTilawa.weak() ? "جهازك في «وضع الجهاز الضعيف»، لذلك لا يعمل الفحص. يمكنك تعطيل الوضع من الإعدادات، وقد يبطؤ التطبيق." : "المسمّع يعمل الآن بتعرّف المتصفح، لذلك لن تُفحص هذه التلاوة.", 6000);
     var r = run = { v: 2, t: Date.now(), items: [], checked: 0, skipped: 0, queue: Promise.resolve(), close: null };
     ready().catch(function () {});
     capture(r, o).catch(function () { toast("فحص التلاوة: تعذّر استخدام الميكروفون.", 5000); });
@@ -150,19 +179,19 @@
       if (r.checked || r.skipped) show(r);
     });
   }
-  function paint() { var on = get(ON) === "1"; chip.textContent = on ? "✓ فحص التلاوة" : "فحص التلاوة"; chip.setAttribute("aria-pressed", on); }
+  function paint() { var on = enabled(); chip.textContent = on ? "✓ فحص التلاوة" : "فحص التلاوة"; chip.setAttribute("aria-pressed", on); }
   function mount(box) {
     css();
     var bar = el("div", "tja-bar", "", box);
     chip = el("button", "tja-chip", "", bar); chip.type = "button"; paint();
     chip.onclick = function () {
-      var on = get(ON) !== "1"; put(ON, on ? "1" : "0"); paint();
-      if (G.TjAlert.onToggle) G.TjAlert.onToggle();
-      if (!on) return toast("أُوقف فحص التلاوة");
-      toast("تجريبي: قف قليلًا بعد كل آية. أول تشغيل ينزّل نحو ٥٥ ميغابايت.", 6000);
-      ready().catch(function () {});
+      if (!enabled()) {
+        if (get(DL) !== "1" || needEngine()) return ask();
+        put(ON, "1"); toast("فُعّل الفحص: قف قليلًا بعد كل آية.", 4000);
+      } else { put(ON, "0"); toast("أُوقف فحص التلاوة"); }
+      paint(); if (G.TjAlert.onToggle) G.TjAlert.onToggle();
     };
     var log = el("button", "tja-chip", "السجل", bar); log.type = "button"; log.onclick = function () { show(); };
   }
-  G.TjAlert = { start: start, finish: finish, mount: mount };
+  G.TjAlert = { start: start, finish: finish, mount: mount, ask: ask };
 })(window);

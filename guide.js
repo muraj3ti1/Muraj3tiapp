@@ -212,6 +212,20 @@
 
     S.mushaf.splice.apply(S.mushaf, [S.mushaf.length - 1, 0].concat(fresh.map(function (x) { return Object.assign({}, x); })));
 
+    /* فحص التلاوة: يُشرح مرة واحدة عند أول ظهور زرّه، وضمن الجولة العامة */
+    var tjBar = function () { return D.querySelector("#mqRb .tja-bar") || $("mqMd"); };
+    S.check = [
+      st("mush", (mush === "rabee" ? "أنا ربيع، ومعي" : "ومعنا") + " جديد: «فحص التلاوة». يدلّك على كلمة قد تكون أخطأت في حركتها أو حرفها أو مدّها، مثل «الحمدَ» بدل «الحمدُ».",
+        (mush === "rabee" ? "I'm Rabee', with something new" : "Something new") + ": “Recitation check”. It points to a word where you may have got a vowel, letter or madd wrong.", { sel: tjBar, wait: 450 }),
+      st("mush", "فعّله، ثم اضغط الميكروفون واقرأ، وقف ثانيتين بعد كل آية.",
+        "Turn it on, tap the mic and recite, pausing two seconds after each verse.", { sel: tjBar }),
+      st("mush", "متى تظهر الأخطاء؟ بعد وقفك تظهر رسالة قصيرة دون أن توقفك، وعند «إيقاف» تظهر الكلمات نفسها، ومعها زر «اسمع» لصوتك.",
+        "When do mistakes show? A short note appears after your pause without stopping you. When you tap Stop, the words are listed with a button to hear your voice.", { sel: tjBar }),
+      st("mush", "هو تجريبي، قد يخطئ وقد تفوته أخطاء، فلا يغني عن معلّم. ولن يُنزَّل شيء إلا بموافقتك.",
+        "It is experimental: it can be wrong or miss mistakes, so it does not replace a teacher. Nothing downloads without your permission.", { sel: tjBar })
+    ];
+    S.mushaf.splice.apply(S.mushaf, [S.mushaf.length - 1, 0].concat(S.check.map(function (x) { return Object.assign({}, x); })));
+
     S.test = [
       st("main", "«اختباري» يختبر حفظك: تُتلى عليك آية بصوت قارئ تختاره، ثم " + GN("تُكمل", "تُكملين", "you complete") + " ما بعدها من حفظك.", "“Test” tests your memorization: a verse is recited by a reciter you choose, then you continue it from memory.", { sel: "#t-test .card > p.sub", ctx: { tab: "test", stg: false, reader: false }, wait: 500, need: true }),
       st("main", "اختر القارئ من البطاقات: المنشاوي، وسلمان المطيري، ومحمد اللحيدان، وهيثم الدخين، ومحمود الحصري.", "Pick a reciter from the cards: Minshawi, Salman al-Mutairi, Muhammad al-Luhaidan, Haitham al-Dukhain and Mahmoud al-Husary.", { sel: "#ikR", need: true }),
@@ -522,6 +536,7 @@
     if (!ov || fin) return; fin = true; token++;
     clearInterval(tmr); clearInterval(poll); typing = false;
     askLater();
+    if (mode === "check" && G.TjAlert) setTimeout(function () { G.TjAlert.ask(); }, 500);
     D.removeEventListener("keydown", onKey, true);
     G.removeEventListener("resize", sched); G.removeEventListener("scroll", sched, true);
     if (G.visualViewport) G.visualViewport.removeEventListener("resize", sched);
@@ -530,6 +545,7 @@
     D.body.style.overflow = "";
     if (back) { applyCtx(mode === "full" ? { tab: "today", stg: false, reader: false, hv: false } : back); }
     if (mode === "full" || mode === "harvest") { try { localStorage.setItem(TKEY, "1"); localStorage.setItem(KEY, "1"); } catch (e) {} }
+    if (mode === "full" || mode === "check") { try { localStorage.setItem("mtj1", "1"); } catch (e) {} }
     if (mode === "full" || mode === "zad") { try { localStorage.setItem(ZKEY, "1"); } catch (e) {} }
     if (mode === "full" || mode === "upd") { try { localStorage.setItem(UKEY, "1"); } catch (e) {} }
     if (mode === "full" || mode === "news") { try { localStorage.setItem(NKEY, "1"); } catch (e) {} }
@@ -556,7 +572,7 @@
   }
 
   /* ===== التشغيل ===== */
-  var LISTS = { full: ["greet", "today", "map", "mushaf", "test", "how", "settings", "harvest"], harvest: ["harvest"], news: ["news"], weak: ["weakhelp"], zad: ["how"] };
+  var LISTS = { full: ["greet", "today", "map", "mushaf", "test", "how", "settings", "harvest"], harvest: ["harvest"], news: ["news"], weak: ["weakhelp"], zad: ["how"], check: ["check"] };
   function run(keys, md, isAuto) {
     if (ov && steps.length) return;
     if (isAuto) { try { localStorage.setItem("mflex_note_v1", "1"); } catch (e) {} var fn = $("flexNote"); if (fn) fn.classList.add("hide"); }
@@ -605,11 +621,21 @@
   var existing = false, autoTm = 0;
   G.MTourPending = function () { return !!ov || (!existing && !tourSeen()); };
   function askLater() { setTimeout(function () { if (!ov && G.MRobot) G.MRobot.ask(); }, 900); }
+  /* أول مرة يظهر فيها زر «فحص التلاوة»، والميكروفون متوقف ولا نافذة مفتوحة */
+  function tjNew() {
+    try { if (localStorage.getItem("mtj1")) return false; } catch (e) { return false; }
+    var b = D.querySelector(".mq.on #mqRb .tja-bar");
+    return !!(b && b.offsetParent !== null && !D.querySelector("#mqRb .mq-mic.rec, .mq-sh.on, .mq-sea.on, dialog[open], #tlAsk:not([hidden])"));
+  }
   function tryAuto() {
     if (ov || autoTm || !G.S) return;
     /* التنبيه الجديد (ربيع ثم مازن) يخصّ «مصحفي»: يظهر مرة واحدة أيضًا إن كان القارئ فتح المصحف قبل أن يرى الصفحة الرئيسية */
     if (tourSeen() && !newsSeen() && D.querySelector(".mq.on") && !D.querySelector(".mq-sh.on, .mq-sea.on")) {
       autoTm = setTimeout(function () { autoTm = 0; if (!ov && !newsSeen() && D.querySelector(".mq.on") && !D.querySelector(".mq-sh.on, .mq-sea.on")) { try { localStorage.setItem(NKEY, "1"); } catch (e) {} run(LISTS.news, "news", false); } }, 1200);
+      return;
+    }
+    if (tjNew()) {
+      autoTm = setTimeout(function () { autoTm = 0; if (!ov && tjNew()) { try { localStorage.setItem("mtj1", "1"); } catch (e) {} run(LISTS.check, "check", false); } }, 900);
       return;
     }
     var mw = $("mainWrap"), su = $("setup");
