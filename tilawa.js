@@ -80,7 +80,7 @@
   /* يُستدعى داخل نقرة المستخدم (يشترطه آيفون). يبقى الميكروفون مفتوحًا طوال الاختبار، ولا يُمرَّر الصوت إلا حين يُضبط sink */
   function openMic() {
     var Lt = lite(); if (Lt) return Lt.openMic();
-    var C = G.AudioContext || G.webkitAudioContext, ctx = new C(), sink = null, closed = false, node = null, buf = [], len = 0, stream = null, src = null, lastChunk = 0, rq = null,
+    var C = G.AudioContext || G.webkitAudioContext, ctx = new C(), sink = null, closed = false, node = null, buf = [], len = 0, stream = null, src = null, lastChunk = 0, rq = null, tapFn = null, tbuf = [], tlen = 0,
       CON = { audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } };
     ctx.resume().catch(function () {});
     try { ctx.onstatechange = function () { if (!closed && ctx.state !== "running") ctx.resume().catch(function () {}); }; } catch (e) {}
@@ -107,6 +107,7 @@
         node = new AudioWorkletNode(ctx, "m-tap");
         node.port.onmessage = function (e) {
           lastChunk = Date.now();
+          if (tapFn) { tbuf.push(e.data); tlen += e.data.length; if (tlen >= 4096) { var tb = new Float32Array(tlen), to = 0; tbuf.forEach(function (b) { tb.set(b, to); to += b.length; }); tbuf = []; tlen = 0; tapFn(tb, ctx.sampleRate); } }
           if (!sink) { buf = []; len = 0; return; }
           buf.push(e.data); len += e.data.length;
           if (len < ctx.sampleRate / 10) return;                     /* دفعات من ١٠٠ مللي ثانية */
@@ -120,6 +121,8 @@
     ready.catch(function () {});
     return {
       ready: ready,
+      /* مستمع ثانٍ على الميكروفون نفسه (فحص التلاوة)، فلا يُفتح ميكروفون آخر */
+      tap: function (fn) { tapFn = fn; tbuf = []; tlen = 0; },
       listen: function (fn) {
         buf = []; len = 0; sink = fn;
         if (!fn) return;
@@ -466,7 +469,7 @@
           til = t; sess = [];
           (at >= 0 && first ? [first] : segs).forEach(open);
           if (!sess.length) throw new Error("no passage");
-          if (at < 0) freeOn();
+          if (at < 0 && !ios()) freeOn();   /* آيفون: البحث في المصحف كله من أول لحظة يُثقل الخيط الرئيسي */
           flush();
         });
       },

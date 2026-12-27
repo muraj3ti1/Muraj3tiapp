@@ -10,8 +10,7 @@
   function el(tag, cls, text, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (parent) parent.appendChild(e); return e; }
   function css() {
     if (document.getElementById("tjaCss")) return;
-    el("style", "", ".tja-bar{display:flex;gap:4px}.tja-chip{border:1px solid #e9c85a;border-radius:99px;background:#0f4c43;color:#fff;font:600 12px/1.6 inherit;padding:2px 10px}.tja-chip[aria-pressed=true]{background:#e9c85a;color:#1d1d1d}" +
-      ".tja-msg{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9998;max-width:86vw;width:max-content;padding:6px 16px;border-radius:99px;background:#0f4c43;color:#ffe9a8;font-size:14px;pointer-events:none}" +
+    el("style", "", ".tja-bar{display:flex;gap:6px;margin-top:4px}.tja-bar button.tja-chip{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid #2f7d4f;border-radius:99px;color:#2f7d4f;font:600 11px/1.6 Cairo,Tahoma,sans-serif;padding:1px 10px;white-space:nowrap}.tja-bar button.tja-chip[aria-pressed=true]{background:#2f7d4f;color:#fff}.tja-bar button.tja-chip:focus-visible{outline:2px solid #2f7d4f;outline-offset:2px}.tja-msg{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9998;max-width:86vw;width:max-content;padding:6px 16px;border-radius:99px;background:#0f4c43;color:#ffe9a8;font-size:14px;pointer-events:none}" +
       ".tja-dlg{width:min(440px,92vw);max-height:80vh;border:0;border-radius:20px;padding:18px;background:#fbf7ea;color:#173a34}.tja-dlg::backdrop{background:#0008}.tja-dlg h3{margin:0}.tja-dlg small{display:block;opacity:.75}" +
       ".tja-row{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:14px;background:#fff;border-inline-start:4px solid #d9a928}.tja-row div{flex:1}.tja-w{font-size:28px}" +
       ".tja-btn{border:0;border-radius:99px;background:#0f4c43;color:#fff;font:inherit;padding:6px 16px}", document.head).id = "tjaCss";
@@ -32,11 +31,11 @@
       .catch(function (e) { loading = null; toast("تعذّر تشغيل فحص التلاوة. تأكد من الإنترنت.", 5000); throw e; }));
   }
   /* آيات الصفحة المعروضة مع وحداتها الصوتية وكلماتها */
-  function candidates() {
+  function candidates(list) {
     var keys = [], els = {};
-    [].forEach.call(document.querySelectorAll("#mushafText .aya-t"), function (a) {
-      var k = a.dataset.a; if (!els[k]) { els[k] = []; keys.push(k); }
-      [].push.apply(els[k], a.querySelectorAll(".qw"));
+    (list ? list() : [].map.call(document.querySelectorAll("#mushafText .aya-t"), function (a) { return { key: a.dataset.a, els: a.querySelectorAll(".qw") }; })).forEach(function (x) {
+      var k = x.key; if (!els[k]) { els[k] = []; keys.push(k); }
+      [].push.apply(els[k], x.els);
     });
     return Promise.all(keys.map(function (k) {
       var n = k.match(/\d+/g); if (!n || n.length < 2) return null;
@@ -76,25 +75,28 @@
     }).catch(function () { r.skipped++; });
   }
   /* يقطّع الصوت عند سكتة طولها ٠٫٧ ثانية */
-  function capture(r) {
+  function capture(r, o) {
+    var parts = [], voiced = 0, quiet = 0, floor = 0.01, cands = null, rate = 48000;
+    function cut() {
+      if (voiced > 0.8 && cands) { var job = { run: r, parts: parts, rate: rate, cands: cands }; r.queue = r.queue.then(function () { return check(job); }); }
+      parts = []; voiced = 0; quiet = 0; cands = null;
+    }
+    function feed(d, sr) {
+      var sum = 0, i, dur = d.length / sr; rate = sr;
+      for (i = 0; i < d.length; i++) sum += d[i] * d[i];
+      var rms = Math.sqrt(sum / d.length);
+      floor = Math.min(floor * 1.02, Math.max(rms, 0.002));
+      parts.push(d);
+      if (rms > Math.max(0.012, floor * 3)) { if (!voiced && model) cands = candidates(o.list); voiced += dur; quiet = 0; } else quiet += dur;
+      if (!voiced && parts.length > 3) parts.shift();
+      if ((voiced && quiet > 0.7) || voiced > 60) cut();
+    }
+    /* ميكروفون المسمّع نفسه إن وُجد */
+    if (o.mic && o.mic.tap) { o.mic.tap(feed); r.close = function () { o.mic.tap(null); cut(); }; return Promise.resolve(); }
     return navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
       if (run !== r) return stream.getTracks().forEach(function (t) { t.stop(); });
       var AC = G.AudioContext || G.webkitAudioContext, ctx = new AC(), src = ctx.createMediaStreamSource(stream), node = ctx.createScriptProcessor(4096, 1, 1);
-      var parts = [], voiced = 0, quiet = 0, floor = 0.01, cands = null;
-      function cut() {
-        if (voiced > 0.8 && cands) { var job = { run: r, parts: parts, rate: ctx.sampleRate, cands: cands }; r.queue = r.queue.then(function () { return check(job); }); }
-        parts = []; voiced = 0; quiet = 0; cands = null;
-      }
-      node.onaudioprocess = function (e) {
-        var d = new Float32Array(e.inputBuffer.getChannelData(0)), sum = 0, i, dur = d.length / ctx.sampleRate;
-        for (i = 0; i < d.length; i++) sum += d[i] * d[i];
-        var rms = Math.sqrt(sum / d.length);
-        floor = Math.min(floor * 1.02, Math.max(rms, 0.002));
-        parts.push(d);
-        if (rms > Math.max(0.012, floor * 3)) { if (!voiced && model) cands = candidates(); voiced += dur; quiet = 0; } else quiet += dur;
-        if (!voiced && parts.length > 3) parts.shift();
-        if ((voiced && quiet > 0.7) || voiced > 60) cut();
-      };
+      node.onaudioprocess = function (e) { feed(new Float32Array(e.inputBuffer.getChannelData(0)), ctx.sampleRate); };
       src.connect(node); node.connect(ctx.destination); if (ctx.resume) ctx.resume();
       r.close = function () { node.onaudioprocess = null; cut(); src.disconnect(); node.disconnect(); ctx.close(); stream.getTracks().forEach(function (t) { t.stop(); }); };
     });
@@ -126,11 +128,14 @@
     d.addEventListener("close", function () { d.remove(); });
     d.showModal();
   }
-  function start() {
+  function start(o) {
     if (run || get(ON) !== "1") return;
+    o = o || {};
+    /* على الجوال لا يُفتح ميكروفون ثانٍ مع المسمّع، لأنه قد يُسكته */
+    if (!(o.mic && o.mic.tap) && /Android|iPhone|iPad|iPod|Mobi/.test(navigator.userAgent)) return toast("الفحص يحتاج المحرك المنزَّل على هذا الجهاز، والمسمّع يعمل الآن بتعرّف المتصفح.", 5000);
     var r = run = { v: 2, t: Date.now(), items: [], checked: 0, skipped: 0, queue: Promise.resolve(), close: null };
     ready().catch(function () {});
-    capture(r).catch(function () { toast("فحص التلاوة: تعذّر استخدام الميكروفون.", 5000); });
+    capture(r, o).catch(function () { toast("فحص التلاوة: تعذّر استخدام الميكروفون.", 5000); });
   }
   function finish() {
     var r = run; if (!r) return; run = null;

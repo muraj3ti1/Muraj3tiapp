@@ -1516,6 +1516,7 @@ function tjPaint() {
     rbEl.style.display = "flex";
     rbEl.innerHTML = '<div class="mq-rbi">' + av + '</div><div class="mq-rbt"><b>' + esc(nm) + '</b><span class="mq-as ' + AU.cls + '" id="mqAs" role="status">' + esc(AU.msg || rbHint()) + "</span></div>" +
       '<button type="button" class="mq-b p mq-mic' + (AU.active ? " rec" : "") + '" data-a="mic" aria-label="' + (AU.active ? T.micStop : T.mic) + '">' + ICON.mic + "<span>" + (AU.active ? T.micStop : T.mic) + "</span></button>";
+    if (G.TjAlert) G.TjAlert.mount(rbEl.querySelector(".mq-rbt"));
   }
   function rbShake() { var sv = rbEl && rbEl.querySelector(".rb"); if (!sv) return; sv.classList.remove("rb-err"); void sv.getBoundingClientRect(); sv.classList.add("rb-err"); setTimeout(function () { sv.classList.remove("rb-err"); }, 520); }
 
@@ -1924,10 +1925,28 @@ function tjPaint() {
       tr.finish().then(function () { if (AU.tr !== tr || !AU.active) return; AU.ending = false; AU.eng.done = true; autoDone(); });
     }, M === "wird" ? 100 : 300);
   }
+  /* آيفون: تعرّف المتصفح أولًا (أخف وأسرع من تشغيل المحرك المنزَّل في الخيط الرئيسي)، والمحرك المنزَّل بديل بلا إنترنت أو إن صمت التعرّف */
+  function isIOS() { var n = G.navigator || {}; return /iP(hone|ad|od)/.test(n.userAgent || "") || (/Macintosh/.test(n.userAgent || "") && n.maxTouchPoints > 1); }
+  function preferSR() { return isIOS() && !AU.noSRios && autoSupported() && G.navigator.onLine !== false; }
+  function srGiveUp() {
+    AU.noSRios = true; autoStop(true);
+    setAs(EN ? "I could not hear you. Tap the mic again to try the downloaded engine." : "لم يصلني صوتك. اضغط الميكروفون مرة أخرى لتجربة المحرك المنزَّل.", "warn"); renderAct();
+  }
+  /* فحص التلاوة: آيات الصفحة المعروضة التي تبدأ فيها، مع كلماتها */
+  function tjList() {
+    var X = idx(), m = {}, l = [];
+    (AU.E || []).forEach(function (e, i) {
+      if (!m[e.key]) { if (e.i !== X.first[X.keys[e.key]]) return; l.push(m[e.key] = { key: e.key, els: [] }); }
+      m[e.key].els.push(AU.W[i]);
+    });
+    return l;
+  }
+  function tjStart() { if (G.TjAlert) G.TjAlert.start({ mic: AU.useT ? AU.mic : null, list: tjList }); }
   function autoToggle() { if (AU.active) { autoStop(); setAs(T.stopped); renderAct(); } else autoStart(); }
   function autoStart() {
     if (AU.active) return;
-    if (needTil()) {   /* رسالة تنزيل المحرك: إن وافق المستخدم نزّله ثم يضغط الميكروفون مجددًا، وإن اختار المتصفح أكملنا بتعرّف المتصفح */
+    var sr1 = preferSR();
+    if (!sr1 && needTil()) {   /* رسالة تنزيل المحرك: إن وافق المستخدم نزّله ثم يضغط الميكروفون مجددًا، وإن اختار المتصفح أكملنا بتعرّف المتصفح */
       G.MTilawa.ensure().then(function (r) {
         if (!on) return;
         if (r === "browser" || r === "ready") autoStart();
@@ -1935,23 +1954,25 @@ function tjPaint() {
       });
       return;
     }
-    var useT = tilOK();
+    var useT = !sr1 && tilOK();
+    if (!useT) tilClose();
     if (!useT && !autoSupported()) { setAs(T.noSR, "bad"); renderAct(); return; }
     try { AU.ac = (G.MusammiAC && G.MusammiAC()) || AU.ac || new (G.AudioContext || G.webkitAudioContext)(); if (AU.ac.state === "suspended") AU.ac.resume(); } catch (e) {}
     /* الميكروفون يُفتح مع أول نقرة (يشترطه آيفون)، ويبقى مفتوحًا عبر انتقال الصفحات حتى الإيقاف */
     if (useT && !AU.mic) { try { AU.mic = G.MTilawa.openMic(); } catch (e) { AU.mic = null; useT = false; } }
     if (!AU.eng || AU.pg !== cur) { autoPrepare(function () { autoStart(); }); return; }
     if (AU.eng.done) autoBuild(false);
-    if (useT && AU.mic) return tilStart();
+    if (useT && AU.mic) { tilStart(); tjStart(); return; }
     if (!autoSupported()) { setAs(T.noSR, "bad"); renderAct(); return; }
     AU.useT = false; AU.fresh = true;   /* بعد كل تشغيل للميكروفون يجوز للقارئ أن يبدأ من موضع آخر */
     var SR = G.SpeechRecognition || G.webkitSpeechRecognition, r;
     try { r = new SR(); } catch (e) { setAs(T.noSR, "bad"); renderAct(); return; }
     r.lang = "ar-SA"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
     AU.cons = {};
-    r.onresult = autoResult;
+    r.onresult = function (e) { clearTimeout(AU.wd); autoResult(e); };
     r.onerror = function (e) {
       var c = e && e.error;
+      if (sr1 && (c === "service-not-allowed" || c === "audio-capture" || c === "language-not-supported" || c === "network") && (tilOK() || needTil())) { srGiveUp(); return; }
       if (c === "not-allowed" || c === "service-not-allowed") { autoStop(true); setAs(T.micDenied, "bad"); renderAct(); }
       else if (c === "network") { autoStop(true); setAs(T.srErr, "bad"); renderAct(); }
     };
@@ -1959,10 +1980,12 @@ function tjPaint() {
     AU.rec = r; AU.active = true; FL.hold = 0;
     if (landShort()) setTimeout(function () { if (AU.active && on) bars(false); }, 500);
     try { r.start(); } catch (e) { AU.active = false; AU.rec = null; setAs(T.srErr, "bad"); renderAct(); return; }
-    autoStatus(true); renderAct(); paintAuto();
+    autoStatus(true); renderAct(); paintAuto(); tjStart();
+    clearTimeout(AU.wd); if (sr1 && (tilOK() || needTil())) AU.wd = setTimeout(function () { if (AU.active && AU.rec === r) srGiveUp(); }, 15000);
   }
   function autoStop(silent, keep) {
-    var r = AU.rec; AU.active = false; AU.rec = null; AU.far = null; clearTimeout(AU.gt);
+    var r = AU.rec; AU.active = false; AU.rec = null; AU.far = null; clearTimeout(AU.gt); clearTimeout(AU.wd);
+    if (G.TjAlert) { if (!keep) G.TjAlert.finish(); else setTimeout(function () { if (!AU.active) G.TjAlert.finish(); }, 4000); }
     tilDrop(); if (!keep) tilClose();
     if (r) { try { r.onend = null; r.onresult = null; r.onerror = null; r.abort ? r.abort() : r.stop(); } catch (e) {} }
     try { if (AU.W && AU.W.length) paintAuto(); } catch (e) {}
