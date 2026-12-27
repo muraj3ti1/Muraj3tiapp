@@ -1,9 +1,9 @@
 /* محرك Tilawa: يتابع التلاوة كلمةً كلمة ويكشف الأخطاء على الجهاز نفسه.
-   المكتبة @tilawa/core (MIT) في tilawa-engine.js، والنموذج v2 (CC BY 4.0) يُنزَّل من tilawa.dev ويُحفظ في مخزن "tilawa-models".
+   المكتبة @tilawa/core (MIT) في tilawa-engine.js، والنموذج v3 الخفيف (CC BY 4.0، من مشروع Tilawa) مستضاف مع التطبيق في engine-v3/ ويُحفظ في مخزن "tilawa-models".
    لا يُنزَّل المحرك تلقائيًا (كان يُبطئ الجهاز): تظهر للمستخدم رسالة عند أول استعمال للتسميع الذكي ليوافق على تنزيله، ويمكنه تنزيله أو حذفه من «الإعدادات». */
 (function (G) {
   "use strict";
-  var ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/ort.all.min.js", ENGINE = "tilawa-engine.js?v=2";
+  var ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/ort.all.min.js", ENGINE = "tilawa-engine.js?v=3";
   var inst = null, loading = null;
   /* على الجهاز الضعيف يتولّى tilawa-lite.js إنشاء المحرك والتقاط الصوت (ملف مستقل) */
   function lite() { return weak() && G.MTilawaLite && G.MTilawaLite.supported() ? G.MTilawaLite : null; }
@@ -51,7 +51,7 @@
   function make(onP, proxy) {
     try { G.ort.env.wasm.proxy = !!proxy && !ios(); } catch (e) {}
     return runtimeFiles().then(function (paths) {
-      var o = { onProgress: function (p) { if (onP && p.stage === "model") onP(Math.round(p.fraction * 100)); } };
+      var o = { assetBase: new URL("engine-v3/", location.href).href, tier: "lite", wordVerifier: false, onProgress: function (p) { if (onP && p.stage === "model") onP(Math.round(p.fraction * 100)); } };
       if (paths) o.wasmPaths = paths;
       return G.TilawaWeb.createTilawa(o);
     });
@@ -138,7 +138,7 @@
   /* ===== تنزيل المحرك بموافقة المستخدم =====
      ST.state: idle (غير منزَّل) | downloading | ready | error. الجاهزية تُحفظ في localStorage (mtl_inst) ويُتحقَّق منها من مخزن النموذج،
      لأن المتصفح قد يمسح المخزن عند ضيق المساحة. */
-  var FLAG = "mtl_inst", DECL = "mtl_decl", CACHE = "tilawa-models", ST = { state: "idle", pct: 0, err: "" }, dl = null;
+  var FLAG = "mtl_inst3", DECL = "mtl_decl", CACHE = "tilawa-models", ST = { state: "idle", pct: 0, err: "" }, dl = null;
 
   /* نص القرآن: يُجلب ويُفكّ مرة واحدة ويشاركه المصحف والاختبار، ويُجهَّز في وقت الفراغ حتى لا ينتظره المستخدم عند الضغط على الميكروفون */
   var QT = null;
@@ -207,7 +207,9 @@
     ST.state = "downloading"; ST.pct = 0; ST.err = ""; emit();
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
     dl = load(function (pc) { ST.pct = pc; emit(); }).then(function () {
-      dl = null; ST.state = "ready"; ST.pct = 100; ls(FLAG, "1"); ls(DECL, null); emit(); return true;
+      dl = null; ST.state = "ready"; ST.pct = 100; ls(FLAG, "1");
+      /* نحذف ملفات النموذج القديم لتفريغ المساحة */
+      if (G.caches) G.caches.open(CACHE).then(function (c) { return c.keys().then(function (ks) { ks.forEach(function (k) { if (/v2|spliced/.test(k.url)) c.delete(k); }); }); }).catch(function () {}); ls(DECL, null); emit(); return true;
     }, function (e) {
       dl = null; ST.state = "error"; ST.err = String((e && e.message) || e || "error"); emit(); throw e;
     });
@@ -265,7 +267,7 @@
     if (e === "offline" || navigator.onLine === false) return "لا يوجد اتصال بالإنترنت. اتصل ثم أعد المحاولة.";
     return "تعذّر تنزيل المحرك. تأكد من اتصالك وأعد المحاولة." + (e ? " [" + String(e).slice(0, 400) + "] {" + diag() + "}" : "");   /* السبب الحقيقي بين قوسين ليسهل تشخيصه */
   }
-  var SIZE = "نحو ٢٥ إلى ٦٨ ميجابايت بحسب جهازك";
+  var SIZE = "نحو ٣٥ ميجابايت";
 
   /* ----- الرسالة التي تُعرض عند أول استعمال ----- */
   var card = null, cardRes = null;
