@@ -1237,7 +1237,9 @@ function tjPaint() {
     p.appendChild(el("span", "", label)); p.appendChild(b);
     var pb = el("button", "mq-tfb", "▶ استمع للآية"); pb.type = "button"; p.appendChild(pb);
     pb.onclick = function () { closeAsk(); sndPlay(k, true); };
-    var tb = el("button", "mq-tfb", "📖 تفسير الآية"); tb.type = "button"; p.appendChild(tb); ov.appendChild(p);
+    var tb = el("button", "mq-tfb", "📖 تفسير الآية"); tb.type = "button"; p.appendChild(tb);
+    var sb = el("button", "mq-tfb", "📤 مشاركة الآية"); sb.type = "button"; p.appendChild(sb); ov.appendChild(p);
+    sb.onclick = function () { closeAsk(); window.AyahShare.open(k, surahName(QV, +k.split(":")[0])); };
     tb.onclick = function () { closeAsk(); window.Tafsir.open(ov, k, surahName(QV, +k.split(":")[0])); };
     p.style.left = Math.max(8, Math.min(ov.clientWidth - p.offsetWidth - 8, x - p.offsetWidth / 2)) + "px";
     p.style.top = (y - p.offsetHeight - 36 > 8 ? y - p.offsetHeight - 36 : y + 36) + "px";
@@ -2178,5 +2180,11 @@ function tjPaint() {
   hookNav(); kahfInit();
   /* عند تغيير «شكل صفحات المصحف» (من الإعدادات أو من هنا) يُعاد رسم الصفحة فورًا */
   D.addEventListener("mpref", function () { if (!built) return; applySet(); if (on) render(cur, true); });
-  G.Mushafi = { open: open, close: close, goto: function (p) { build(); go(p); }, openTask: openTask, openWird: openWird, mode: function (m) { if (on) setMode(m); } };
+  /* كلمات الآية برموز المصحف مع صفحة خط كل منها، لصورة المشاركة */
+  function ayahWords(k) {
+    var x = idx(), base = idx0(), out = [], i;
+    for (i = 0; i < QV.W.length; i++) if (x.s[i] + ":" + x.a[i] === k) out.push({ g: QV.W[i], p: pageOfWord(base, i) });
+    return out;
+  }
+  G.Mushafi = { words: ayahWords, font: font, open: open, close: close, goto: function (p) { build(); go(p); }, openTask: openTask, openWird: openWird, mode: function (m) { if (on) setMode(m); } };
 })(typeof window !== "undefined" ? window : this);

@@ -1,9 +1,19 @@
 /* الهدية الكبيرة: تظهر مرة واحدة عند أول دخول، وتُفتح بضغطتين فتنكشف بطاقات الشيوخ الجدد.
-   المستخدم الجديد: لا تظهر إلا بعد انتهاء الشرح وكل نافذة مفتوحة. علم التخزين: ikBigGift. */
+   المستخدم القديم: كما هي. المستخدم الجديد: هدية واحدة تجمع كل الشيوخ، تظهر عند أول ضغطة على «اختباري»،
+   وتُلغى له الهدايا المنفصلة. أعلام التخزين: ikBigGift، وmnew (1 = مستخدم جديد). */
 (function (G) {
   "use strict";
   var D = document, KEY = "ikBigGift", IDS = ["afasy", "maher", "dosari", "ayyub", "abkar", "nufais"];
   function $(i) { return D.getElementById(i); }
+  /* يُحدَّد مرة واحدة: جديد = لا خطة محفوظة ولا جولة ولا هدية سابقة على هذا الجهاز */
+  var FRESH = false;
+  try {
+    if (localStorage.getItem("mnew") === null)
+      localStorage.setItem("mnew", ["muraja3a1", "mtour1", KEY].some(function (k) { return localStorage.getItem(k) !== null; }) ? "0" : "1");
+    FRESH = localStorage.getItem("mnew") === "1";
+    if (FRESH) ["ikGiftLu", "ikGiftHa", "ikGiftHu", "hmGift"].forEach(function (k) { localStorage.setItem(k, "1"); });
+  } catch (e) {}
+  if (FRESH) IDS = IDS.concat(["luhaidan", "haitham", "husary", "humaid"]);
   function seen() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return true; } }
   function shown(id) { var e = $(id); return !!(e && !e.classList.contains("hide")); }
   function calm() { return !!(G.matchMedia && G.matchMedia("(prefers-reduced-motion: reduce)").matches); }
@@ -55,7 +65,7 @@
     if (!$("ikbgCss")) { var st = D.createElement("style"); st.id = "ikbgCss"; st.textContent = CSS; D.head.appendChild(st); }
     var o = D.createElement("div"), prev = D.body.style.overflow, lastFocus = D.activeElement, pick = "", last = 0, opened = false;
     o.id = "ikBig"; o.className = "ikbg"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-labelledby", "ikbgT");
-    o.innerHTML = '<button type="button" class="ikbg-x">تخطّي</button><div class="ikbg-in"><h2 id="ikbgT">لك هدية في «اختباري»</h2><p>ستة شيوخ جدد بانتظارك</p>' +
+    o.innerHTML = '<button type="button" class="ikbg-x">تخطّي</button><div class="ikbg-in"><h2 id="ikbgT">لك هدية في «اختباري»</h2><p>' + (FRESH ? "عشرة شيوخ" : "ستة شيوخ جدد") + ' بانتظارك</p>' +
       '<button type="button" class="ikbg-box" aria-label="افتح الهدية بضغطتين"><span class="ikbg-ray"></span>' + BOX + '</button><p class="ikbg-hint" aria-live="polite">اضغط مرتين لفتح الهدية 👆</p></div>';
     D.body.appendChild(o); D.body.style.overflow = "hidden";
     requestAnimationFrame(function () { o.classList.add("on"); });
@@ -70,7 +80,7 @@
     D.addEventListener("keydown", key);
     function cards() {
       var list = G.Ikhtibar.reciters(IDS), w = o.querySelector(".ikbg-in");
-      w.innerHTML = '<h2 id="ikbgT">شيوخك الجدد</h2><p>اختر من تحب أن تسمع منه</p><div class="ikbg-grid">' + list.map(function (r, i) {
+      w.innerHTML = '<h2 id="ikbgT">' + (FRESH ? "شيوخك" : "شيوخك الجدد") + '</h2><p>اختر من تحب أن تسمع منه</p><div class="ikbg-grid">' + list.map(function (r, i) {
         return '<button type="button" class="ikbg-c" data-id="' + r.id + '" aria-pressed="false" style="animation-delay:' + (i * .13).toFixed(2) + 's"><img src="' + r.img + '" alt=""><b>' + r.name + '</b><i>' + r.sub + '</i></button>';
       }).join("") + '</div><button type="button" class="ikbg-go" disabled>اختر شيخًا</button>';
       o.scrollTop = 0;
@@ -112,7 +122,13 @@
   }
 
   /* ننتظر حتى تبقى الشاشة هادئة نحو ٣ ثوانٍ متصلة، فلا نسبق شرحًا على وشك البدء */
-  if (!seen()) {
+  if (FRESH) {
+    D.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest('nav button[data-t="test"]');
+      if (!b || !e.isTrusted || seen() || D.querySelector(".gt")) return;
+      setTimeout(show, 250);
+    });
+  } else if (!seen()) {
     var calmTicks = 0, iv = setInterval(function () {
       if (seen()) return clearInterval(iv);
       calmTicks = free() ? calmTicks + 1 : 0;

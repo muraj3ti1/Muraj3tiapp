@@ -4,10 +4,10 @@
        الأنثى: بيان تشرح كل شيء (مكان معين وربيع)، ومازن يرافقها في الإعدادات وتسجيل الدخول والتواصل.
    • زر «دليل الاستخدام» ❓ في كل صفحة يعيد شرح الصفحة التي أنت فيها فقط.
    • زر «إعادة الجولة» في الإعدادات يعيد الجولة كاملة.
-   أعلام التخزين: mtour1 (الجولة الكاملة)، mintro1 (مقدّمة «الجديد» للمستخدمين القدامى)، mgender1 (سؤال الجنس). */
+   أعلام التخزين: mshare1 (شرح مشاركة الآية)، mtour1 (الترحيب القصير للجديد)، mintro1 (مقدّمة «الجديد» للمستخدمين القدامى)، mgender1 (سؤال الجنس). */
 (function (G) {
   "use strict";
-  var D = document, EN = G.LANG === "en", KEY = "mintro1", TKEY = "mtour1", NKEY = "mnews8", ZKEY = "mzad1", UKEY = "mupd2";
+  var D = document, EN = G.LANG === "en", KEY = "mintro1", TKEY = "mtour1", NKEY = "mnews8", ZKEY = "mzad1", UKEY = "mupd2", SKEY = "mshare1";
   function H(a, e) { return EN ? e : a; }
   function $(i) { return D.getElementById(i); }
   function girl() { return !!(G.S && G.S.ch === "girl"); }
@@ -223,6 +223,20 @@
         "⚠️ Important: the check is experimental. It can be wrong or miss mistakes and does not replace a teacher. It is your choice: reciting works without it.", { sel: tjBar })
     ];
     S.mushaf.splice.apply(S.mushaf, [S.mushaf.length - 1, 0].concat(S.check.map(function (x) { return Object.assign({}, x); })));
+
+    /* مشاركة الآية: تدخل في دليل «مصحفي» (زر ؟)، وتُعرض مرة واحدة على المستخدم القديم */
+    var shareStep = st("mush", "📤 مشاركة الآية: " + GN("اضغط", "اضغطي") + " مطولًا على أي آية، ثم " + GN("اختر", "اختاري") + " «مشاركة الآية»، لترسلها نصًّا أو صورة جميلة باسم «مراجعتي».",
+      "Share an ayah: press and hold any ayah, then tap “مشاركة الآية” to send it as text or as a Murajaati image.", { ctx: { reader: true, stg: false }, sel: "#mqBd", wait: 500 });
+    S.mushaf.splice(S.mushaf.length - 1, 0, shareStep);
+    S.share = [st("main", "✨ جديد! " + GN("اضغط", "اضغطي") + " مطولًا على أي آية في «مصحفي»، ثم " + GN("اختر", "اختاري") + " «مشاركة الآية»، لترسلها نصًّا أو صورة جميلة باسم «مراجعتي».",
+      "New! Press and hold any ayah in Mushaf, then tap “مشاركة الآية” to share it as text or as an image.", { sel: 'nav button[data-t="qurani"]' })];
+
+    /* الترحيب القصير للمستخدم الجديد: خطوتان فقط */
+    S.welcome = [
+      st("main", "السلام عليكم ورحمة الله" + hero + "! أنا " + nm + "، وأهلًا بك في «مراجعتي».", "Assalamu alaikum! I'm " + nm + ". Welcome to Murajaati.", { ctx: TDH }),
+      st("main", "إذا لم تفهم شيئًا " + GN("فاضغط", "فاضغطي") + " على علامة الاستفهام ❓، وستجد شرح الصفحة التي أنت فيها.",
+        "If anything is unclear, tap the question mark ❓ to get an explanation of the page you're on.", { ctx: TDH, sel: "#guideBtn", lastLabel: H("ابدأ", "Start") })
+    ];
 
     S.test = [
       st("main", "«اختباري» يختبر حفظك: تُتلى عليك آية بصوت قارئ تختاره، ثم " + GN("تُكمل", "تُكملين", "you complete") + " ما بعدها من حفظك.", "“Test” tests your memorization: a verse is recited by a reciter you choose, then you continue it from memory.", { sel: "#t-test .card > p.sub", ctx: { tab: "test", stg: false, reader: false }, wait: 500, need: true }),
@@ -541,7 +555,7 @@
     var o = ov; ov = null; o.classList.remove("on");
     setTimeout(function () { try { o.remove(); } catch (e) {} }, 330);
     D.body.style.overflow = "";
-    if (back) { applyCtx(mode === "full" ? { tab: "today", stg: false, reader: false, hv: false } : back); }
+    if (back) { applyCtx(mode === "full" || mode === "welcome" ? { tab: "today", stg: false, reader: false, hv: false } : back); }
     if (mode === "full" || mode === "harvest") { try { localStorage.setItem(TKEY, "1"); localStorage.setItem(KEY, "1"); } catch (e) {} }
     if (mode === "full" || mode === "check") { try { localStorage.setItem("mtj2", "1"); } catch (e) {} }
     if (mode === "full" || mode === "zad") { try { localStorage.setItem(ZKEY, "1"); } catch (e) {} }
@@ -570,7 +584,7 @@
   }
 
   /* ===== التشغيل ===== */
-  var LISTS = { full: ["greet", "today", "map", "mushaf", "test", "how", "settings", "harvest"], harvest: ["harvest"], news: ["news"], weak: ["weakhelp"], zad: ["how"], check: ["check"] };
+  var LISTS = { welcome: ["welcome"], share: ["share"], full: ["greet", "today", "map", "mushaf", "test", "how", "settings", "harvest"], harvest: ["harvest"], news: ["news"], weak: ["weakhelp"], zad: ["how"], check: ["check"] };
   function run(keys, md, isAuto) {
     if (ov && steps.length) return;
     if (isAuto) { try { localStorage.setItem("mflex_note_v1", "1"); } catch (e) {} var fn = $("flexNote"); if (fn) fn.classList.add("hide"); }
@@ -582,7 +596,12 @@
   }
   function startFull(isAuto) {
     if (ov && steps.length) return;
-    var begin = function () { if (isAuto) { try { localStorage.setItem(TKEY, "1"); } catch (e) {} } if (ov) { try { ov.remove(); } catch (e) {} ov = null; D.body.style.overflow = ""; } run(LISTS.full, "full", isAuto); };
+    var begin = function () {
+      /* المستخدم الجديد: كل التنبيهات اللاحقة تُعدّ مقروءة، فلا يرى إلا الترحيب القصير */
+      if (isAuto) { try { [TKEY, KEY, NKEY, ZKEY, UKEY, SKEY, "mtj2", "mzadnew2"].forEach(function (k) { localStorage.setItem(k, "1"); }); } catch (e) {} }
+      if (ov) { try { ov.remove(); } catch (e) {} ov = null; D.body.style.overflow = ""; }
+      run(isAuto ? LISTS.welcome : LISTS.full, isAuto ? "welcome" : "full", isAuto);
+    };
     if (isAuto && needGender()) askGender(begin); else begin();
   }
   /* دليل الصفحة الحالية: يُشرح تبويب الصفحة فقط */
@@ -608,9 +627,11 @@
   function introSeen() { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }
   function zadSeen() { try { return !!localStorage.getItem(ZKEY); } catch (e) { return true; } }
   function updSeen() { try { return !!localStorage.getItem(UKEY); } catch (e) { return true; } }
+  function shareSeen() { try { return !!localStorage.getItem(SKEY); } catch (e) { return true; } }
+  function showShare() { try { localStorage.setItem(SKEY, "1"); } catch (e) {} run(LISTS.share, "share", false); }
   function busy() {
     if (ov) return true;
-    if (D.querySelector(".sf-pl, .zn-ov, .ikbg")) return true;
+    if (D.querySelector(".sf-pl, .zn-ov, .ikbg, .shr, .hmg")) return true;
     if (D.querySelector(".tjg:not(.hide)") || readerOn() || D.querySelector(".mq.on") || D.querySelector(".dwd.on")) return true;
     var ids = ["hvM", "offAsk", "flexNote", "onb"], i;
     for (i = 0; i < ids.length; i++) { var e = $(ids[i]); if (e && !e.classList.contains("hide")) return true; }
@@ -632,6 +653,11 @@
       autoTm = setTimeout(function () { autoTm = 0; if (!ov && !newsSeen() && D.querySelector(".mq.on") && !D.querySelector(".mq-sh.on, .mq-sea.on")) { try { localStorage.setItem(NKEY, "1"); } catch (e) {} run(LISTS.news, "news", false); } }, 1200);
       return;
     }
+    /* المستخدم القديم الذي يفتح «مصحفي» مباشرة يرى شرح المشاركة هناك */
+    if (tourSeen() && !shareSeen() && D.querySelector(".mq.on") && !D.querySelector(".mq-sh.on, .mq-sea.on, #mqAsk, .shr")) {
+      autoTm = setTimeout(function () { autoTm = 0; if (!ov && !shareSeen() && D.querySelector(".mq.on") && !D.querySelector(".mq-sh.on, .mq-sea.on, #mqAsk, .shr")) showShare(); }, 1200);
+      return;
+    }
     if (tjNew()) {
       autoTm = setTimeout(function () { autoTm = 0; if (!ov && tjNew()) { try { localStorage.setItem("mtj2", "1"); } catch (e) {} run(LISTS.check, "check", false); } }, 900);
       return;
@@ -641,6 +667,8 @@
     if (!tourSeen()) {
       if (existing) { try { localStorage.setItem(TKEY, "1"); } catch (e) {} return; }
       autoTm = setTimeout(function () { autoTm = 0; if (!ov && !tourSeen() && !busy()) startFull(true); }, 900);
+    } else if (!shareSeen()) {
+      autoTm = setTimeout(function () { autoTm = 0; if (!ov && !shareSeen() && !busy()) showShare(); }, 900);
     } else if (!introSeen() && hvActive()) {
       autoTm = setTimeout(function () { autoTm = 0; if (!ov && !introSeen() && !busy() && hvActive()) { try { localStorage.setItem(KEY, "1"); } catch (e) {} run(LISTS.harvest, "harvest", true); } }, 900);
     } else if (!updSeen()) {
