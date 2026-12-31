@@ -2180,17 +2180,29 @@ function tjPaint() {
   hookNav(); kahfInit();
   /* عند تغيير «شكل صفحات المصحف» (من الإعدادات أو من هنا) يُعاد رسم الصفحة فورًا */
   D.addEventListener("mpref", function () { if (!built) return; applySet(); if (on) render(cur, true); });
-  /* كلمات الآية برموز المصحف مع صفحة خط كل منها، لصورة المشاركة */
-  function ayahWords(k) {
-    var x = idx(), base = idx0(), out = [], i;
-    for (i = 0; i < QV.W.length; i++) if (x.s[i] + ":" + x.a[i] === k) out.push({ g: QV.W[i], p: pageOfWord(base, i) });
-    return out;
-  }
-  /* كلمات السورة كلها بالترتيب، مع صفحة المصحف (وخطها) ورقم الآية */
+  /* كلمات السورة برموز المصحف، لصور المشاركة. g: الرمز، p: صفحة خطه، pg: صفحة التخطيط، l: سطره، c: سطر موسَّط */
   function surahWords(s) {
-    var x = idx(), base = idx0(), out = [], i;
-    for (i = 0; i < QV.W.length; i++) if (x.s[i] === s) out.push({ g: QV.W[i], p: pageOfWord(base, i), a: x.a[i], m: !!x.m[i] });
+    var x = idx(), base = idx0(), out = [], alt = altLay(), pg = 1;
+    while (pg < 604 && x.s[x.ps[pg]] < s) pg++;
+    for (; pg <= 604 && x.s[x.ps[pg - 1]] <= s; pg++) {
+      var L = rowsOf(QV, pg), id = x.ps[pg - 1], mxw = Math.max.apply(null, L), li;
+      for (li = 0; li < L.length; li++) {
+        var v = L[li]; if (v <= 0) continue;
+        var end = id + v, last = end - 1, center = pg < 3 || (x.m[last] && x.a[last] === QV.SU[x.s[last] - 1] && v <= mxw * 0.6), i;
+        if (alt && pg > 2) LAY2C.forEach(function (c) { if (c[0] === pg && c[1] === li) center = !!c[2]; });
+        for (i = id; i < end; i++) if (x.s[i] === s) out.push({ g: QV.W[i], p: pageOfWord(base, i), pg: pg, l: li, c: !!center, a: x.a[i], m: !!x.m[i] });
+        id = end;
+      }
+    }
     return out;
   }
-  G.Mushafi = { surahWords: surahWords, words: ayahWords, font: font, open: open, close: close, goto: function (p) { build(); go(p); }, openTask: openTask, openWird: openWird, mode: function (m) { if (on) setMode(m); } };
+  function ayahWords(k) { var p = k.split(":"); return surahWords(+p[0]).filter(function (w) { return w.a === +p[1]; }); }
+  /* مظهر المصحف الحالي عند المستخدم: الخلفية والحبر والإطار وألوان طبقات الخط */
+  function look() {
+    var th = THEMES[themeKey()], f = pref().f, cols = th.dark ? TJD : TJL, colors = { 0: th.ink }, r;
+    for (r in PALIDX) PALIDX[r].forEach(function (ix) { colors[ix] = S.c ? cols[r] : th.ink; });
+    if (th.dark) colors[13] = colors[14] = th.ink;
+    return { bg: th.bg, ink: th.ink, hl: th.hl, frame: f === "none" ? "" : (FRAMES[f] || th.acc), colors: colors };
+  }
+  G.Mushafi = { look: look, surahWords: surahWords, words: ayahWords, font: font, open: open, close: close, goto: function (p) { build(); go(p); }, openTask: openTask, openWird: openWird, mode: function (m) { if (on) setMode(m); } };
 })(typeof window !== "undefined" ? window : this);

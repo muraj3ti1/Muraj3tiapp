@@ -1,6 +1,6 @@
 /* مشاركة الآية: نصًّا أو صورةً بتصميم «مراجعتي».
    • النص: من data/share-text.json (الرسم العثماني بترميز يونيكود القياسي، فيُلصق سليمًا في أي تطبيق).
-   • الصورة: تُرسم الآية بخطوط صفحات المصحف نفسها، فتطابق المصحف حرفًا بحرف.
+   • الصورة: بخطوط صفحات المصحف نفسها وبمظهر مصحف المستخدم (الخلفية والإطار وألوان التجويد).
    • داخل تطبيق الأندرويد يلزم إضافتا Share وFilesystem؛ وبدونهما يُنسخ النص وتُعرض رسالة للتحديث. */
 (function (G) {
   "use strict";
@@ -65,149 +65,179 @@
   function box(c, x, y, w, h, r) {
     c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
   }
-  /* words: [{g: رمز الكلمة, p: رقم صفحة خطها}] */
+  /* words: [{g: رمز الكلمة, f: اسم خطها, w?}] — توزيع حرّ على أسطر (للآية الواحدة) */
   function layout(c, words, size, max) {
     var lines = [[]], w = 0, gap = size * .22;
     words.forEach(function (x) {
-      c.font = size + "px QPC" + x.p;
+      c.font = size + "px " + x.f;
       var ww = c.measureText(x.g).width, L = lines[lines.length - 1];
       if (L.length && w + gap + ww > max) { L = []; lines.push(L); w = 0; }
-      w += (L.length ? gap : 0) + ww; L.push({ g: x.g, p: x.p, w: ww }); L.w = w;
+      w += (L.length ? gap : 0) + ww; L.push({ g: x.g, f: x.f, w: ww }); L.w = w;
     });
     return lines;
   }
-  /* تصميم كلاسيكي على طراز المصاحف المذهّبة: ورق عاجي، إطار زمردي بزخرفة ذهبية، ولوحة لاسم السورة */
-  function goldGrad(c, x0, y0, x1, y1) {
-    var g = c.createLinearGradient(x0, y0, x1, y1);
-    [[0, "#8a6420"], [.22, "#e9cd7e"], [.45, "#b08a35"], [.7, "#f4e0a0"], [1, "#8a6420"]].forEach(function (s) { g.addColorStop(s[0], s[1]); });
-    return g;
+  /* أسطر المصحف كما هي (للسورة): نجمع كلمات كل سطر ونختار أكبر حجم يتسع لأطولها */
+  function pageLines(c, words, max) {
+    var lines = [], last = null, size = 72, widest = 0;
+    words.forEach(function (x) {
+      if (x.l !== last) { lines.push([]); last = x.l; lines[lines.length - 1].center = x.c; }
+      c.font = "100px " + x.f;
+      lines[lines.length - 1].push({ g: x.g, f: x.f, w: c.measureText(x.g).width });
+    });
+    lines.forEach(function (L) { var w = -22; L.forEach(function (x) { w += x.w + 22; }); L.w = w; if (w > widest) widest = w; });
+    size = Math.min(size, max * 100 / widest);
+    lines.forEach(function (L) { L.forEach(function (x) { x.w *= size / 100; }); L.w *= size / 100; });
+    return { lines: lines, size: size };
   }
-  function frame(c, x, y, w, h, color, lw) { c.strokeStyle = color; c.lineWidth = lw; c.strokeRect(x, y, w, h); }
-  /* نجمة ثمانية مخطّطة في قلبها زهرة صغيرة */
-  function rosette(c, x, y, r, gold, fill) {
-    var i, a, q;
-    c.beginPath();
-    for (i = 0; i < 16; i++) { a = Math.PI * i / 8; q = i % 2 ? r * .74 : r; c[i ? "lineTo" : "moveTo"](x + q * Math.cos(a), y + q * Math.sin(a)); }
-    c.closePath(); c.fillStyle = fill; c.fill(); c.strokeStyle = gold; c.lineWidth = Math.max(1.5, r * .09); c.stroke();
-    c.fillStyle = gold;
-    for (i = 0; i < 8; i++) { a = Math.PI * i / 4; c.beginPath(); c.ellipse(x + r * .3 * Math.cos(a), y + r * .3 * Math.sin(a), r * .2, r * .085, a, 0, Math.PI * 2); c.fill(); }
-    c.beginPath(); c.arc(x, y, r * .11, 0, Math.PI * 2); c.fillStyle = fill; c.fill();
-  }
-  /* سلسلة متكررة على أحد أضلاع الإطار: نجوم تصلها أوراق */
-  function band(c, x0, y0, x1, y1, gold) {
-    var len = Math.abs(x1 - x0) + Math.abs(y1 - y0), n = Math.round(len / 62), a = Math.atan2(y1 - y0, x1 - x0), i;
-    c.save(); c.translate(x0, y0); c.rotate(a);
-    var step = len / n;
+
+  /* ===== ألوان الخط: لوحة الرسم لا تدعم font-palette، فنبدّل ألوان لوحة الخط نفسها (جدول CPAL) ===== */
+  var tinted = {};
+  function inflate(u8) { return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
+  function recolor(buf, colors) {
+    var v = new DataView(buf), n = v.getUint16(12), t = [], i, cp;
     for (i = 0; i < n; i++) {
-      var m = step * (i + .5);
-      c.strokeStyle = gold; c.lineWidth = 1.6;
-      c.beginPath(); c.moveTo(step * i, 0); c.quadraticCurveTo(m, -22, step * (i + 1), 0); c.quadraticCurveTo(m, 22, step * i, 0); c.stroke();
-      rosette(c, m, 0, 11, gold, "#0f3d32");
-      if (i) { c.fillStyle = gold; c.beginPath(); c.arc(step * i, 0, 3.5, 0, Math.PI * 2); c.fill(); }
+      var o = 44 + i * 20, e = { dir: o, off: v.getUint32(o + 4), len: v.getUint32(o + 8), orig: v.getUint32(o + 12) };
+      e.data = new Uint8Array(buf, e.off, e.len); t.push(e);
+      if (v.getUint32(o) === 0x4350414c) cp = e;   /* 'CPAL' */
     }
-    c.restore();
+    return (cp.len < cp.orig ? inflate(cp.data) : Promise.resolve(new Uint8Array(cp.data))).then(function (d) {
+      var p = new DataView(d.buffer), base = p.getUint32(8) + p.getUint16(12) * 4, size = p.getUint16(2), k;
+      for (k in colors) if (+k < size) {
+        var h = colors[k], at = base + (+k) * 4;
+        d[at] = parseInt(h.slice(5, 7), 16); d[at + 1] = parseInt(h.slice(3, 5), 16); d[at + 2] = parseInt(h.slice(1, 3), 16); d[at + 3] = 255;
+      }
+      cp.data = d; cp.len = d.length;
+      var pos = 44 + n * 20, order = t.slice().sort(function (a, b) { return a.off - b.off; });
+      order.forEach(function (e) { e.at = pos; pos += (e.len + 3) & ~3; });
+      var out = new Uint8Array(pos), ov2 = new DataView(out.buffer);
+      out.set(new Uint8Array(buf, 0, 44 + n * 20));
+      order.forEach(function (e) { out.set(e.data, e.at); ov2.setUint32(e.dir + 4, e.at); ov2.setUint32(e.dir + 8, e.len); });
+      ov2.setUint32(8, pos); for (i = 24; i < 44; i += 4) ov2.setUint32(i, 0);
+      return out.buffer;
+    });
   }
-  function cartouche(c, cx, cy, w, h) {
-    var l = cx - w / 2, r = cx + w / 2, t = cy - h / 2, b = cy + h / 2, k = h * .55;
-    c.beginPath(); c.moveTo(l + k, t); c.lineTo(r - k, t);
-    c.quadraticCurveTo(r - k * .85, cy - h * .18, r, cy); c.quadraticCurveTo(r - k * .85, cy + h * .18, r - k, b);
-    c.lineTo(l + k, b); c.quadraticCurveTo(l + k * .85, cy + h * .18, l, cy); c.quadraticCurveTo(l + k * .85, cy - h * .18, l + k, t); c.closePath();
+  /* خط صفحة بألوان المظهر. marker: أرقام الآيات تبقى حدودها سوداء كما في «مصحفي» */
+  function tintFont(page, look, marker) {
+    var colors = {}, k;
+    for (k in look.colors) colors[k] = look.colors[k];
+    if (marker) { colors[0] = "#000000"; delete colors[13]; delete colors[14]; }
+    var sig = page + "|" + Object.keys(colors).map(function (i) { return i + colors[i]; }).join("");
+    if (tinted[sig]) return tinted[sig];
+    var name = "SHR" + Object.keys(tinted).length;
+    tinted[sig] = fetch("fonts/p" + ("00" + page).slice(-3) + ".woff").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .then(function (b) { return recolor(b, colors); })
+      .then(function (b) { return new FontFace(name, b).load(); })
+      .then(function (f) { D.fonts.add(f); return name; });
+    tinted[sig].catch(function () { delete tinted[sig]; });
+    return tinted[sig];
   }
-  /* foot: السطر تحت الفاصل. bsm: كلمات البسملة في أول صورة من السورة */
-  function draw(words, surah, s, foot, logo, hasName, bsm) {
-    var W = 1080, MAX = 750, c = D.createElement("canvas").getContext("2d"), size = 92, lines, lh;
-    for (;;) {
-      lines = layout(c, words, size, MAX); lh = size * 1.9;
-      if (lines.length * lh <= 780 || size <= 46) break;
-      size -= 4;
+
+  /* ===== شريط اسم السورة: زخرفة «مصحفي» نفسها (surah-bar.css) بلون إطار المستخدم ===== */
+  var cap = null;
+  function loadCap() {
+    if (cap) return cap;
+    cap = fetch("surah-bar.css?v=1").then(function (r) { return r.text(); }).then(function (css) {
+      var u = css.match(/--sb-cap:url\("([^"]+)"\)/)[1];
+      return img(u.replace("%3Csvg%20", "%3Csvg%20width%3D%27720%27%20height%3D%27480%27%20"));
+    }).catch(function () { cap = null; return null; });
+    return cap;
+  }
+  function banner(c, x, y, w, h, look, orn, s, surah, hasName) {
+    var g = c.createLinearGradient(x, 0, x + w, 0), clear = "rgba(128,128,128,0)";
+    g.addColorStop(.06, clear); g.addColorStop(.5, look.hl); g.addColorStop(.94, clear);
+    c.fillStyle = g; c.fillRect(x, y, w, h);
+    if (look.frame) {
+      c.fillStyle = look.frame;
+      [[.021, .0625], [.125, .146], [.854, .875], [.9375, .979]].forEach(function (p) { c.fillRect(x, y + h * p[0], w, Math.max(1.5, h * (p[1] - p[0]))); });
+      if (orn) {
+        var cw = h * 1.5, t = D.createElement("canvas"), tc;
+        t.width = Math.round(cw); t.height = Math.round(h); tc = t.getContext("2d");
+        tc.drawImage(orn, 0, 0, t.width, t.height); tc.globalCompositeOperation = "source-in"; tc.fillStyle = look.frame; tc.fillRect(0, 0, t.width, t.height);
+        c.drawImage(t, x, y); c.save(); c.translate(x + w, y); c.scale(-1, 1); c.drawImage(t, 0, 0); c.restore();
+      }
     }
-    var bs = Math.min(size, 70), head = bsm ? layout(c, bsm, bs, MAX)[0] : null, hh = head ? bs * 2.1 : 0;
-    var body = lines.length * lh + hh, area = Math.max(520, body + 90), Ht = Math.round(area + 650), cv = c.canvas, i, x, y;
-    cv.width = W; cv.height = Ht;
-    var gold = goldGrad(c, 0, 0, W, Ht);
-    /* الأرضية الزمردية */
-    c.fillStyle = "#0f3d32"; c.fillRect(0, 0, W, Ht);
-    frame(c, 14, 14, W - 28, Ht - 28, gold, 5); frame(c, 26, 26, W - 52, Ht - 52, gold, 1.5);
-    band(c, 90, 62, W - 90, 62, gold); band(c, W - 90, Ht - 62, 90, Ht - 62, gold);
-    band(c, W - 62, 90, W - 62, Ht - 90, gold); band(c, 62, Ht - 90, 62, 90, gold);
-    [[62, 62], [W - 62, 62], [62, Ht - 62], [W - 62, Ht - 62]].forEach(function (p) { rosette(c, p[0], p[1], 36, gold, "#5e1524"); });
-    /* صفحة الورق العاجي */
-    var px = 102, pw = W - 204, ph = Ht - 204;
-    var paper = c.createRadialGradient(W / 2, Ht / 2, 80, W / 2, Ht / 2, Ht * .62);
-    paper.addColorStop(0, "#fdf8e9"); paper.addColorStop(.7, "#f7edd3"); paper.addColorStop(1, "#ead9ae");
-    c.fillStyle = paper; c.fillRect(px, px, pw, ph);
-    /* حبيبات الورق (موزّعة بانتظام ثابت، فلا تتغير الصورة بين مرة وأخرى) */
-    c.fillStyle = "rgba(120,88,30,.09)";
-    for (i = 0; i < 2600; i++) { x = px + (i * 7919 % 9973) / 9973 * pw; y = px + (i * 6007 % 9941) / 9941 * ph; c.fillRect(x, y, 2, 2); }
-    frame(c, px, px, pw, ph, gold, 6); frame(c, px + 13, px + 13, pw - 26, ph - 26, "#5e1524", 2); frame(c, px + 21, px + 21, pw - 42, ph - 42, gold, 2);
-    [[px + 21, px + 21], [px + pw - 21, px + 21], [px + 21, px + ph - 21], [px + pw - 21, px + ph - 21]].forEach(function (p) { rosette(c, p[0], p[1], 19, gold, "#0f3d32"); });
-    /* لوحة اسم السورة */
-    var cy = 232;
-    c.fillStyle = gold; c.fillRect(px + 30, cy - 1, pw - 60, 2);
-    cartouche(c, W / 2, cy, 600, 134); c.fillStyle = "#0f3d32"; c.fill(); c.strokeStyle = gold; c.lineWidth = 5; c.stroke();
-    cartouche(c, W / 2, cy, 564, 110); c.lineWidth = 1.5; c.stroke();
-    rosette(c, W / 2 - 340, cy, 30, gold, "#5e1524"); rosette(c, W / 2 + 340, cy, 30, gold, "#5e1524");
-    c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#f6e3a8";
+    c.fillStyle = look.ink; c.textAlign = "center";
     if (hasName) {
-      /* يُوسَّط الاسم ويُكبَّر بحسب حدود رسمه الفعلية، لأن خطه لا يتوسّط سطره */
+      /* يُوسَّط الاسم بحسب حدود رسمه الفعلية */
       var name = String.fromCharCode(0xE000 + s), m, k;
       c.direction = "ltr"; c.textBaseline = "alphabetic"; c.font = "200px mqSurah"; m = c.measureText(name);
-      k = Math.min(400 / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight), 82 / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent));
+      k = Math.min(w * .4 / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight), h * .6 / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent));
       c.font = (200 * k).toFixed(1) + "px mqSurah"; m = c.measureText(name);
-      c.fillText(name, W / 2 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
-      c.textBaseline = "middle";
+      c.fillText(name, x + w / 2 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, y + h / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+    } else { c.direction = "rtl"; c.textBaseline = "middle"; c.font = "700 " + Math.round(h * .38) + "px Amiri, serif"; c.fillText("سورة " + surah, x + w / 2, y + h / 2); }
+  }
+
+  /* o: {s, surah, page, note, exact, bsm} */
+  function draw(words, look, o, logo, orn, hasName) {
+    var W = 1080, MAX = 960, c = D.createElement("canvas").getContext("2d"), size = 72, lines, lh, p;
+    if (o.exact) { p = pageLines(c, words, MAX); lines = p.lines; size = p.size; }
+    else for (;;) {
+      lines = layout(c, words, size, MAX - 80);
+      if (lines.length * size * 1.9 <= 900 || size <= 44) break;
+      size -= 4;
     }
-    else { c.direction = "rtl"; c.font = "700 54px Amiri, 'Noto Naskh Arabic', serif"; c.fillText("سورة " + surah, W / 2, cy); }
-    /* الآية: كلمة كلمة من اليمين */
-    c.direction = "rtl"; c.textAlign = "right"; c.fillStyle = "#17120a";
-    var top = 325, y0 = top + (area - body) / 2;
-    function line(L, sz, yy) {
-      var xr = (W + L.w) / 2;
-      L.forEach(function (wd) { c.font = sz + "px QPC" + wd.p; c.fillText(wd.g, xr, yy); xr -= wd.w + sz * .22; });
+    lh = size * 1.95;
+    var head = o.bsm ? layout(c, o.bsm, size, MAX)[0] : null, hh = head ? lh : 0, body = lines.length * lh + hh;
+    var Ht = Math.round(220 + Math.max(body, 260) + 300), cv = c.canvas, y0 = 220 + (Math.max(body, 260) - body) / 2;
+    cv.width = W; cv.height = Ht;
+    c.fillStyle = look.bg; c.fillRect(0, 0, W, Ht);
+    banner(c, 30, 36, W - 60, 150, look, orn, o.s, o.surah, hasName);
+    c.direction = "rtl"; c.textAlign = "right"; c.textBaseline = "middle"; c.fillStyle = look.ink;
+    function line(L, yy, justify) {
+      var gap = size * .22, total = L.w;
+      if (justify && L.length > 1) { gap += (MAX - L.w) / (L.length - 1); total = MAX; }
+      var xr = (W + total) / 2;
+      L.forEach(function (wd) { c.font = size.toFixed(2) + "px " + wd.f; c.fillText(wd.g, xr, yy); xr -= wd.w + gap; });
     }
-    if (head) line(head, bs, y0 + hh / 2);
-    lines.forEach(function (L, n) { line(L, size, y0 + hh + lh * n + lh / 2); });
-    /* فاصل، ثم موضع الآية */
-    var fy = top + area + 30;
-    c.fillStyle = gold; c.fillRect(W / 2 - 300, fy, 260, 2); c.fillRect(W / 2 + 40, fy, 260, 2);
-    rosette(c, W / 2, fy, 24, gold, "#0f3d32");
-    c.textAlign = "center"; c.direction = "rtl";
-    c.fillStyle = "#5e1524"; c.font = "700 36px Amiri, 'Noto Naskh Arabic', serif"; c.fillText(foot, W / 2, fy + 62);
-    /* توقيع التطبيق */
-    var ly = fy + 140;
-    c.font = "700 38px Amiri, 'Noto Naskh Arabic', serif";
-    var tw = c.measureText("مراجعتي").width, lw = logo ? 62 : 0, sx = W / 2 + (tw + lw + (logo ? 16 : 0)) / 2;
-    if (logo) { c.save(); box(c, sx - lw, ly - 31, lw, lw, 14); c.clip(); c.drawImage(logo, sx - lw, ly - 31, lw, lw); c.restore(); }
-    c.textAlign = "right"; c.fillStyle = "#0f3d32"; c.fillText("مراجعتي", sx - lw - (logo ? 16 : 0), ly);
+    if (head) line(head, y0 + lh / 2);
+    lines.forEach(function (L, n) { line(L, y0 + hh + lh * n + lh / 2, o.exact && !L.center); });
+    /* رقم صفحة المصحف داخل إطار صغير */
+    var fy = Ht - 220, col = look.frame || look.ink;
+    c.strokeStyle = col; c.lineWidth = 2.5;
+    box(c, W / 2 - 66, fy - 28, 132, 56, 28); c.stroke(); box(c, W / 2 - 57, fy - 21, 114, 42, 21); c.lineWidth = 1; c.stroke();
+    c.fillStyle = col; [-86, 86].forEach(function (dx) { c.save(); c.translate(W / 2 + dx, fy); c.rotate(Math.PI / 4); c.fillRect(-6, -6, 12, 12); c.restore(); });
+    c.fillStyle = look.ink; c.textAlign = "center"; c.direction = "rtl"; c.font = "700 30px Amiri, serif"; c.fillText(AR(o.page), W / 2, fy);
+    if (o.note) { c.globalAlpha = .75; c.font = "400 26px Amiri, serif"; c.fillText(o.note, W / 2, fy + 58); c.globalAlpha = 1; }
+    /* اسم التطبيق */
+    var ly = Ht - 78;
+    c.fillStyle = col; c.fillRect(W / 2 - 200, ly - 50, 400, 1.5);
+    c.font = "700 44px Amiri, serif";
+    var tw = c.measureText("مراجعتي").width, lw = logo ? 64 : 0, sx = W / 2 + (tw + (logo ? lw + 16 : 0)) / 2;
+    if (logo) { c.save(); box(c, sx - lw, ly - 32, lw, lw, 14); c.clip(); c.drawImage(logo, sx - lw, ly - 32, lw, lw); c.restore(); }
+    c.textAlign = "right"; c.fillStyle = look.ink; c.fillText("مراجعتي", sx - lw - (logo ? 16 : 0), ly);
     return cv;
   }
-  function render(words, surah, s, foot, bsm) {
-    var pages = [];
-    words.concat(bsm || []).forEach(function (w) { if (pages.indexOf(w.p) < 0) pages.push(w.p); });
-    var fonts = Promise.all(pages.map(function (p) {
-      return new Promise(function (ok, no) { G.Mushafi.font(p, function (good) { if (good) ok(); else no(new Error("font")); }); });
-    }));
-    /* خط أسماء السور نفسه المستعمل في «مصحفي»، وخط Amiri للسطور السفلية */
+
+  function render(words, o) {
+    var look = G.Mushafi.look(), all = words.concat(o.bsm || []), jobs = {}, canTint = typeof DecompressionStream === "function";
+    /* المتصفحات القديمة لا تستطيع تلوين الخط: نرسم بألوانه الأصلية على ورق فاتح كي يبقى مقروءًا */
+    if (!canTint) { look.bg = "#f6edd6"; look.ink = "#2b2417"; }
+    all.forEach(function (w) {
+      var key = w.p + (w.m ? "n" : "");
+      if (!jobs[key]) jobs[key] = canTint ? tintFont(w.p, look, w.m) : new Promise(function (ok, no) { G.Mushafi.font(w.p, function (good) { if (good) ok("QPC" + w.p); else no(new Error("font")); }); });
+    });
     var named = new FontFace("mqSurah", "url(fonts/surah-hanadi.woff)").load().then(function (f) { D.fonts.add(f); return true; }, function () { return false; });
-    var extra = D.fonts.load("700 40px Amiri", "مراجعتي سورة الآية").catch(function () {});
-    return Promise.all([img("img/icon-192.png"), fonts, extra, named]).then(function (r) {
-      return new Promise(function (ok, no) { draw(words, surah, s, foot, r[0], r[3], bsm).toBlob(function (b) { if (b) ok(b); else no(new Error("blob")); }, "image/png"); });
+    var extra = D.fonts.load("700 40px Amiri", "مراجعتي سورة من").catch(function () {});
+    var keys = Object.keys(jobs);
+    return Promise.all([img("img/icon-192.png"), loadCap(), named, extra].concat(keys.map(function (k) { return jobs[k]; }))).then(function (r) {
+      var fam = {}; keys.forEach(function (k, i) { fam[k] = r[4 + i]; });
+      all.forEach(function (w) { w.f = fam[w.p + (w.m ? "n" : "")]; });
+      return new Promise(function (ok, no) { draw(words, look, o, r[0], r[1], r[2]).toBlob(function (b) { if (b) ok(b); else no(new Error("blob")); }, "image/png"); });
     });
   }
   function makeImage(key, surah) {
-    var p = key.split(":");
-    return render(G.Mushafi.words(key), surah, +p[0], "سورة " + surah + "  ·  الآية " + AR(p[1]));
+    var words = G.Mushafi.words(key);
+    return render(words, { s: +key.split(":")[0], surah: surah, page: words[0].pg });
   }
   /* السورة: صورة لكل صفحة من صفحات المصحف التي تقع فيها (والقصيرة صورة واحدة) */
   function surahParts(s) {
     var parts = [], last = null;
-    G.Mushafi.surahWords(s).forEach(function (w) { if (!last || last[0].p !== w.p) parts.push(last = []); last.push(w); });
+    G.Mushafi.surahWords(s).forEach(function (w) { if (!last || last[0].pg !== w.pg) parts.push(last = []); last.push(w); });
     return parts;
   }
   function makePart(s, surah, parts, i) {
-    var n = parts.length, part = parts[i], bsm = i === 0 && s !== 1 && s !== 9 ? G.Mushafi.words("1:1").slice(0, -1) : null;
-    var foot = n === 1 ? "سورة " + surah + " كاملة" : "الآيات " + AR(part[0].a) + " – " + AR(part[part.length - 1].a) + "  ·  " + AR(i + 1) + " من " + AR(n);
-    return render(part, surah, s, foot, bsm);
+    var n = parts.length, bsm = i === 0 && s !== 1 && s !== 9 ? G.Mushafi.words("1:1").slice(0, -1) : null;
+    return render(parts[i], { s: s, surah: surah, page: parts[i][0].pg, exact: true, bsm: bsm, note: n > 1 ? AR(i + 1) + " من " + AR(n) : "" });
   }
 
   /* ===== الواجهة ===== */
