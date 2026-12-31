@@ -225,10 +225,10 @@
     S.mushaf.splice.apply(S.mushaf, [S.mushaf.length - 1, 0].concat(S.check.map(function (x) { return Object.assign({}, x); })));
 
     /* مشاركة الآية: تدخل في دليل «مصحفي» (زر ؟)، وتُعرض مرة واحدة على المستخدم القديم */
-    var shareStep = st("mush", "📤 مشاركة الآية: " + GN("اضغط", "اضغطي") + " مطولًا على أي آية، ثم " + GN("اختر", "اختاري") + " «مشاركة الآية»، لترسلها نصًّا أو صورة جميلة باسم «مراجعتي».",
+    var shareStep = st("mush", "📤 مشاركة الآية: " + GN("اضغط", "اضغطي") + " مطولًا على أي آية، ثم " + GN("اختر", "اختاري") + " «مشاركة الآية»، لترسلها أو ترسل السورة كاملة، نصًّا أو صورة جميلة باسم «مراجعتي».",
       "Share an ayah: press and hold any ayah, then tap “مشاركة الآية” to send it as text or as a Murajaati image.", { ctx: { reader: true, stg: false }, sel: "#mqBd", wait: 500 });
     S.mushaf.splice(S.mushaf.length - 1, 0, shareStep);
-    S.share = [st("main", "✨ جديد! " + GN("اضغط", "اضغطي") + " مطولًا على أي آية في «مصحفي»، ثم " + GN("اختر", "اختاري") + " «مشاركة الآية»، لترسلها نصًّا أو صورة جميلة باسم «مراجعتي».",
+    S.share = [st("main", "✨ جديد! " + GN("اضغط", "اضغطي") + " مطولًا على أي آية في «مصحفي»، ثم " + GN("اختر", "اختاري") + " «مشاركة الآية»، لترسلها أو ترسل السورة كاملة، نصًّا أو صورة جميلة باسم «مراجعتي».",
       "New! Press and hold any ayah in Mushaf, then tap “مشاركة الآية” to share it as text or as an image.", { sel: 'nav button[data-t="qurani"]' })];
 
     /* الترحيب القصير للمستخدم الجديد: خطوتان فقط */

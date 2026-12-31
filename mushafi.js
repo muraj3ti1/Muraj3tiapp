@@ -2186,5 +2186,11 @@ function tjPaint() {
     for (i = 0; i < QV.W.length; i++) if (x.s[i] + ":" + x.a[i] === k) out.push({ g: QV.W[i], p: pageOfWord(base, i) });
     return out;
   }
-  G.Mushafi = { words: ayahWords, font: font, open: open, close: close, goto: function (p) { build(); go(p); }, openTask: openTask, openWird: openWird, mode: function (m) { if (on) setMode(m); } };
+  /* كلمات السورة كلها بالترتيب، مع صفحة المصحف (وخطها) ورقم الآية */
+  function surahWords(s) {
+    var x = idx(), base = idx0(), out = [], i;
+    for (i = 0; i < QV.W.length; i++) if (x.s[i] === s) out.push({ g: QV.W[i], p: pageOfWord(base, i), a: x.a[i], m: !!x.m[i] });
+    return out;
+  }
+  G.Mushafi = { surahWords: surahWords, words: ayahWords, font: font, open: open, close: close, goto: function (p) { build(); go(p); }, openTask: openTask, openWird: openWird, mode: function (m) { if (on) setMode(m); } };
 })(typeof window !== "undefined" ? window : this);
