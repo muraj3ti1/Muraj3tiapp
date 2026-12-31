@@ -45,7 +45,7 @@
     var a = h.indexOf("<script>window.QV4="), b = h.indexOf("<\/script>", a);
     if (a < 0 || b < 0) throw 0;
     return script("", h.slice(a + 8, b));
-  }).then(function () { return script("mushafi.js?v=71"); }).then(function () { return script("share.js?v=5"); }).then(function () {
+  }).then(function () { return script("mushafi.js?v=72"); }).then(function () { return script("share.js?v=5"); }).then(function () {
     var look = JSON.stringify(o.look);
     window.Mushafi.look = function () { return JSON.parse(look); };
     function show() { st.innerHTML = ""; window.AyahShare.open(o.k, String(o.n || ""), { image: true, whole: !!o.w }); }

@@ -1406,13 +1406,21 @@
   });
 
   /* مشغّل آية مستقل يستعمله «مصحفي» بقرّاء «اختباري» أنفسهم */
-  var PA = null, PB = null, PT = 0, PIV = 0;
+  var PA = null, PB = null, PT = 0, PIV = 0, PAUSED = false;
   var QUIET = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
   function mkAu() { var x = new Audio(); x.preload = "auto"; x.setAttribute("playsinline", ""); return x; }
-  function ayStop() { PT++; clearInterval(PIV); [PA, PB].forEach(function (x) { if (x) { x.onended = x.onerror = x.onloadedmetadata = null; x.pause(); x.muted = false; } }); }
+  function ayStop() { PT++; PAUSED = false; clearInterval(PIV); [PA, PB].forEach(function (x) { if (x) { x.onended = x.onerror = x.onloadedmetadata = null; x.pause(); x.muted = false; } }); }
   /* تلاوة متواصلة من الآية (s,a): مشغّلان، أحدهما يتلو والآخر يحمّل المقطع التالي مسبقًا. one = آية واحدة فقط */
-  function ayPlay(id, s, a, count, one, onAyah, done, only) {
+  /* إيقاف مؤقت واستئناف من الموضع نفسه */
+  function ayPause(on) {
+    if (!PA) return;
+    PAUSED = !!on;
+    if (on) PA.pause(); else { var p = PA.play(); if (p && p.catch) p.catch(function () {}); }
+  }
+  /* opt (اختياري): to = آخر آية {s,a}؛ times = عدد مرات تلاوة النطاق (٠ = بلا توقف)؛ onRound(n) عند بدء كل مرة */
+  function ayPlay(id, s, a, count, one, onAyah, done, only, opt) {
     ayStop();
+    var to = opt && opt.to, times = opt && opt.times !== undefined ? opt.times : 1, round = 1;
     var R = recOf(id), tok = PT, sura = R.kind === "sura", TM = null;
     if (!PA) { PA = mkAu(); PB = mkAu(); }
     function fin(ok) { if (tok !== PT) return; ayStop(); if (done) done(ok); }
@@ -1423,16 +1431,23 @@
     function after(g) {
       if (one) return null;
       if (g.b) return seg(g.s, 1);
+      if (to && (g.s > to.s || (g.s === to.s && (sura || g.a >= to.a)))) return again();
       if (!sura && g.a < count(g.s)) return seg(g.s, g.a + 1);
-      return !only && g.s < 114 && !lacks(R, g.s + 1) ? open(g.s + 1) : null;   /* only = تتوقف بنهاية السورة */
+      return !only && g.s < 114 && !lacks(R, g.s + 1) ? open(g.s + 1) : (to ? again() : null);   /* only = تتوقف بنهاية السورة */
+    }
+    /* أول النطاق من جديد إن بقي تكرار */
+    function again() {
+      if (times && round >= times) return null;
+      var g = a === 1 ? open(s) : seg(s, a); g.r = 1; return g;
     }
     function run(g) {
-      var last = -1, still = 0, shown = 0, at = g.a, end = 0, ready = !sura, nx = after(g);
+      var last = -1, still = 0, shown = 0, at = g.a, end = 0, stop = 0, ready = !sura, nx = after(g);
       function show(n) { if (n !== shown) { shown = n; onAyah(g.s, n); } }
       function next() {
         if (tok !== PT) return;
         clearInterval(PIV); PA.onended = PA.onerror = PA.onloadedmetadata = null; PA.pause();
         if (!nx) return fin(true);
+        if (nx.r && opt.onRound) opt.onRound(++round); else if (nx.r) round++;
         var x = PA; PA = PB; PB = x; run(nx);
       }
       PA.muted = sura && (g.a > 1 || one);
@@ -1443,9 +1458,11 @@
       show(g.a);
       if (nx && nx.url !== g.url) { PB.src = nx.url; PB.load(); }
       PIV = setInterval(function () {
+        if (PAUSED) return;
         if (PA.currentTime === last) { if (++still > 200) return fin(false); } else { still = 0; last = PA.currentTime; }
         if (!sura || !ready || PA.seeking) return;
         if (one) { if (PA.currentTime >= end - .02) fin(true); return; }
+        if (stop && PA.currentTime >= stop - .02) { next(); return; }   /* نهاية النطاق داخل ملف السورة */
         while (at < count(g.s) && TM[at] !== undefined && PA.currentTime >= TM[at]) at++;
         show(at);
       }, 100);
@@ -1453,6 +1470,7 @@
         if (tok !== PT) return;
         TM = tm[g.s]; if (!TM) return fin(false);
         var st = TM[g.a - 1]; end = TM[g.a];
+        if (to && g.s === to.s && to.a < count(g.s)) { stop = TM[to.a]; var te = tm._e && tm._e[g.s + ":" + to.a]; if (te > TM[to.a - 1]) stop = te; }
         if (tm._e && tm._e[g.s + ":" + g.a] > st) end = tm._e[g.s + ":" + g.a];
         function seek() { PA.onloadedmetadata = null; if (g.a > 1 || one) PA.currentTime = st; PA.muted = false; ready = true; }
         if (PA.readyState >= 1) seek(); else PA.onloadedmetadata = seek;
@@ -1462,7 +1480,7 @@
     PB.src = QUIET; var q = PB.play(); if (q && q.catch) q.catch(function () {});
     run(a === 1 && !one ? open(s) : seg(s, a));
   }
-  G.IkAudio = { play: ayPlay, stop: ayStop, list: function () { return RECS.map(function (r) { return { id: r.id, name: r.name, img: r.img, tm: r.tm, no: r.no }; }); },
+  G.IkAudio = { play: ayPlay, stop: ayStop, pause: ayPause, list: function () { return RECS.map(function (r) { return { id: r.id, name: r.name, img: r.img, tm: r.tm, no: r.no }; }); },
     /* روابط ملفات سورة (للتنزيل). قارئ الآيات: البسملة ثم كل آية */
     files: function (id, s, n) { var R = recOf(id), a, out = []; if (R.kind === "sura") return [R.url(s)]; if (s !== 1 && s !== 9) out.push(R.base + "001001.mp3"); for (a = 1; a <= n; a++) out.push(R.base + pad3(s) + pad3(a) + ".mp3"); return out; } };
 
