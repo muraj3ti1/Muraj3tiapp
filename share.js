@@ -1,7 +1,8 @@
 /* مشاركة الآية: نصًّا أو صورةً بتصميم «مراجعتي».
    • النص: من data/share-text.json (الرسم العثماني بترميز يونيكود القياسي، فيُلصق سليمًا في أي تطبيق).
    • الصورة: بخطوط صفحات المصحف نفسها وبمظهر مصحف المستخدم (الخلفية والإطار وألوان التجويد).
-   • داخل تطبيق الأندرويد يلزم إضافتا Share وFilesystem؛ وبدونهما يُنسخ النص وتُعرض رسالة للتحديث. */
+   • داخل تطبيق الأندرويد: إن لم تكن إضافتا Share وFilesystem في النسخة المثبّتة، تُفتح share.html
+     في متصفح الهاتف (إضافة Browser الموجودة) ومنها تُشارك الصورة أو تُحفظ، فلا يلزم APK جديد. */
 (function (G) {
   "use strict";
   var urls = [], D = document, EN = G.LANG === "en", LINK = "https://muraj3ti1.github.io/Muraj3tiapp/", TEXT = null, ov = null, job = 0;
@@ -44,6 +45,12 @@
     var fallback = function () { return copy(t).then(function (ok) { say(ok ? H("نُسخ النص، الصقه حيث تشاء", "Copied. Paste it anywhere") : H("تعذّر النسخ على هذا الجهاز", "Couldn't copy on this device")); }); };
     if (!p) return fallback();
     return p.catch(function (e) { if (!cancelled(e)) return fallback(); });
+  }
+  /* رابط صفحة المشاركة الخارجية لهذه الآية بمظهر مصحف المستخدم */
+  function pageURL(k, surah, whole) {
+    var set = {};
+    try { set = JSON.parse(localStorage.getItem("mshf_set") || "{}") || {}; } catch (e) {}
+    return LINK + "share.html#" + encodeURIComponent(JSON.stringify({ k: k, n: surah, w: whole ? 1 : 0, y: set.y ? 1 : 0, en: EN ? 1 : 0, look: G.Mushafi.look() }));
   }
   /* list: [{blob, file, name}] */
   function shareImages(list) {
@@ -261,7 +268,7 @@
   }
   function drop() { urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = []; }
   function key(e) { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); } }
-  function open(k, surah) {
+  function open(k, surah, opt) {
     close();
     if (!D.getElementById("shrCss")) { var st = el("style"); st.id = "shrCss"; st.textContent = CSS; D.head.appendChild(st); }
     ov = el("div", "shr nt"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", H("مشاركة", "Share"));
@@ -297,6 +304,13 @@
       }).catch(function () { if (my === job) { say(H("تعذّر تحميل النص، تحقق من الاتصال", "Couldn't load the text. Check your connection")); back(); } });
     }
     function asImage() {
+      var B = plug("Browser");
+      if (native() && B && !(plug("Share") && plug("Filesystem"))) {
+        var failed = function () { say(H("تعذّر فتح صفحة المشاركة، تحقق من الاتصال", "Couldn't open the sharing page. Check your connection")); };
+        say(H("تُفتح صفحة المشاركة، ومنها تشارك الصورة أو تحفظها.", "Opening the sharing page, where you can share or save the image."));
+        try { Promise.resolve(B.open({ url: pageURL(k, surah, whole) })).catch(failed); } catch (e) { failed(); }
+        return;
+      }
       var parts = whole ? surahParts(sn) : null, n = whole ? parts.length : 1;
       if (n === 1) return generate(parts, n);
       job++; say(""); body.innerHTML = "";
@@ -340,6 +354,7 @@
     }
     loadText().catch(function () {});
     menu();
+    if (opt && opt.image) { whole = !!opt.whole; menu(); asImage(); }
   }
 
   G.AyahShare = { open: open, close: close, _t: { make: makeImage, part: makePart, parts: surahParts, message: function (k, s) { return loadText().then(function () { return message(k, s); }); } } };
