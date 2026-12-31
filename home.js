@@ -79,4 +79,5 @@
   var hb = D.getElementById("homeBtn");
   if (hb) hb.addEventListener("click", function () { paint(last); });
   try { G.introGo(G.iSi || 0, 1, 1); } catch (e) { paint(null); }
+  G.MHomeReady = true; D.documentElement.classList.add("hm-ready");
 })(window);

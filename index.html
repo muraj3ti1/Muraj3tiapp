@@ -420,6 +420,8 @@ html[data-ml="loose"] .mushaf-text .qline{height:2.3em}
 <style>:root{color-scheme:light}:root[data-theme="light"]{color-scheme:only light}</style>
 <style>#tjGuide{z-index:150}.mq .mq-sh .card{background:var(--card);color:var(--ink);margin:10px 0;line-height:1.9}</style>
 <link rel="stylesheet" href="surah-bar.css?v=1">
+<style>/* قبل أن يكتمل تصميم الرئيسية: خلفية داكنة فقط، فلا يظهر الشكل القديم */
+html:not(.hm-ready) #intro{background:#050f2c!important}html:not(.hm-ready) #intro>*{visibility:hidden}#t-qurani{display:none!important}</style>
 </head>
 <body>
 <section id="intro">
@@ -911,7 +913,7 @@ $("editBtn").onclick=function(){editing=true;$("cancelSetup").classList.remove("
  show()};
 $("cancelSetup").onclick=function(){editing=false;show()};
 $("resetBtn").onclick=function(){if(confirm("هل تريد مسح كل بياناتك؟")){try{localStorage.removeItem("muraja3a1")}catch(e){}S=null;editing=false;$("cancelSetup").classList.add("hide");show()}};
-document.querySelector("nav").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;tab=b.dataset.t;
+document.querySelector("nav").addEventListener("click",function(e){var b=e.target.closest("button");if(!b||b.dataset.t==="qurani")return;tab=b.dataset.t;
  [].forEach.call(document.querySelectorAll("nav button"),function(x){x.setAttribute("aria-selected",x===b)});
  ["today","map","week","qurani","how","test"].forEach(function(t){$("t-"+t).classList.toggle("hide",t!==tab)});if(tab==="qurani")tjEnsureLoaded();if(tab==="map")renderMap();if(window.Ikhtibar){if(tab==="test")Ikhtibar.open();else Ikhtibar.leave()}});
 $("themeBtn").onclick=function(){var r=document.documentElement,d=r.dataset.theme==="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);r.dataset.theme=d?"light":"dark"};
@@ -1906,6 +1908,7 @@ window.MPROF={
 /* ===== التحديث دون إعادة تنزيل التطبيق ===== */
 (function(){
 if(!("serviceWorker" in navigator)||location.protocol==="file:")return;
+var t0=Date.now();
 var had=!!navigator.serviceWorker.controller,rl=false,g=function(i){return document.getElementById(i)};
 var seenW=null;
 function show(w){
@@ -1916,7 +1919,7 @@ function show(w){
  w.addEventListener("statechange",function(){if(want&&w.state==="installed")apply();if(w.state==="redundant")bar.classList.add("hide")});
  g("updX").onclick=function(){want=false;bar.classList.add("hide")};
 }
-navigator.serviceWorker.addEventListener("controllerchange",function(){if(!had||rl)return;rl=true;location.reload()});
+navigator.serviceWorker.addEventListener("controllerchange",function(){if(!had||rl)return;if(!document.hidden&&Date.now()-t0>15000){g("updBar").classList.add("hide");return}rl=true;location.reload()});
 navigator.serviceWorker.register("sw.js").then(function(reg){
  /* تظهر الرسالة فور اكتشاف النسخة الجديدة، دون انتظار اكتمال تنزيلها */
  var seeW=function(w){if(w&&navigator.serviceWorker.controller)show(w)};
@@ -2024,7 +2027,7 @@ var iv=setInterval(function(){
 <script src="ikhtibar.js?v=55"></script>
 <script src="ikgift.js?v=2"></script>
 <script src="humaidgift.js?v=2"></script>
-<script src="home.js?v=7"></script>
+<script src="home.js?v=8"></script><script>/* إن تعذّر تحميل home.js لا تبقى الشاشة فارغة */addEventListener("load",function(){if(!window.MHomeReady){var s=document.createElement("script");s.src="home.js?v=8";s.onload=s.onerror=function(){document.documentElement.classList.add("hm-ready")};document.body.appendChild(s)}})</script>
 <script src="icons.js?v=2"></script><script src="tafsir.js?v=1"></script><script src="mq-offline.js?v=8"></script><script src="share.js?v=5"></script><script src="mushafi.js?v=71"></script>
 <script src="harvest.js?v=14"></script>
 <script src="zad-stage.js?v=6"></script><script src="data/zad/series.js?v=7"></script><script src="zad-player.js?v=8"></script><script src="zad-map.js?v=4"></script><script src="emoji.js?v=3"></script>
